@@ -504,15 +504,16 @@
       "access_denied": "La connexion a été annulée ou bloquée par Google. Sur Google Workspace, un admin doit peut-être d’abord approuver opendesk : les étapes sont dans Connecter un compte, Google.",
       "provider_error": "Le fournisseur a refusé la connexion. Réessayez dans un instant.",
       "account_conflict": "Une personne de cet espace de travail a déjà connecté cette adresse.",
-      "collab_required": "Collab n’est pas inclus dans l’offre de cet espace de travail.",
+      "collab_required": "Collab est inclus dans les offres Pro et Premium. Changez d’offre pour l’utiliser.",
       "forbidden": "Vous ne pouvez pas connecter de comptes dans cet espace de travail.",
       "internal": "Une erreur s’est produite. Réessayez dans un instant.",
       "fallback": "Le compte n’a pas été connecté."
     },
     "upsell": {
-      "title": "Collab n’est pas inclus dans cette offre",
-      "description": "Connectez vos propres comptes de messagerie avec l’offre Collab.",
-      "disabled": "Collab est désactivé sur cette instance."
+      "title": "Collab est inclus dans Pro et Premium",
+      "description": "Passez à Pro ou Premium pour connecter vos propres comptes de messagerie.",
+      "disabled": "Collab est désactivé sur cette instance.",
+      "upgrade": "Changer d’offre"
     }
   },
   "connect": {

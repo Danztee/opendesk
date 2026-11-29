@@ -51,7 +51,10 @@ locals {
     "STRIPE_PRICE_PRO",
     "STRIPE_PRICE_PRO_YEARLY",
     "STRIPE_PRICE_CREDITS",
-    # The hidden collab plan (contracts/billing.md "Collab").
+    # The premium plan (contracts/billing.md "Plans").
+    "STRIPE_PRICE_PREMIUM",
+    "STRIPE_PRICE_PREMIUM_YEARLY",
+    # The former collab plan's prices: no longer read. Removed once optional_secrets no longer lists them.
     "STRIPE_PRICE_COLLAB",
     "STRIPE_PRICE_COLLAB_YEARLY",
     "OPENROUTER_API_KEY",

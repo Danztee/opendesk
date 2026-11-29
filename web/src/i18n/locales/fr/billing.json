@@ -1,15 +1,15 @@
 {
   "page": {
     "title": "Offre et facturation",
-    "description": "Votre offre, vos licences et votre solde IA. Toutes les fonctionnalités sont disponibles dans chaque offre ; seules les limites changent.",
+    "description": "Votre offre, vos licences et votre solde IA. Les offres diffèrent par leurs limites, et Collab est inclus dans Pro et Premium.",
     "descriptionSelfHosted": "Limites et IA pour cette instance auto-hébergée."
   },
   "retry": "Réessayer",
   "plans": {
     "free": "Free",
     "pro": "Pro",
-    "collab": "Collab",
-    "self_hosted": "Auto-hébergé"
+    "self_hosted": "Auto-hébergé",
+    "premium": "Premium"
   },
   "status": {
     "trialing": "Essai",
@@ -25,8 +25,7 @@
   "plan": {
     "current": "Offre actuelle",
     "freeSummary": "1 boîte de réception, 1 membre et 0,50 $ d’utilisation de l’IA par mois, gratuit pour toujours.",
-    "proSummary": "Boîtes de réception et membres illimités, 10 $ d’utilisation de l’IA par licence chaque mois.",
-    "collabSummary": "Boîtes de réception et membres illimités, 20 $ d’utilisation de l’IA par licence chaque mois et votre propre messagerie avec Collab.",
+    "proSummary": "Boîtes de réception et membres illimités, Collab et 10 $ d’utilisation de l’IA par licence chaque mois.",
     "perSeatMonth": "{{price}} par licence et par mois",
     "perSeatYear": "{{price}} par licence et par an",
     "renews": "Renouvellement le {{date}}",
@@ -45,7 +44,12 @@
     "unlimitedLimits": "Boîtes de réception et membres illimités",
     "readOnly": "Seuls les propriétaires et les administrateurs peuvent modifier l’offre.",
     "seatsValue_many": "{{count}} licences",
-    "seatsNext_many": "Passera à {{count}} licences lors de la prochaine synchronisation, au prorata."
+    "seatsNext_many": "Passera à {{count}} licences lors de la prochaine synchronisation, au prorata.",
+    "premiumSummary": "Pro avec plus de place : 15 $ d’utilisation de l’IA par licence chaque mois et plus de stockage pour la messagerie Collab et les imports.",
+    "complimentary": "Offert",
+    "complimentaryUntil": "Un administrateur opendesk a offert {{plan}} à cet espace de travail jusqu’au {{date}}. Abonnez-vous pour garder une offre payante ensuite.",
+    "complimentaryUntilPaid": "Un administrateur opendesk a offert {{plan}} à cet espace de travail jusqu’au {{date}}. Votre abonnement continue ensuite.",
+    "complimentaryForever": "Un administrateur opendesk a offert {{plan}} à cet espace de travail, sans date de fin."
   },
   "notice": {
     "pastDueTitle": "Votre dernier paiement a échoué",
@@ -59,9 +63,7 @@
   },
   "toast": {
     "pro": "Vous utilisez Pro",
-    "proBody": "Boîtes de réception et membres illimités, et davantage d’utilisation de l’IA chaque mois.",
-    "collab": "Vous utilisez Collab",
-    "collabBody": "Connectez vos comptes de messagerie depuis Collab.",
+    "proBody": "Boîtes de réception et membres illimités, Collab et davantage d’utilisation de l’IA chaque mois.",
     "switched": "Vous utilisez maintenant {{plan}}",
     "switchedBody": "Le changement sera calculé au prorata sur votre prochaine facture.",
     "checkoutCancel": "Paiement annulé. Aucun montant n’a été débité.",
@@ -73,11 +75,13 @@
     "autoRechargeOn": "Recharge automatique activée",
     "cardCanceled": "Aucun moyen de paiement n’a été ajouté.",
     "topUpAdded": "{{usd}} de crédit d’utilisation de l’IA ajoutés",
-    "confirmInCheckout": "Votre banque demande une confirmation de ce paiement. Ouverture de Stripe Checkout."
+    "confirmInCheckout": "Votre banque demande une confirmation de ce paiement. Ouverture de Stripe Checkout.",
+    "premium": "Vous utilisez Premium",
+    "premiumBody": "Davantage d’utilisation de l’IA chaque mois et plus de place pour la messagerie Collab et les imports."
   },
   "upgrade": {
     "title": "Passer à Pro",
-    "description": "Tout ce que vous avez actuellement, sans les limites.",
+    "description": "Tout ce que vous avez actuellement, sans les limites, avec Collab pour votre propre messagerie.",
     "monthly": "Mensuel",
     "yearly": "Annuel",
     "save": "Économisez {{pct}} %",
@@ -90,39 +94,38 @@
       "mailboxes": "Boîtes de réception illimitées",
       "members": "Membres illimités, observateurs gratuits",
       "ai": "10 $ d’utilisation de l’IA par licence chaque mois, mis en commun",
-      "same": "Les mêmes fonctionnalités qu’aujourd’hui"
+      "collab": "Collab : votre propre messagerie, partagée avec votre équipe"
     },
     "cta": "Passer à Pro",
     "ctaYearly": "Passer à Pro annuel",
     "redirecting": "Ouverture de Stripe Checkout",
     "secure": "Les paiements sont traités par Stripe. Résiliez à tout moment.",
-    "estimate_many": "{{count}} licences aujourd’hui, {{total}} {{per}}"
+    "estimate_many": "{{count}} licences aujourd’hui, {{total}} {{per}}",
+    "keepTitle": "S’abonner à Pro",
+    "keepDescription": "Gardez une offre payante quand votre offre offerte se termine.",
+    "keepCta": "S’abonner à Pro",
+    "keepCtaYearly": "S’abonner à Pro annuel"
   },
-  "collab": {
-    "title": "Collab",
-    "description": "Votre propre messagerie, partagée avec votre équipe : connectez des comptes Google, Microsoft ou IMAP et gérez-les ensemble.",
+  "premium": {
+    "title": "Premium",
+    "description": "Pro avec plus de place : plus d’utilisation de l’IA et plus de stockage. Rien d’autre ne change.",
     "current": "Votre offre",
-    "free": "Activé gratuitement",
-    "freeUntil": "Collab est activé gratuitement jusqu’au {{date}}.",
-    "freeForever": "Collab est activé gratuitement.",
-    "freeHint": "Un administrateur opendesk l’a activé pour cet espace de travail. Abonnez-vous pour le conserver après cette date.",
-    "freeHintForever": "Un administrateur opendesk l’a activé pour cet espace de travail.",
     "benefit": {
-      "mail": "Connectez votre propre messagerie Google, Microsoft ou IMAP",
-      "share": "Gardez les comptes privés ou partagez-les avec votre équipe",
-      "limits": "Boîtes de réception et membres illimités",
-      "ai": "20 $ d’utilisation de l’IA par licence chaque mois, mis en commun"
+      "ai": "15 $ d’utilisation de l’IA par licence chaque mois, mis en commun",
+      "collab": "50 Go de stockage de messagerie Collab par licence",
+      "imports": "100 Go de fichiers importés par licence",
+      "pro": "Tout ce qu’offre Pro"
     },
-    "subscribe": "S’abonner à Collab",
-    "subscribeYearly": "S’abonner à Collab annuel",
-    "switch": "Passer à Collab",
+    "subscribe": "S’abonner à Premium",
+    "subscribeYearly": "S’abonner à Premium annuel",
+    "switch": "Passer à Premium",
     "switchToPro": "Passer à Pro",
-    "switchTitle": "Passer à Collab ?",
+    "switchTitle": "Passer à Premium ?",
     "switchBody": "Votre abonnement passe à {{price}} par licence, conserve ses {{count}} licences et sera calculé au prorata sur la prochaine facture.",
-    "switchBodyNoPrice": "Votre abonnement passe à Collab, conserve ses licences et sera calculé au prorata sur la prochaine facture.",
+    "switchBodyNoPrice": "Votre abonnement passe à Premium, conserve ses licences et sera calculé au prorata sur la prochaine facture.",
     "switchProTitle": "Passer à Pro ?",
-    "switchProBody": "Votre abonnement repasse à Pro, avec un calcul au prorata sur la prochaine facture. Les comptes de messagerie connectés cessent de se synchroniser et sont conservés.",
-    "unavailable": "Collab ne peut pas encore être acheté pour cet espace de travail."
+    "switchProBody": "Votre abonnement passe à Pro, avec un calcul au prorata sur la prochaine facture. Vous gardez Collab, avec l’utilisation de l’IA et le stockage de Pro.",
+    "unavailable": "Premium ne peut pas encore être acheté pour cet espace de travail."
   },
   "limits": {
     "title": "Limites de l’offre",
@@ -247,7 +250,7 @@
     "limitBodyNoPrice": "Pro supprime toutes les limites. Tout ce que vous avez déjà est conservé.",
     "balanceBody": "Il reste {{remaining}}, ce qui est insuffisant pour cette action. L’allocation sera renouvelée le {{date}}. Ajoutez du crédit d’utilisation de l’IA pour continuer maintenant ; il n’expire jamais.",
     "balanceBodyNoDate": "Le solde est insuffisant pour cette action jusqu’au renouvellement de l’allocation. Ajoutez du crédit d’utilisation de l’IA pour continuer maintenant ; il n’expire jamais.",
-    "balancePro": "Avec Pro, chaque licence ajoute 10 $ d’utilisation de l’IA par mois.",
+    "balancePro": "Chaque licence ajoute 10 $ d’utilisation de l’IA par mois avec Pro et 15 $ avec Premium.",
     "askAdmin": "Demandez à un propriétaire ou à un administrateur de l’espace de travail de changer d’offre.",
     "askAdminBalance": "Demandez à un propriétaire ou à un administrateur de l’espace de travail d’ajouter du crédit d’utilisation de l’IA ou de changer d’offre.",
     "seePlans": "Voir les offres",

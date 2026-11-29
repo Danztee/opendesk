@@ -532,15 +532,16 @@
       "access_denied": "Přihlášení bylo zrušeno nebo ho Google zablokoval. V Google Workspace může být nutné, aby administrátor nejprve označil opendesk jako důvěryhodnou aplikaci: postup najdete pod „Připojit účet“, „Google“.",
       "provider_error": "Poskytovatel připojení odmítl. Zkuste to za chvíli znovu.",
       "account_conflict": "Tuto adresu již někdo v tomto workspace připojil.",
-      "collab_required": "Collab není součástí tarifu tohoto workspace.",
+      "collab_required": "Collab je součástí tarifů Pro a Premium. Přejděte na vyšší tarif, abyste ho mohli používat.",
       "forbidden": "V tomto workspace nemůžete připojovat účty.",
       "internal": "Něco se nepovedlo. Zkuste to za chvíli znovu.",
       "fallback": "Účet nebyl připojen."
     },
     "upsell": {
-      "title": "Collab není součástí tohoto tarifu",
-      "description": "S tarifem Collab můžete připojit vlastní e-mailové účty.",
-      "disabled": "Collab je v této instanci vypnutý."
+      "title": "Collab je součástí tarifů Pro a Premium",
+      "description": "Přejděte na Pro nebo Premium a připojte vlastní e-mailové účty.",
+      "disabled": "Collab je v této instanci vypnutý.",
+      "upgrade": "Přejít na vyšší tarif"
     }
   },
   "connect": {

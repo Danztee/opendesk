@@ -33,7 +33,7 @@ A panel session ends an hour after you last used it, and 12 hours after you sign
 | Role | Can |
 | --- | --- |
 | Viewer | See every page |
-| Support | Also sign users out, resend the confirmation email, suspend and restore users and workspaces, change a workspace's limits and grant AI usage, retry and cancel jobs |
+| Support | Also sign users out, resend the confirmation email, suspend and restore users and workspaces, change a workspace's limits, grant AI usage and give a complimentary plan, retry and cancel jobs |
 | Super | Also turn off a user's two-factor authentication, delete users and workspaces, and add, change and remove admins |
 
 The role is checked on every request, so removing or downgrading an admin takes effect at once. There is always at least one super admin.
@@ -52,7 +52,13 @@ Both show up in the workspace's own audit log, so its admins know the instance's
 
 ## Limits and AI usage
 
-On an instance without billing every workspace already has unlimited use, so limits only matter on an instance that runs billing. There, you can give a workspace more mailboxes, more members or a larger monthly AI allowance than its plan, or grant it AI usage that never expires.
+On an instance without billing every workspace already has unlimited use, so limits only matter on an instance that runs billing. There, you can give a workspace more mailboxes, more members, a larger monthly AI allowance or more Collab mail storage than its plan, or grant it AI usage that never expires.
+
+## Complimentary plan
+
+On an instance that runs billing, you can give a workspace **Pro** or **Premium** without a subscription, until a date you choose or until you change it, with a note on why. While it lasts the workspace has that plan's limits, its AI allowance for each owner, admin and agent, and Collab. If the workspace also subscribes, it is on whichever plan is higher. You can end it early. When it ends, the workspace is on its own plan again, Free or its subscription's. The workspace list can be filtered to the workspaces that have one now.
+
+Without billing a complimentary plan is stored but changes nothing: every workspace already has every limit lifted and Collab, unless the instance sets `COLLAB=false`.
 
 ## Updates
 

@@ -354,7 +354,7 @@ cloud: mailboxes receive by forwarding, the API answers a Google or Microsoft
 unless the workspace has Collab), and the wizard offers neither. Leave it off; turning it on would need the restricted
 Google scope above, with its verification and yearly CASA assessment.
 
-**Collab mail accounts** (`contracts/collab.md`; the hidden collab plan). A member
+**Collab mail accounts** (`contracts/collab.md`; on the Pro and Premium plans). A member
 of a workspace with Collab connects their own account, which Collab reads and
 changes like a mail client: Google with `openid`, `email`, `profile` (the account's
 name), `https://www.googleapis.com/auth/gmail.modify` (a **restricted** scope) and `https://www.googleapis.com/auth/gmail.settings.basic`
@@ -381,10 +381,9 @@ and set `collab_google_client_id` / `collab_microsoft_client_id` in
 `terraform.tfvars` with the secret names in `optional_secrets`. Without them
 Collab uses the mailbox clients, which must then carry these scopes and redirect
 URIs too. While the Google project is unverified for the restricted scope, only
-its listed test users can connect a Gmail account: enough for the workspaces an
-instance admin gives Collab to try (`contracts/admin.md` "Collab access").
-Publishing it to everyone needs Google's verification and a yearly CASA
-assessment.
+its listed test users can connect a Gmail account. Every Pro and Premium
+workspace has Collab, so publish it to everyone, which needs Google's
+verification and a yearly CASA assessment.
 
 Gmail push makes new Gmail arrive in seconds instead of with the next sync
 (`contracts/collab.md` "Push"). In the Collab Google project, with `<project>`
@@ -418,10 +417,10 @@ dashboard (test mode first, then the same in live mode):
    product (`STRIPE_PRICE_PRO_YEARLY`), and an "AI top-up" product with a
    one-time $10 price: each top-up adds $10 of AI usage
    (`STRIPE_PRICE_AI_TOPUP`, or the older name `STRIPE_PRICE_CREDITS`, which is
-   the name of its Secrets Manager secret). A "Collab" product with a recurring
-   per-seat price, $38 per month (`STRIPE_PRICE_COLLAB`), optionally yearly
-   (`STRIPE_PRICE_COLLAB_YEARLY`): the hidden collab plan, bought only by
-   workspaces an instance admin offered it to (`contracts/billing.md` "Collab").
+   the name of its Secrets Manager secret). A "Premium" product with a recurring
+   per-seat price, $25 per month (`STRIPE_PRICE_PREMIUM`), optionally yearly
+   (`STRIPE_PRICE_PREMIUM_YEARLY`): Pro with a larger AI allowance and more storage
+   (`contracts/billing.md` "Plans").
    Note the `price_...` ids. The app reads amounts from Stripe, so changing a price is a
    new price id, never a code change.
 2. **Tax**: nothing to set up. Checkout is a business purchase: it requires the
@@ -453,13 +452,12 @@ Store them and switch billing on. The AI top-up price id goes in the secret
 is unset:
 
 ```sh
-for k in STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET STRIPE_PRICE_PRO STRIPE_PRICE_PRO_YEARLY STRIPE_PRICE_CREDITS; do
+for k in STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET STRIPE_PRICE_PRO STRIPE_PRICE_PRO_YEARLY STRIPE_PRICE_CREDITS STRIPE_PRICE_PREMIUM; do
   scripts/put-secret.sh "$k"
 done
 ```
 
-(and `STRIPE_PRICE_COLLAB`, optionally `STRIPE_PRICE_COLLAB_YEARLY`, the same way when the collab
-plan is sold), then add the names to `optional_secrets` in `terraform.tfvars`, `terraform
+(and optionally `STRIPE_PRICE_PREMIUM_YEARLY` the same way), then add the names to `optional_secrets` in `terraform.tfvars`, `terraform
 apply`, and run the Deploy workflow from the current release tag (target `backend`) so the api and worker
 pick up the new task definitions. Test end to end in test mode with
 `stripe listen --forward-to https://api.opendesk.sh/v1/billing/stripe/webhook`

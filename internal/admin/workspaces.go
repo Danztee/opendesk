@@ -22,7 +22,7 @@ type AdminWorkspaceRow struct {
 	AdminWorkspaceRef
 	AvatarURL      domain.Avatar `json:"avatar_url"`
 	Members        int           `json:"members"`
-	Plan           string        `json:"plan" enum:"free,pro,collab,self_hosted"`
+	Plan           string        `json:"plan" enum:"free,pro,premium,self_hosted"`
 	Status         string        `json:"status"`
 	SuspendedAt    *time.Time    `json:"suspended_at"`
 	LastActivityAt *time.Time    `json:"last_activity_at"`
@@ -85,7 +85,7 @@ type AdminLimits struct {
 }
 
 type AdminSubscription struct {
-	Plan                 string     `json:"plan" enum:"free,pro,collab"`
+	Plan                 string     `json:"plan" enum:"free,pro,premium"`
 	Status               string     `json:"status"`
 	Interval             string     `json:"interval" enum:"month,year"`
 	Seats                int        `json:"seats"`
@@ -96,11 +96,18 @@ type AdminSubscription struct {
 	StripeSubscriptionID *string    `json:"stripe_subscription_id"`
 }
 
-// AdminCollab is the workspace's Collab: the instance admin's access and whether it is on.
+// AdminComplimentary is the plan an instance admin gave the workspace without a
+// subscription (contracts/admin.md "Complimentary plan").
+type AdminComplimentary struct {
+	Plan  string     `json:"plan" enum:"pro,premium"`
+	Until *time.Time `json:"until" doc:"It ends then; null: until changed"`
+	Note  string     `json:"note"`
+	// Active is false once Until has passed.
+	Active bool `json:"active"`
+}
+
+// AdminCollab is the workspace's Collab: whether it is on and what it stores.
 type AdminCollab struct {
-	Access string     `json:"access" enum:"none,offered,complimentary"`
-	Until  *time.Time `json:"until"`
-	Note   string     `json:"note"`
 	// Enabled is plan.Entitlements.Collab: the workspace has Collab now.
 	Enabled bool `json:"enabled"`
 	// Accounts counts the mail accounts its members connected (collab_accounts).
@@ -144,22 +151,24 @@ type AdminWorkspace struct {
 	Entitlements       AdminEntitlements   `json:"entitlements"`
 	Limits             AdminLimits         `json:"limits"`
 	Subscription       *AdminSubscription  `json:"subscription"`
+	Complimentary      *AdminComplimentary `json:"complimentary"`
 	Collab             AdminCollab         `json:"collab"`
 	AI                 AdminAI             `json:"ai"`
 	RecentAudit        []core.CoreAuditLog `json:"recent_audit"`
 }
 
-// Workspace list conditions on subscriptions sub: a paid Stripe subscription, and
-// complimentary Collab in effect (the collab plan without one).
+// Workspace list conditions on subscriptions sub: a paid Stripe subscription, and a
+// complimentary plan in effect.
 const (
-	paidSQL          = `(sub.plan IN ('pro', 'collab') AND sub.status IN ('active', 'trialing', 'past_due'))`
-	complimentarySQL = `(sub.collab_access = 'complimentary' AND (sub.collab_until IS NULL OR sub.collab_until > now()))`
+	paidSQL          = `(sub.plan IN ('pro', 'premium') AND sub.status IN ('active', 'trialing', 'past_due'))`
+	complimentarySQL = `(sub.complimentary_plan IS NOT NULL AND (sub.complimentary_until IS NULL OR sub.complimentary_until > now()))`
 )
 
-// workspaceRowCols reads a workspace row with its plan as the entitlements resolve it
-// (self_hosted without billing is set after).
+// workspaceRowCols reads a workspace row with its plan as the entitlements resolve it: the
+// higher of its subscription and its complimentary plan (self_hosted without billing is set after).
 const workspaceRowCols = `w.id, w.name, w.slug, w.avatar_url, (SELECT count(*) FROM members m WHERE m.workspace_id = w.id),
-	CASE WHEN COALESCE(` + complimentarySQL + `, false) THEN 'collab' WHEN COALESCE(` + paidSQL + `, false) THEN sub.plan ELSE 'free' END,
+	CASE WHEN COALESCE(` + complimentarySQL + ` AND sub.complimentary_plan = 'premium', false) OR COALESCE(` + paidSQL + ` AND sub.plan = 'premium', false) THEN 'premium'
+		WHEN COALESCE(` + complimentarySQL + `, false) OR COALESCE(` + paidSQL + `, false) THEN 'pro' ELSE 'free' END,
 	COALESCE(sub.status, 'none'), w.suspended_at,
 	(SELECT e.created_at FROM events e WHERE e.workspace_id = w.id ORDER BY e.seq DESC LIMIT 1), w.created_at,
 	w.test, w.test_expires_at, w.sample_data`
@@ -261,11 +270,14 @@ func (s *svc) loadWorkspace(ctx context.Context, q db.Querier, wid uuid.UUID) (A
 		}
 		w.Subscription = sub
 	}
-	ca, err := plan.LoadCollabAccess(ctx, q, wid)
+	comp, err := plan.LoadComplimentary(ctx, q, wid)
 	if err != nil {
 		return w, err
 	}
-	w.Collab = AdminCollab{Access: ca.Access, Until: ca.Until, Note: ca.Note, Enabled: e.Collab}
+	if comp != nil {
+		w.Complimentary = &AdminComplimentary{Plan: comp.Plan, Until: comp.Until, Note: comp.Note, Active: comp.Active(time.Now())}
+	}
+	w.Collab = AdminCollab{Enabled: e.Collab}
 	if err := q.QueryRow(ctx, `SELECT count(*), COALESCE(sum(stored_bytes), 0) FROM collab_accounts WHERE workspace_id = $1`, wid).
 		Scan(&w.Collab.Accounts, &w.Collab.StorageUsedBytes); err != nil {
 		return w, err
@@ -316,7 +328,7 @@ func (s *svc) registerWorkspaces(api huma.API) {
 		func(ctx context.Context, in *struct {
 			httpx.ListParams
 			Q      string `query:"q" maxLength:"200"`
-			Filter string `query:"filter" enum:"suspended,paid,free,collab,test,"`
+			Filter string `query:"filter" enum:"suspended,paid,free,complimentary,test,"`
 		}) (*struct{ Body httpx.Page[AdminWorkspaceRow] }, error) {
 			if _, err := require(ctx, PermRead); err != nil {
 				return nil, err
@@ -344,7 +356,7 @@ func (s *svc) registerWorkspaces(api huma.API) {
 				AND ($6 = '' OR ($6 = 'suspended' AND w.suspended_at IS NOT NULL)
 					OR ($6 = 'paid' AND `+paidSQL+`)
 					OR ($6 = 'free' AND NOT COALESCE(`+paidSQL+`, false) AND NOT COALESCE(`+complimentarySQL+`, false))
-					OR ($6 = 'collab' AND ((sub.plan = 'collab' AND `+paidSQL+`) OR `+complimentarySQL+`))
+					OR ($6 = 'complimentary' AND `+complimentarySQL+`)
 					OR ($6 = 'test' AND w.test))
 				ORDER BY w.created_at DESC, w.id DESC LIMIT $7`, cur.T, cur.ID, q, byID, likePattern(q), in.Filter, in.Limit+1)
 			if err != nil {
@@ -567,14 +579,14 @@ func (s *svc) registerWorkspaces(api huma.API) {
 			return &struct{ Body AdminWorkspace }{w}, nil
 		})
 
-	op(s, api, huma.Operation{OperationID: "admin-set-workspace-collab", Method: http.MethodPut, Path: "/v1/admin/workspaces/{id}/collab",
-		Summary: "Set a workspace's Collab access"},
+	op(s, api, huma.Operation{OperationID: "admin-set-workspace-complimentary", Method: http.MethodPut, Path: "/v1/admin/workspaces/{id}/complimentary",
+		Summary: "Give a workspace a plan without a subscription, or end it"},
 		func(ctx context.Context, in *struct {
 			ID   string `path:"id"`
 			Body struct {
-				Access string  `json:"access" enum:"none,offered,complimentary" doc:"offered: the workspace may subscribe to the collab plan; complimentary: it has the plan without paying"`
-				Until  *string `json:"until,omitempty" doc:"RFC 3339, in the future: when complimentary access ends (complimentary only); null: until changed"`
-				Note   string  `json:"note,omitempty" maxLength:"200"`
+				Plan  string  `json:"plan" enum:"none,pro,premium" doc:"none ends the complimentary plan"`
+				Until *string `json:"until,omitempty" doc:"RFC 3339, in the future: when the plan ends (pro or premium only); null: until changed"`
+				Note  string  `json:"note,omitempty" maxLength:"200"`
 			}
 		}) (*struct{ Body AdminWorkspace }, error) {
 			a, err := require(ctx, PermWorkspaceLimits)
@@ -585,10 +597,13 @@ func (s *svc) registerWorkspaces(api huma.API) {
 			if err != nil {
 				return nil, err
 			}
-			ca := plan.CollabAccess{Access: in.Body.Access, Note: strings.TrimSpace(in.Body.Note)}
+			var c *plan.Complimentary
+			if plan.PaidPlan(in.Body.Plan) {
+				c = &plan.Complimentary{Plan: in.Body.Plan, Note: strings.TrimSpace(in.Body.Note)}
+			}
 			if v := in.Body.Until; v != nil && strings.TrimSpace(*v) != "" {
-				if ca.Access != plan.CollabComplimentary {
-					return nil, httpx.Validation("An end date applies to complimentary access only.")
+				if c == nil {
+					return nil, httpx.Validation("An end date applies to a complimentary plan only.")
 				}
 				t, err := time.Parse(time.RFC3339, strings.TrimSpace(*v))
 				if err != nil {
@@ -598,7 +613,7 @@ func (s *svc) registerWorkspaces(api huma.API) {
 					return nil, httpx.Validation("until must be in the future.")
 				}
 				t = t.UTC()
-				ca.Until = &t
+				c.Until = &t
 			}
 			prices := s.billing.Prices(ctx)
 			var w AdminWorkspace
@@ -606,15 +621,19 @@ func (s *svc) registerWorkspaces(api huma.API) {
 				if err := workspaceExists(ctx, tx, wid); err != nil {
 					return err
 				}
-				if err := plan.SetCollabAccess(ctx, tx, wid, ca); err != nil {
+				if err := plan.SetComplimentary(ctx, tx, wid, c); err != nil {
 					return err
 				}
-				data := map[string]any{"access": ca.Access, "until": ca.Until}
-				if err := s.ops.AuditWorkspace(ctx, tx, a.principal(), wid, "workspace.collab_changed", data); err != nil {
+				data := map[string]any{"plan": in.Body.Plan, "until": nil}
+				note := ""
+				if c != nil {
+					data["until"], note = c.Until, c.Note
+				}
+				if err := s.ops.AuditWorkspace(ctx, tx, a.principal(), wid, "workspace.complimentary_changed", data); err != nil {
 					return err
 				}
-				if err := s.audit(ctx, tx, a, "workspace.collab_changed", "workspace", wid.String(),
-					map[string]any{"access": ca.Access, "until": ca.Until, "note": ca.Note}); err != nil {
+				if err := s.audit(ctx, tx, a, "workspace.complimentary_changed", "workspace", wid.String(),
+					map[string]any{"plan": in.Body.Plan, "until": data["until"], "note": note}); err != nil {
 					return err
 				}
 				if err := s.billing.Publish(ctx, tx, wid, prices); err != nil {

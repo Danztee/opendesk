@@ -422,7 +422,7 @@
     "productPagesHint": "Vlastní stránky, databáze a plátna vašeho týmu, oddělené od wiki.",
     "mailUnavailable": {
       "instance_disabled": "Pošta je pro tuto instanci vypnutá.",
-      "plan": "Pošta není součástí tarifu tohoto workspace."
+      "plan": "Pošta je součástí tarifů Pro a Premium. Přejděte na vyšší tarif, abyste ji mohli používat."
     },
     "productKept": "Nic se nesmaže",
     "productKeptHint": "Při vypnutí produktu zůstanou tikety, pošta, stránky a připojení zachované. Příchozí e-maily, hovory a zprávy chatu počkají a jejich zpracování se obnoví po opětovném zapnutí produktu Tikety.",

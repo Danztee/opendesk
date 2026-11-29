@@ -457,15 +457,16 @@
       "access_denied": "登录被取消，或被 Google 阻止。在 Google Workspace 上，可能需要管理员先信任 opendesk：相关步骤见“连接账户”的 Google 部分。",
       "provider_error": "服务商拒绝了连接。请稍后重试。",
       "account_conflict": "此工作区里已有人连接了该地址。",
-      "collab_required": "此工作区的套餐不包含 Collab。",
+      "collab_required": "Pro 和 Premium 套餐包含 Collab。升级后即可使用。",
       "forbidden": "你不能在此工作区连接账户。",
       "internal": "出了点问题。请稍后重试。",
       "fallback": "账户未连接。"
     },
     "upsell": {
-      "title": "此套餐不包含 Collab",
-      "description": "使用 Collab 套餐即可连接你自己的邮件账户。",
-      "disabled": "此实例已关闭 Collab。"
+      "title": "Pro 和 Premium 包含 Collab",
+      "description": "升级到 Pro 或 Premium，即可连接你自己的邮件账户。",
+      "disabled": "此实例已关闭 Collab。",
+      "upgrade": "升级"
     }
   },
   "connect": {

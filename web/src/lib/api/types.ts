@@ -2395,7 +2395,7 @@ export type ReportsQuery = ReportsRange & {
 };
 
 // Billing (contracts/billing.md).
-export type Plan = "free" | "pro" | "collab" | "self_hosted";
+export type Plan = "free" | "pro" | "premium" | "self_hosted";
 export type BillingStatus = "none" | "trialing" | "active" | "past_due" | "unpaid" | "canceled" | "incomplete" | "incomplete_expired" | "paused";
 export type Price = { id: string; unit_amount: number; currency: string; interval: "month" | "year" | null; /** ai_top_up: the AI usage `unit_amount` buys, in US dollars. */ usd?: number };
 export type Billing = {
@@ -2411,26 +2411,26 @@ export type Billing = {
   limits: { max_mailboxes: number; max_members: number };
   usage: { mailboxes: number; members: number };
   ai: AIBalance;
-  /** collab_*: only when the collab plan is offered to the workspace (contracts/billing.md "Collab"). */
-  prices: { pro_month: Price | null; pro_year: Price | null; ai_top_up: Price | null; collab_month?: Price | null; collab_year?: Price | null };
-  /** The workspace's Collab access and whether it is on; older servers omit it. */
-  collab?: BillingCollab;
+  /** premium_*: null when no Premium price is configured, and Premium can't be bought. */
+  prices: { pro_month: Price | null; pro_year: Price | null; ai_top_up: Price | null; premium_month: Price | null; premium_year: Price | null };
+  /** What a paid Stripe subscription pays for; null without one. plan is the higher of it and complimentary. Older servers omit it. */
+  subscription_plan?: PaidPlan | null;
+  /** The workspace has Collab now: on Pro or Premium, paid or complimentary, or with billing off. */
+  collab_enabled: boolean;
+  /** An instance admin's complimentary plan, only while it is in effect. */
+  complimentary: BillingComplimentary | null;
   /** null when billing is disabled; older servers omit it. */
   auto_recharge?: AutoRecharge | null;
   /** What top-ups and auto-recharge charge; null when none is saved. */
   payment_method?: PaymentMethod | null;
 };
-/** Billing.collab (contracts/billing.md "Collab"). */
-export type BillingCollab = {
-  access: "none" | "offered" | "complimentary";
-  /** Complimentary access ends then; null = until changed. */
+export type PaidPlan = "pro" | "premium";
+/** Billing.complimentary (contracts/billing.md "Complimentary plans"). */
+export type BillingComplimentary = {
+  plan: PaidPlan;
+  /** It ends then; null = until changed. */
   until: string | null;
-  /** The workspace has Collab now. */
-  enabled: boolean;
-  /** The workspace may subscribe or switch to the collab plan. */
-  available: boolean;
 };
-export type PaidPlan = "pro" | "collab";
 /** Billing.payment_method: the saved card as people recognise it. */
 export type PaymentMethod = {
   /** visa, mastercard, amex, ... or the payment method type (link, sepa_debit, ...). */

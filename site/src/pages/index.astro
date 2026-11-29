@@ -14,7 +14,7 @@ import AppsStage from '../components/home/AppsStage.astro';
 import CollabStage from '../components/home/CollabStage.astro';
 import Tile from '../components/home/Tile.astro';
 import { LINKS, SITE } from '../lib/site';
-import { PRO_PRICE, COLLAB_PRICE } from '../lib/pricing';
+import { PRO_PRICE, PREMIUM_PRICE } from '../lib/pricing';
 import PlanCards from '../components/PlanCards.astro';
 import { CREATE_TICKET, WEBHOOK, REALTIME } from '../lib/samples';
 
@@ -32,15 +32,15 @@ const softwareJsonLd = {
   codeRepository: LINKS.github,
   offers: [
     { '@type': 'Offer', name: 'Free', price: '0', priceCurrency: 'USD', description: '1 mailbox, 1 team member, every helpdesk feature' },
-    { '@type': 'Offer', name: 'Pro', price: String(PRO_PRICE), priceCurrency: 'USD', description: 'Per user per month, everything unlimited' },
-    { '@type': 'Offer', name: 'Collab', price: String(COLLAB_PRICE), priceCurrency: 'USD', description: 'Per user per month, Pro plus each member’s own mail accounts, private or shared' },
+    { '@type': 'Offer', name: 'Pro', price: String(PRO_PRICE), priceCurrency: 'USD', description: 'Per user per month, everything unlimited, each member’s own mail accounts included' },
+    { '@type': 'Offer', name: 'Premium', price: String(PREMIUM_PRICE), priceCurrency: 'USD', description: 'Per user per month, Pro with more AI usage and more storage' },
     { '@type': 'Offer', name: 'Self-hosted', price: '0', priceCurrency: 'USD' },
   ],
 };
 
 const faq = [
   { q: 'Is opendesk really open source?', a: 'Yes. The code is Apache-2.0 licensed and developed in public on GitHub. opendesk Cloud runs the same code that is in the repository; there is no closed edition with extra features.' },
-  { q: 'What is the difference between Cloud and self-hosted?', a: 'Only who runs it. Cloud is free for one mailbox and one member, $' + PRO_PRICE + ' per user a month for unlimited everything, and $' + COLLAB_PRICE + ' per user a month with Collab, your team’s own mail accounts. Self-hosted has every feature, Collab included, free and unlimited on your own servers, with your own AI key or a local model.' },
+  { q: 'What is the difference between Cloud and self-hosted?', a: 'Only who runs it. Cloud is free for one mailbox and one member, $' + PRO_PRICE + ' per user a month for unlimited everything with Collab, your team’s own mail accounts, and $' + PREMIUM_PRICE + ' per user a month for more AI usage and storage. Self-hosted has every feature, Collab included, free and unlimited on your own servers, with your own AI key or a local model.' },
   { q: 'Can my team bring their own mail accounts?', a: 'Yes, with Collab. Each member connects their Google, Microsoft or IMAP account and reads and answers it in opendesk, synced both ways. An account stays private to the person who connected it, admins included, or is shared with the teams and people they choose. Collab mail never becomes tickets and is never sent to AI providers.' },
   { q: 'Which channels does it support?', a: 'Email forwarded from any provider, with replies sent from your own address through Gmail, Microsoft 365 or your SMTP server, plus a live chat widget for your site and a public help center. Everything arrives as tickets in one shared inbox.' },
   { q: 'Does the AI train on my customers’ messages?', a: 'No. Customer content is sent to the AI provider only to run the feature you asked for, and it is never used to train models. Admins can turn AI off for the whole workspace.' },
@@ -169,7 +169,7 @@ const install = [
         </div>
       ))}
     </div>
-    <p class="mt-6 px-1 text-[14px] text-muted">On the <a href="/pricing/#collab" class="text-fg underline decoration-line-strong underline-offset-4 hover:decoration-fg">Collab plan</a> on Cloud, and included when you self-host. Collab mail is never sent to AI providers.</p>
+    <p class="mt-6 px-1 text-[14px] text-muted">Included on <a href="/pricing/#collab" class="text-fg underline decoration-line-strong underline-offset-4 hover:decoration-fg">Pro and Premium</a> on Cloud, and when you self-host. Collab mail is never sent to AI providers.</p>
   </section>
 
   <!-- Apps -->
@@ -261,11 +261,11 @@ const install = [
     <div class="flex flex-col items-center text-center">
       <div class="label flex items-center gap-2"><span class="dot"></span>Pricing</div>
       <h2 class="mt-5 text-[36px] font-semibold leading-[1.02] tracking-[-0.045em] text-fg md:text-[56px]">Free to start. Per user to grow.</h2>
-      <p class="lede mt-5 max-w-[540px]">The whole helpdesk on every plan, Ollie included. Plans differ in limits, and Collab adds your team’s own mail.</p>
+      <p class="lede mt-5 max-w-[540px]">The whole helpdesk on every plan, Ollie included. Plans differ in limits, and every plan but Free includes your team’s own mail.</p>
     </div>
     <PlanCards class="mt-12 md:mt-16" />
     <div class="mt-8 flex flex-wrap items-center justify-between gap-4 px-1">
-      <p class="text-[14px] text-muted">Pro and Collab are billed per user who answers customers. Viewers are free.</p>
+      <p class="text-[14px] text-muted">Pro and Premium are billed per user who answers customers. Viewers are free.</p>
       <a href="/pricing/" class="link-arrow">Compare plans and AI pricing<Icon name="arrowRight" size={14} /></a>
     </div>
   </section>

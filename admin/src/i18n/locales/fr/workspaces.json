@@ -8,7 +8,7 @@
       "suspended": "Suspendus",
       "paid": "Payants",
       "free": "Gratuits",
-      "collab": "Collab",
+      "complimentary": "Offerts",
       "test": "Test"
     },
     "noMatch": "Aucun espace ne correspond",
@@ -126,6 +126,7 @@
       "none": "Aucun appel d’IA sur cette période."
     },
     "grant": {
+      "note": "Note",
       "title": "Créditer de l’IA",
       "description": "Ajoute de l’IA achetée à {{name}}. Elle est consommée après l’enveloppe mensuelle, comme une recharge, et n’expire jamais.",
       "confirm": "Créditer",
@@ -174,50 +175,45 @@
       "hint": "E-mails que Collab stocke pour tout l’espace. 0 signifie illimité."
     }
   },
-  "collab": {
-    "title": "Collab",
-    "change": "Modifier",
-    "offered": "Proposé",
-    "complimentary": "Offert",
-    "untilDate": "jusqu’au {{date}}",
-    "noEnd": "sans date de fin",
-    "access": "Accès",
-    "accounts": "Comptes mail",
-    "stored": "E-mails stockés",
-    "ofUnlimited": "sur illimité",
-    "ofGb": "sur {{gb}} Go",
-    "note": "Note",
-    "hintBilling": "La formule Collab est proposée à chaque espace à 38 $ par utilisateur et par mois. Offrez-la, ou masquez-la pour cet espace.",
-    "hintNoBilling": "La facturation est désactivée sur cette instance : chaque espace a Collab sauf si l’instance le désactive. L’accès est conservé mais sans effet.",
-    "noBilling": "La facturation est désactivée sur cette instance : ce choix est conservé mais sans effet.",
-    "offer": {
-      "title": "Proposer la formule Collab",
-      "description": "{{name}} voit la formule Collab sur sa page de facturation et peut s’y abonner à 38 $ par utilisateur et par mois, ou y basculer son abonnement Pro.",
-      "confirm": "Proposer la formule",
-      "done": "Formule Collab proposée"
-    },
-    "free": {
-      "title": "Offrir Collab",
-      "change": "Modifier l’accès offert",
-      "changeTitle": "Modifier l’accès Collab offert",
-      "confirm": "Offrir",
-      "description_one": "{{name}} reçoit la formule Collab sans payer : boîtes mail et membres illimités, 20 $ d’IA par siège payant chaque mois ({{n}} siège aujourd’hui), et Collab.",
-      "description_other": "{{name}} reçoit la formule Collab sans payer : boîtes mail et membres illimités, 20 $ d’IA par siège payant chaque mois ({{n}} sièges aujourd’hui), et Collab.",
-      "description_many": "{{name}} reçoit la formule Collab sans payer : boîtes mail et membres illimités, 20 $ d’IA par siège payant chaque mois ({{n}} sièges aujourd’hui), et Collab.",
-      "done": "Collab est offert",
-      "doneUntil": "Collab est offert jusqu’au {{date}}"
-    },
-    "remove": {
-      "title": "Masquer la formule Collab ?",
-      "button": "Masquer la formule",
-      "done": "Formule Collab masquée",
-      "complimentary": "<b>{{name}}</b> perd Collab maintenant et ne voit plus la formule Collab. Les comptes mail connectés ne se synchronisent plus et sont conservés.",
-      "offered": "<b>{{name}}</b> ne voit plus la formule Collab et ne peut plus s’y abonner. Un abonnement déjà en place continue."
-    },
+  "complimentary": {
+    "title": "Formule offerte",
+    "plan": "Formule",
+    "none": "Aucune",
     "ends": "Fin",
+    "noEnd": "Sans date de fin",
+    "endedOn": "Terminée le {{date}}",
+    "note": "Note",
+    "hintBilling": "Offre Pro ou Premium sans abonnement. L’espace a la plus haute de cette formule et de son abonnement, qui continue.",
+    "covered": "L’espace paie cette formule ou une plus haute : cela ne change rien tant que cet abonnement court.",
+    "hintNoBilling": "La facturation est désactivée sur cette instance : chaque espace est illimité et a Collab sauf si l’instance le désactive. Une formule offerte est conservée mais sans effet.",
+    "noBilling": "La facturation est désactivée sur cette instance : ce choix est conservé mais sans effet.",
+    "planHint_one": "Boîtes mail et membres illimités, {{ai}} $ d’IA par siège payant chaque mois ({{n}} siège aujourd’hui), et Collab avec {{gb}} Go d’e-mails par siège.",
+    "planHint_other": "Boîtes mail et membres illimités, {{ai}} $ d’IA par siège payant chaque mois ({{n}} sièges aujourd’hui), et Collab avec {{gb}} Go d’e-mails par siège.",
+    "planHint_many": "Boîtes mail et membres illimités, {{ai}} $ d’IA par siège payant chaque mois ({{n}} sièges aujourd’hui), et Collab avec {{gb}} Go d’e-mails par siège.",
+    "give": {
+      "title": "Offrir une formule",
+      "description": "{{name}} reçoit la formule sans payer, jusqu’à la date de fin. Un abonnement en place continue, et la formule la plus haute s’applique.",
+      "confirm": "Offrir {{plan}}",
+      "done": "{{plan}} offert",
+      "doneUntil": "{{plan}} offert jusqu’au {{date}}"
+    },
+    "edit": {
+      "title": "Modifier la formule offerte",
+      "done": "Formule offerte enregistrée"
+    },
+    "end": {
+      "title": "Mettre fin à la formule offerte ?",
+      "button": "Mettre fin à la formule",
+      "done": "Formule offerte terminée",
+      "body": "<b>{{name}}</b> perd {{plan}} maintenant et revient à la formule de son abonnement, ou à la formule Gratuit sans abonnement. En Gratuit, Collab s’arrête : les comptes mail connectés ne se synchronisent plus et sont conservés.",
+      "titleEnded": "Retirer la formule terminée ?",
+      "buttonEnded": "Retirer la formule",
+      "doneEnded": "Formule terminée retirée",
+      "bodyEnded": "{{plan}} pour <b>{{name}}</b> s’est terminée le {{date}}. La retirer efface la formule et sa note de cette page. Le journal d’audit les garde."
+    },
     "endsOn": "Se termine le {{date}}.",
     "lastDay": "Dernier jour",
-    "lastDayHint": "L’accès prend fin à la fin de ce jour, à votre heure.",
+    "lastDayHint": "La formule prend fin à la fin de ce jour, à votre heure.",
     "noteHint": "{{length}} / {{max}}. Seuls les admins la voient.",
     "notePlaceholder": "Pourquoi, et qui l’a demandé",
     "until": {
@@ -232,13 +228,15 @@
       "format": "Utilisez une date comme 2026-12-31.",
       "noSuchDay": "Ce jour n’existe pas.",
       "past": "Choisissez un jour dans le futur."
-    },
-    "hidden": "Masquée",
-    "endFree": {
-      "title": "Mettre fin à Collab offert ?",
-      "button": "Mettre fin à l’accès offert",
-      "done": "Collab offert terminé",
-      "body": "<b>{{name}}</b> perd Collab maintenant, sauf s’il s’abonne à la formule Collab, qu’il voit toujours. Les comptes mail connectés ne se synchronisent plus et sont conservés."
     }
+  },
+  "collab": {
+    "title": "Collab",
+    "accounts": "Comptes mail",
+    "stored": "E-mails stockés",
+    "ofUnlimited": "sur illimité",
+    "ofGb": "sur {{gb}} Go",
+    "hintBilling": "Collab est inclus dans Pro et Premium, payants ou offerts. Les espaces gratuits ne l’ont pas.",
+    "hintNoBilling": "La facturation est désactivée sur cette instance : chaque espace a Collab sauf si l’instance le désactive."
   }
 }

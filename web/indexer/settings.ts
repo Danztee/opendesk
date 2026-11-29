@@ -190,7 +190,7 @@ const GATES: [RegExp, Gate, boolean?][] = [
   [/collab/i, "collab"],
   [/ticketsOn|tickets_enabled|\btickets\b/, "tickets"],
   [/\bai\??\.enabled|aiOn|aiEnabled/, "ai"],
-  [/billing_enabled|showCollab|hasSubscription/, "cloud"],
+  [/billing_enabled|showPremium|canSubscribe|hasSubscription/, "cloud"],
 ];
 
 /** The gates one condition puts on what it shows; `negated` when the element is its else branch. */

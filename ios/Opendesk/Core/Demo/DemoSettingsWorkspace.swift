@@ -38,6 +38,15 @@ struct DemoWorkspaceSettings: Sendable {
             seed.joined[member.id] = DemoSeed.ago(Double(400 - index * 37) * 1440)
         }
 
+        func price(_ id: String, _ cents: Double, _ interval: String?) -> JSONValue {
+            .object(["id": .string(id), "unit_amount": .number(cents), "currency": .string("usd"), "interval": interval.map(JSONValue.string) ?? .null])
+        }
+        let prices: JSONValue = .object([
+            "pro_month": price("price_pro_month", 1800, "month"), "pro_year": price("price_pro_year", 18000, "year"),
+            "premium_month": price("price_premium_month", 2500, "month"), "premium_year": price("price_premium_year", 25000, "year"),
+            "ai_top_up": .object(["id": .string("price_ai_top_up"), "unit_amount": .number(1000), "currency": .string("usd"), "interval": .null, "usd": .number(10)]),
+        ])
+
         guard margin else {
             seed.billing = [
                 "plan": .string("free"), "billing_enabled": .bool(true), "status": .string("none"),
@@ -45,6 +54,7 @@ struct DemoWorkspaceSettings: Sendable {
                 "limits": .object(["max_mailboxes": .number(1), "max_members": .number(3)]),
                 "usage": .object(["mailboxes": .number(1), "members": .number(Double(ws.members.count))]),
                 "ai": .object(["unlimited": .bool(false), "monthly_usd": .number(1), "used_usd": .number(0.84), "purchased_usd": .number(0), "remaining_usd": .number(0.16)]),
+                "prices": prices, "complimentary": .null, "subscription_plan": .null,
             ]
             seed.ai = [
                 "enabled": .bool(true), "auto_triage": .bool(false), "auto_summarize": .bool(false), "widget_answers": .bool(false),
@@ -89,6 +99,7 @@ struct DemoWorkspaceSettings: Sendable {
                 "unlimited": .bool(false), "monthly_usd": .number(30), "used_usd": .number(11.42),
                 "purchased_usd": .number(10), "remaining_usd": .number(28.58), "period_end": .string(periodEnd),
             ]),
+            "prices": prices, "complimentary": .null, "subscription_plan": .string("pro"),
         ]
         seed.ai = [
             "enabled": .bool(true), "auto_triage": .bool(true), "auto_summarize": .bool(true), "widget_answers": .bool(true),
@@ -542,6 +553,8 @@ extension DemoBackend {
                 "mailboxes": billing["usage"]?["mailboxes"] ?? .number(0),
                 "members": .number(Double(ws.members.count + pending)),
             ])
+            // Collab comes with Pro and Premium; the demo's mail store says which workspace has it.
+            billing["collab_enabled"] = .bool(ws.mail.enabled)
             return .some(encode(JSONValue.object(billing)))
         }
         if call.match("GET", "billing/usage") != nil {

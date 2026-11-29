@@ -1,15 +1,15 @@
 {
   "page": {
     "title": "Plan y facturación",
-    "description": "Tu plan, tus puestos y tu saldo de IA. Todas las funciones están en todos los planes. Los planes solo se diferencian en los límites.",
+    "description": "Tu plan, tus puestos y tu saldo de IA. Los planes se diferencian en sus límites, y Collab viene con Pro y Premium.",
     "descriptionSelfHosted": "Límites e IA de esta instancia autohospedada."
   },
   "retry": "Reintentar",
   "plans": {
     "free": "Free",
     "pro": "Pro",
-    "collab": "Collab",
-    "self_hosted": "Autohospedado"
+    "self_hosted": "Autohospedado",
+    "premium": "Premium"
   },
   "status": {
     "trialing": "Prueba",
@@ -25,8 +25,7 @@
   "plan": {
     "current": "Plan actual",
     "freeSummary": "1 buzón, 1 miembro y $0.50 de uso de IA al mes, gratis para siempre.",
-    "proSummary": "Buzones y miembros ilimitados, $10 de uso de IA por puesto cada mes.",
-    "collabSummary": "Buzones y miembros ilimitados, $20 de uso de IA por puesto cada mes, y tu propio correo con Collab.",
+    "proSummary": "Buzones y miembros ilimitados, Collab y $10 de uso de IA por puesto cada mes.",
     "perSeatMonth": "{{price}} por puesto al mes",
     "perSeatYear": "{{price}} por puesto al año",
     "renews": "Se renueva el {{date}}",
@@ -45,7 +44,12 @@
     "seatsNext_other": "Pasa a {{count}} puestos en la próxima sincronización, prorrateado.",
     "seatsNext_many": "Pasa a {{count}} de puestos en la próxima sincronización, prorrateado.",
     "unlimitedLimits": "Buzones y miembros ilimitados",
-    "readOnly": "Solo los propietarios y administradores pueden cambiar el plan."
+    "readOnly": "Solo los propietarios y administradores pueden cambiar el plan.",
+    "premiumSummary": "Pro con más espacio: $15 de uso de IA por puesto cada mes y más almacenamiento para el correo de Collab y las importaciones.",
+    "complimentary": "De regalo",
+    "complimentaryUntil": "Un administrador de opendesk regaló {{plan}} a este espacio de trabajo hasta el {{date}}. Suscríbete para conservar un plan de pago después.",
+    "complimentaryUntilPaid": "Un administrador de opendesk regaló {{plan}} a este espacio de trabajo hasta el {{date}}. Después sigue tu suscripción.",
+    "complimentaryForever": "Un administrador de opendesk regaló {{plan}} a este espacio de trabajo, sin fecha de fin."
   },
   "notice": {
     "pastDueTitle": "Tu último pago no se procesó",
@@ -59,9 +63,7 @@
   },
   "toast": {
     "pro": "Estás en Pro",
-    "proBody": "Buzones y miembros ilimitados, y más uso de IA cada mes.",
-    "collab": "Estás en Collab",
-    "collabBody": "Conecta tus cuentas de correo desde Collab.",
+    "proBody": "Buzones y miembros ilimitados, Collab y más uso de IA cada mes.",
     "switched": "Ahora estás en {{plan}}",
     "switchedBody": "El cambio se prorratea en tu próxima factura.",
     "checkoutCancel": "Pago cancelado. No se hizo ningún cargo.",
@@ -73,11 +75,13 @@
     "autoRechargeOn": "La recarga automática está activada",
     "cardCanceled": "No se añadió ningún método de pago.",
     "topUpAdded": "Se añadió {{usd}} de uso de IA",
-    "confirmInCheckout": "Tu banco quiere confirmar este pago. Abriendo Stripe Checkout."
+    "confirmInCheckout": "Tu banco quiere confirmar este pago. Abriendo Stripe Checkout.",
+    "premium": "Estás en Premium",
+    "premiumBody": "Más uso de IA cada mes y más espacio para el correo de Collab y las importaciones."
   },
   "upgrade": {
     "title": "Pasar a Pro",
-    "description": "Todo lo que tienes ahora, sin los límites.",
+    "description": "Todo lo que tienes ahora, sin los límites y con Collab para tu propio correo.",
     "monthly": "Mensual",
     "yearly": "Anual",
     "save": "Ahorra {{pct}}%",
@@ -91,38 +95,37 @@
       "mailboxes": "Buzones ilimitados",
       "members": "Miembros ilimitados, los lectores no se cobran",
       "ai": "$10 de uso de IA por puesto cada mes, en un saldo común",
-      "same": "Las mismas funciones que usas hoy"
+      "collab": "Collab: tu propio correo, compartido con tu equipo"
     },
     "cta": "Pasar a Pro",
     "ctaYearly": "Pasar a Pro anual",
     "redirecting": "Abriendo Stripe Checkout",
-    "secure": "Stripe gestiona los pagos. Cancela cuando quieras."
+    "secure": "Stripe gestiona los pagos. Cancela cuando quieras.",
+    "keepTitle": "Suscribirse a Pro",
+    "keepDescription": "Conserva un plan de pago cuando termine tu plan de regalo.",
+    "keepCta": "Suscribirse a Pro",
+    "keepCtaYearly": "Suscribirse a Pro anual"
   },
-  "collab": {
-    "title": "Collab",
-    "description": "Tu propio correo, compartido con tu equipo: conecta cuentas de Google, Microsoft o IMAP y atiéndelas con tu equipo.",
+  "premium": {
+    "title": "Premium",
+    "description": "Pro con más espacio: más uso de IA y más almacenamiento. Todo lo demás es igual.",
     "current": "Tu plan",
-    "free": "Activo gratis",
-    "freeUntil": "Collab está activo gratis hasta el {{date}}.",
-    "freeForever": "Collab está activo gratis.",
-    "freeHint": "Un administrador de opendesk lo activó para este espacio de trabajo. Suscríbete para conservarlo cuando termine.",
-    "freeHintForever": "Un administrador de opendesk lo activó para este espacio de trabajo.",
     "benefit": {
-      "mail": "Conecta tu propio correo de Google, Microsoft o IMAP",
-      "share": "Mantén las cuentas privadas o compártelas con tu equipo",
-      "limits": "Buzones y miembros ilimitados",
-      "ai": "$20 de uso de IA por puesto cada mes, en un saldo común"
+      "ai": "$15 de uso de IA por puesto cada mes, en un saldo común",
+      "collab": "50 GB de almacenamiento de correo de Collab por puesto",
+      "imports": "100 GB de archivos importados por puesto",
+      "pro": "Todo lo de Pro"
     },
-    "subscribe": "Suscribirse a Collab",
-    "subscribeYearly": "Suscribirse a Collab anual",
-    "switch": "Cambiar a Collab",
+    "subscribe": "Suscribirse a Premium",
+    "subscribeYearly": "Suscribirse a Premium anual",
+    "switch": "Cambiar a Premium",
     "switchToPro": "Cambiar a Pro",
-    "switchTitle": "¿Cambiar a Collab?",
+    "switchTitle": "¿Cambiar a Premium?",
     "switchBody": "Tu suscripción pasa a {{price}} por puesto, conserva sus {{count}} puestos y se prorratea en la próxima factura.",
-    "switchBodyNoPrice": "Tu suscripción pasa a Collab, conserva sus puestos y se prorratea en la próxima factura.",
+    "switchBodyNoPrice": "Tu suscripción pasa a Premium, conserva sus puestos y se prorratea en la próxima factura.",
     "switchProTitle": "¿Cambiar a Pro?",
-    "switchProBody": "Tu suscripción vuelve a Pro, prorrateada en la próxima factura. Las cuentas de correo conectadas dejan de sincronizarse y se conservan.",
-    "unavailable": "Collab todavía no se puede comprar en este espacio de trabajo."
+    "switchProBody": "Tu suscripción pasa a Pro, prorrateada en la próxima factura. Conservas Collab, con el uso de IA y el almacenamiento de Pro.",
+    "unavailable": "Premium todavía no se puede comprar en este espacio de trabajo."
   },
   "limits": {
     "title": "Límites del plan",
@@ -248,7 +251,7 @@
     "limitBodyNoPrice": "Pro quita todos los límites. Nada de lo que ya tienes cambia.",
     "balanceBody": "Quedan {{remaining}}, no alcanza para esto. El cupo se reinicia el {{date}}. Añade uso de IA para seguir ahora. No caduca.",
     "balanceBodyNoDate": "No queda suficiente para esto hasta que se reinicie el cupo. Añade uso de IA para seguir ahora. No caduca.",
-    "balancePro": "En Pro, cada puesto añade $10 de uso de IA al mes.",
+    "balancePro": "Cada puesto añade $10 de uso de IA al mes en Pro y $15 en Premium.",
     "askAdmin": "Pide a un propietario o administrador del espacio de trabajo que mejore el plan.",
     "askAdminBalance": "Pide a un propietario o administrador del espacio de trabajo que añada uso de IA o mejore el plan.",
     "seePlans": "Ver planes",

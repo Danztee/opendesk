@@ -1,11 +1,13 @@
-// Mock billing (contracts/billing.md). Margin is on Pro, Lumen Labs on Free.
-// Override every workspace with ?mock_plan=free|pro|past_due|cancel|self_hosted.
+// Mock billing (contracts/billing.md). Margin is on Pro; Lumen Labs is on Free with a
+// complimentary Pro from an instance admin; the others are on Free.
+// Override every workspace with ?mock_plan=free|pro|premium|past_due|cancel|complimentary|self_hosted
+// (complimentary: complimentary Premium for 30 days, no subscription).
 //
 // Stripe Checkout is simulated: the checkout endpoints return a URL back to
 // /settings/billing, and the "webhook" lands a moment later (billing.updated),
 // even across the full page load that follows, via sessionStorage.
 
-import type { AIFeature, AutoRecharge, AutoRechargeFailure, Billing, BillingInvoice, BillingUsage, NotificationType, PaymentMethod, UserRef } from "@/lib/api/types";
+import type { AIFeature, AutoRecharge, AutoRechargeFailure, Billing, BillingComplimentary, BillingInvoice, BillingUsage, NotificationType, PaidPlan, PaymentMethod, UserRef } from "@/lib/api/types";
 import { db, userRef, type WsData } from "../db";
 import { publish } from "../gateway";
 import { HttpError, forbidden, get, patch, post, type Ctx } from "../router";
@@ -14,15 +16,23 @@ import { FAST_MODEL, DEFAULT_MODEL, JEV, fromMicro, meter, toMicro } from "../ai
 import { MAX_TOP_UP_USD, MIN_TOP_UP_USD, OUT_OF_BALANCE_BELOW, TOP_UP_USD } from "@/components/billing/model";
 import { DAY, NOW, int, nowIso, pick, rand, uuid } from "../util";
 
-type MockPlan = "free" | "pro" | "past_due" | "cancel" | "self_hosted";
+type MockPlan = "free" | "pro" | "premium" | "past_due" | "cancel" | "complimentary" | "self_hosted";
+const MOCK_PLANS: MockPlan[] = ["free", "pro", "premium", "past_due", "cancel", "complimentary", "self_hosted"];
 
 const PRICES: Billing["prices"] = {
   pro_month: { id: "price_mock_pro_month", unit_amount: 1800, currency: "usd", interval: "month" },
   pro_year: { id: "price_mock_pro_year", unit_amount: 19000, currency: "usd", interval: "year" },
   ai_top_up: { id: "price_mock_ai_top_up", unit_amount: 1000, currency: "usd", interval: null, usd: TOP_UP_USD },
+  premium_month: { id: "price_mock_premium_month", unit_amount: 2500, currency: "usd", interval: "month" },
+  premium_year: { id: "price_mock_premium_year", unit_amount: 26400, currency: "usd", interval: "year" },
 };
 const FREE_USD = 0.5;
-const PRO_USD_PER_SEAT = 10;
+const USD_PER_SEAT: Record<PaidPlan, number> = { pro: 10, premium: 15 };
+
+/** Instance admins' complimentary plans (contracts/billing.md "Complimentary plans"), per workspace. */
+const complimentary = new WeakMap<WsData, BillingComplimentary>();
+/** The plan each subscription pays for; the workspace may be on a higher complimentary one. */
+const subscription = new WeakMap<WsData, PaidPlan>();
 
 /** AI usage ever added, per workspace, in micro-dollars; `ai.purchased_usd` is what's left. */
 const purchasedTotal = new WeakMap<WsData, number>();
@@ -73,6 +83,8 @@ function billedSeats(ws: WsData) {
   return ws.members.filter((m) => m.role !== "viewer").length;
 }
 
+const paidStatuses: Billing["status"][] = ["active", "trialing", "past_due"];
+
 function applyPlan(ws: WsData, plan: MockPlan, interval: "month" | "year" = "month") {
   const b = ws.billing;
   const c = b.ai;
@@ -86,7 +98,9 @@ function applyPlan(ws: WsData, plan: MockPlan, interval: "month" | "year" = "mon
       current_period_end: null,
       cancel_at_period_end: false,
       limits: { max_mailboxes: 0, max_members: 0 },
-      prices: { pro_month: null, pro_year: null, ai_top_up: null },
+      prices: { pro_month: null, pro_year: null, ai_top_up: null, premium_month: null, premium_year: null },
+      collab_enabled: true,
+      complimentary: null,
       auto_recharge: null,
     } satisfies Partial<Billing>);
     Object.assign(c, { unlimited: true, monthly_usd: 0 });
@@ -95,22 +109,51 @@ function applyPlan(ws: WsData, plan: MockPlan, interval: "month" | "year" = "mon
   b.billing_enabled = true;
   b.prices = structuredClone(PRICES);
   c.unlimited = false;
+  if (plan === "complimentary") {
+    complimentary.set(ws, { plan: "premium", until: new Date(NOW + 30 * DAY).toISOString() });
+    plan = "free";
+  }
   if (plan === "free") {
+    subscription.delete(ws);
     Object.assign(b, { plan: "free", status: "none", interval: "month", seats: 0, current_period_end: null, cancel_at_period_end: false, limits: { max_mailboxes: 1, max_members: 1 } } satisfies Partial<Billing>);
-    c.monthly_usd = FREE_USD;
+  } else {
+    const paid: PaidPlan = plan === "premium" ? "premium" : "pro";
+    subscription.set(ws, paid);
+    Object.assign(b, {
+      plan: paid,
+      status: plan === "past_due" ? "past_due" : "active",
+      interval,
+      seats: billedSeats(ws),
+      current_period_end: c.period_end,
+      cancel_at_period_end: plan === "cancel",
+      limits: { max_mailboxes: 0, max_members: 0 },
+    } satisfies Partial<Billing>);
+  }
+  effectivePlan(ws);
+}
+
+/** The higher of the subscription's plan and a complimentary one, with that plan's limits and AI allowance. */
+function effectivePlan(ws: WsData) {
+  const b = ws.billing;
+  const gift = complimentary.get(ws);
+  const paid = subscription.get(ws) ?? null;
+  const plan: PaidPlan | null = gift && (gift.plan === "premium" || !paid) ? gift.plan : paid;
+  b.complimentary = gift ? { ...gift } : null;
+  b.subscription_plan = paid;
+  b.collab_enabled = !!plan;
+  if (!plan) {
+    b.ai.monthly_usd = FREE_USD;
     return;
   }
-  const seats = billedSeats(ws);
-  Object.assign(b, {
-    plan: "pro",
-    status: plan === "past_due" ? "past_due" : "active",
-    interval,
-    seats,
-    current_period_end: c.period_end,
-    cancel_at_period_end: plan === "cancel",
-    limits: { max_mailboxes: 0, max_members: 0 },
-  } satisfies Partial<Billing>);
-  c.monthly_usd = PRO_USD_PER_SEAT * seats;
+  b.plan = plan;
+  b.limits = { max_mailboxes: 0, max_members: 0 };
+  b.ai.monthly_usd = USD_PER_SEAT[plan] * Math.max(b.seats, billedSeats(ws));
+}
+
+/** The plan the subscription pays for, or null without one. */
+function subscribed(ws: WsData): PaidPlan | null {
+  const b = ws.billing;
+  return b.billing_enabled && paidStatuses.includes(b.status) ? (subscription.get(ws) ?? null) : null;
 }
 
 function addUsage(ws: WsData, usd: number) {
@@ -127,7 +170,7 @@ function addInvoice(ws: WsData, kind: BillingInvoice["kind"], usd: number, at = 
   const rows = invoices.get(ws) ?? [];
   const id = `in_mock_${uuid().slice(0, 8)}`;
   rows.push({ id, number: `OD-${String(1040 + rows.length).padStart(4, "0")}`, created: at, total: Math.round(usd * 100), currency: "usd", status: "paid", kind,
-    description: kind === "subscription" ? "Opendesk Pro" : `AI usage ${kind === "auto_recharge" ? "auto-recharge" : "top-up"}, $${usd}`,
+    description: kind === "subscription" ? `Opendesk ${ws.billing.plan === "premium" ? "Premium" : "Pro"}` : `AI usage ${kind === "auto_recharge" ? "auto-recharge" : "top-up"}, $${usd}`,
     url: `https://invoice.stripe.com/mock/${id}`, pdf_url: `https://invoice.stripe.com/mock/${id}.pdf` });
   invoices.set(ws, rows);
 }
@@ -338,6 +381,20 @@ function requireStripe(ws: WsData) {
   if (!billingOut(ws).billing_enabled) throw new HttpError(404, "billing_disabled", "Billing isn't available on this instance.");
 }
 
+function paidPlan(v: unknown): PaidPlan {
+  if (v !== "pro" && v !== "premium") throw new HttpError(422, "validation_failed", "plan must be pro or premium");
+  return v;
+}
+
+const planName = (p: PaidPlan) => (p === "premium" ? "Premium" : "Pro");
+
+/** 422 plan_unavailable without a price for the plan at that interval. */
+function requirePrice(ws: WsData, plan: PaidPlan, interval: "month" | "year") {
+  const prices = ws.billing.prices;
+  const price = plan === "premium" ? (interval === "year" ? prices.premium_year : prices.premium_month) : interval === "year" ? prices.pro_year : prices.pro_month;
+  if (!price) throw new HttpError(422, "plan_unavailable", `${planName(plan)} can't be bought ${interval === "year" ? "yearly" : "monthly"} on this instance.`);
+}
+
 function slugOf(ctx: Ctx) {
   return ctx.ws.workspace.slug;
 }
@@ -379,11 +436,14 @@ export function registerBilling() {
 
   db.workspaces.forEach((ws, i) => {
     seeded.add(ws);
+    // Lumen Labs keeps Collab on Free: an instance admin gave it Pro for a while.
+    if (i === 1) complimentary.set(ws, { plan: "pro", until: new Date(NOW + 45 * DAY).toISOString() });
     seedWorkspace(ws, i === 0 ? "pro" : "free");
     const entry = persisted[ws.workspace.slug];
     if (entry?.plan) applyPlan(ws, entry.plan, entry.interval);
     if (entry?.usd) addUsage(ws, entry.usd);
-    if (forced && ["free", "pro", "past_due", "cancel", "self_hosted"].includes(forced)) {
+    if (forced && MOCK_PLANS.includes(forced)) {
+      complimentary.delete(ws);
       applyPlan(ws, forced);
       // A forced Free reads like a real Free workspace: a light month, no top-ups.
       if (forced === "free") {
@@ -404,10 +464,12 @@ export function registerBilling() {
   post("/v1/billing/checkout", (ctx) => {
     requireStripe(ctx.ws);
     requireAdmin(ctx.ws);
-    if (ctx.ws.billing.plan === "pro" && ctx.ws.billing.status !== "canceled") throw new HttpError(409, "conflict", "This workspace is already on Pro. Manage it in the billing portal.");
+    const plan = paidPlan(ctx.body.plan ?? "pro");
     const interval = ctx.body.interval === "year" ? "year" : "month";
+    if (subscribed(ctx.ws)) throw new HttpError(409, "conflict", "This workspace already has a subscription. Change its plan or manage it in the billing portal.");
+    requirePrice(ctx.ws, plan, interval);
     const p = load();
-    p[slugOf(ctx)] = { ...p[slugOf(ctx)], pending: { plan: "pro", interval } };
+    p[slugOf(ctx)] = { ...p[slugOf(ctx)], pending: { plan, interval } };
     save(p);
     scheduleSettle(ctx.ws);
     return { url: "/settings/billing?checkout=success" };
@@ -416,8 +478,26 @@ export function registerBilling() {
   post("/v1/billing/portal", (ctx) => {
     requireStripe(ctx.ws);
     requireAdmin(ctx.ws);
-    if (ctx.ws.billing.plan !== "pro") throw new HttpError(409, "conflict", "There's no subscription to manage yet.");
+    if (!subscribed(ctx.ws)) throw new HttpError(409, "conflict", "There's no subscription to manage yet.");
     return { url: "/settings/billing" };
+  });
+
+  // Swaps the subscription's price to the other plan's, same interval and seats, prorated.
+  post("/v1/billing/change-plan", (ctx) => {
+    requireStripe(ctx.ws);
+    requireAdmin(ctx.ws);
+    const plan = paidPlan(ctx.body.plan);
+    const from = subscribed(ctx.ws);
+    if (!from) throw new HttpError(409, "no_subscription", "There's no subscription to change.");
+    if (from === plan) throw new HttpError(409, "already_on_plan", `The subscription is already on ${planName(plan)}.`);
+    requirePrice(ctx.ws, plan, ctx.ws.billing.interval);
+    subscription.set(ctx.ws, plan);
+    effectivePlan(ctx.ws);
+    const p = load();
+    p[slugOf(ctx)] = { ...p[slugOf(ctx)], plan, interval: ctx.ws.billing.interval };
+    save(p);
+    changed(ctx.ws);
+    return billingOut(ctx.ws);
   });
 
   post("/v1/billing/top-up/checkout", (ctx) => {

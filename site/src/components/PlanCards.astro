@@ -2,13 +2,13 @@
 /**
  * The four plans, on the home page and on /pricing. Each card carries a small
  * picture of what it buys: one seat on Free, a team of seats on Pro (viewers
- * free), each person's own mail accounts on Collab, private or shared, the one
- * command on Self-hosted. Pro, the plan most teams pick, stands forward inside
- * a slowly turning ring of the brand's blues and violet.
+ * free), more room on Premium (its AI and mail meters past where Pro's stop),
+ * the one command on Self-hosted. Pro, the plan most teams pick, stands forward
+ * inside a slowly turning ring of the brand's blues and violet.
  */
 import Icon from './Icon.astro';
 import CopyCommand from './CopyCommand.astro';
-import { PLANS } from '../lib/pricing';
+import { PLANS, AI_ALLOWANCE, COLLAB_STORAGE_GB } from '../lib/pricing';
 
 interface Props {
   /** Over a painting: the quieter cards turn to frosted glass. */
@@ -24,6 +24,12 @@ const seats = [
   ['AB', '#dbe4f5', '#2a4a80'],
   ['KV', '#f3dbe3', '#7a2a48'],
 ] as const;
+
+// Premium's room per seat, each meter full, with Pro's share of it solid.
+const room = [
+  { label: 'AI', tone: 't-violet', value: `$${AI_ALLOWANCE.premiumPerSeat}`, pro: AI_ALLOWANCE.perSeat / AI_ALLOWANCE.premiumPerSeat },
+  { label: 'Mail', tone: 't-teal', value: `${COLLAB_STORAGE_GB.premium} GB`, pro: COLLAB_STORAGE_GB.pro / COLLAB_STORAGE_GB.premium },
+];
 ---
 <div class={`grid items-stretch gap-3 md:grid-cols-2 lg:gap-4 xl:grid-cols-[1fr_1.1fr_1fr_1fr] ${className}`}>
   {PLANS.map((p) => {
@@ -58,11 +64,21 @@ const seats = [
               <span class="pill t-green">Viewers free</span>
             </span>
           )}
-          {p.id === 'collab' && (
-            <span class="flex items-center gap-2" aria-hidden="true">
-              <span class="flex size-8 items-center justify-center rounded-full bg-surface text-fg ring-1 ring-line"><Icon name="mail" size={14} /></span>
-              <span class="pill pill-dot t-grey">Private</span>
-              <span class="pill pill-dot t-teal">Shared</span>
+          {p.id === 'premium' && (
+            <span class="flex items-center gap-3" aria-hidden="true">
+              <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-surface text-fg ring-1 ring-line"><Icon name="hardDrive" size={14} /></span>
+              <span class="grid grid-cols-[auto_96px_auto] items-center gap-x-2 gap-y-1.5">
+                {room.map((r) => (
+                  <>
+                    <span class="font-mono text-[10px] uppercase tracking-[0.06em] text-subtle">{r.label}</span>
+                    <span class={`${r.tone} tint-bg relative h-1.5 overflow-hidden rounded-full`}>
+                      <span class="fill-t absolute inset-y-0 left-0 rounded-full opacity-35" style="width:100%"></span>
+                      <span class="fill-t absolute inset-y-0 left-0 rounded-full" style={`width:${Math.round(r.pro * 100)}%`}></span>
+                    </span>
+                    <span class="font-mono text-[10.5px] tabular-nums text-muted">{r.value}</span>
+                  </>
+                ))}
+              </span>
             </span>
           )}
           {p.id === 'self_hosted' && (

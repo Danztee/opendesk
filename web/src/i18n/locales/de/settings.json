@@ -402,7 +402,7 @@
     "productMailHint": "Die eigenen Mailkonten der Mitglieder, mit ihren Postfächern synchronisiert.",
     "productPages": "Seiten",
     "productPagesHint": "Die eigenen Seiten, Datenbanken und Leinwände deines Teams, getrennt vom Wiki.",
-    "mailUnavailable": {"instance_disabled": "Mail ist für diese Instanz ausgeschaltet.", "plan": "Mail gehört nicht zum Tarif dieses Arbeitsbereichs."},
+    "mailUnavailable": {"instance_disabled": "Mail ist für diese Instanz ausgeschaltet.", "plan": "Mail gibt es in den Tarifen Pro und Premium. Upgrade, um es zu nutzen."},
     "productKept": "Nichts wird gelöscht",
     "productKeptHint": "Tickets, Mails, Seiten und Verbindungen bleiben erhalten, solange ein Produkt aus ist. Eingehende E-Mails, Anrufe und Chatnachrichten warten und werden fortgesetzt, sobald Tickets wieder an ist.",
     "helpCenter": "Hilfecenter",

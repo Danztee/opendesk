@@ -8,7 +8,7 @@
       "suspended": "Suspended",
       "paid": "Paid",
       "free": "Free",
-      "collab": "Collab",
+      "complimentary": "Complimentary",
       "test": "Test"
     },
     "noMatch": "No workspaces match",
@@ -125,6 +125,7 @@
       "none": "No AI calls this period."
     },
     "grant": {
+      "note": "Note",
       "title": "Grant AI usage",
       "description": "Adds purchased AI usage to {{name}}. It is spent after the monthly allowance, like a top-up, and never expires.",
       "confirm": "Grant",
@@ -172,49 +173,44 @@
       "hint": "Mail Collab stores for the whole workspace. 0 is unlimited."
     }
   },
-  "collab": {
-    "title": "Collab",
-    "change": "Change",
-    "offered": "Offered",
-    "complimentary": "Complimentary",
-    "untilDate": "until {{date}}",
-    "noEnd": "no end date",
-    "access": "Access",
-    "accounts": "Mail accounts",
-    "stored": "Mail stored",
-    "ofUnlimited": "of unlimited",
-    "ofGb": "of {{gb}} GB",
-    "note": "Note",
-    "hintBilling": "Every workspace is offered the Collab plan at $38 per user per month. Give it for free, or hide it from this workspace.",
-    "hintNoBilling": "Billing is off on this instance, so every workspace has Collab unless the instance turns it off. Access is kept but has no effect.",
-    "noBilling": "Billing is off on this instance, so this is kept but has no effect.",
-    "offer": {
-      "title": "Offer the Collab plan",
-      "description": "{{name}} sees the Collab plan on its billing page and can subscribe at $38 per user per month, or switch its Pro subscription to it.",
-      "confirm": "Offer the plan",
-      "done": "Collab plan offered"
-    },
-    "free": {
-      "title": "Give Collab for free",
-      "change": "Change free access",
-      "changeTitle": "Change free Collab access",
-      "confirm": "Give for free",
-      "description_one": "{{name}} gets the Collab plan without paying: unlimited mailboxes and members, $20 of AI per paid seat each month ({{n}} seat now), and Collab.",
-      "description_other": "{{name}} gets the Collab plan without paying: unlimited mailboxes and members, $20 of AI per paid seat each month ({{n}} seats now), and Collab.",
-      "done": "Collab is free",
-      "doneUntil": "Collab is free until {{date}}"
-    },
-    "remove": {
-      "title": "Hide the Collab plan?",
-      "button": "Hide the plan",
-      "done": "Collab plan hidden",
-      "complimentary": "<b>{{name}}</b> loses Collab now and no longer sees the Collab plan. Connected mail accounts stop syncing and are kept.",
-      "offered": "<b>{{name}}</b> no longer sees the Collab plan and cannot subscribe to it. A subscription it already has keeps running."
-    },
+  "complimentary": {
+    "title": "Complimentary plan",
+    "plan": "Plan",
+    "none": "None",
     "ends": "Ends",
+    "noEnd": "No end date",
+    "endedOn": "Ended {{date}}",
+    "note": "Note",
+    "hintBilling": "Gives Pro or Premium without a subscription. The workspace is on the higher of this and its subscription, which keeps running.",
+    "covered": "The workspace pays for this plan or a higher one, so this changes nothing while that subscription runs.",
+    "hintNoBilling": "Billing is off on this instance, so every workspace is unlimited and has Collab unless the instance turns it off. A complimentary plan is kept but has no effect.",
+    "noBilling": "Billing is off on this instance, so this is kept but has no effect.",
+    "planHint_one": "Unlimited mailboxes and members, ${{ai}} of AI per paid seat each month ({{n}} seat now), and Collab with {{gb}} GB of mail per seat.",
+    "planHint_other": "Unlimited mailboxes and members, ${{ai}} of AI per paid seat each month ({{n}} seats now), and Collab with {{gb}} GB of mail per seat.",
+    "give": {
+      "title": "Give a complimentary plan",
+      "description": "{{name}} gets the plan without paying, until the end date. A subscription it has keeps running, and the higher plan applies.",
+      "confirm": "Give {{plan}}",
+      "done": "{{plan}} given for free",
+      "doneUntil": "{{plan}} given for free until {{date}}"
+    },
+    "edit": {
+      "title": "Change the complimentary plan",
+      "done": "Complimentary plan saved"
+    },
+    "end": {
+      "title": "End the complimentary plan?",
+      "button": "End the plan",
+      "done": "Complimentary plan ended",
+      "body": "<b>{{name}}</b> loses {{plan}} now and goes back to its subscription's plan, or Free without one. On Free, Collab turns off: connected mail accounts stop syncing and are kept.",
+      "titleEnded": "Remove the ended plan?",
+      "buttonEnded": "Remove the plan",
+      "doneEnded": "Ended plan removed",
+      "bodyEnded": "{{plan}} for <b>{{name}}</b> ended on {{date}}. Removing it clears the plan and its note from this page. The audit log keeps them."
+    },
     "endsOn": "Ends {{date}}.",
     "lastDay": "Last day",
-    "lastDayHint": "Access ends at the end of this day, your time.",
+    "lastDayHint": "The plan ends at the end of this day, your time.",
     "noteHint": "{{length}} / {{max}}. Only admins see it.",
     "notePlaceholder": "Why, and who asked",
     "until": {
@@ -229,13 +225,15 @@
       "format": "Use a date like 2026-12-31.",
       "noSuchDay": "That day doesn't exist.",
       "past": "Pick a day in the future."
-    },
-    "hidden": "Hidden",
-    "endFree": {
-      "title": "End free Collab?",
-      "button": "End free access",
-      "done": "Free Collab ended",
-      "body": "<b>{{name}}</b> loses Collab now unless it subscribes to the Collab plan, which it still sees. Connected mail accounts stop syncing and are kept."
     }
+  },
+  "collab": {
+    "title": "Collab",
+    "accounts": "Mail accounts",
+    "stored": "Mail stored",
+    "ofUnlimited": "of unlimited",
+    "ofGb": "of {{gb}} GB",
+    "hintBilling": "Collab is on Pro and Premium, paid or complimentary. Free workspaces don't have it.",
+    "hintNoBilling": "Billing is off on this instance, so every workspace has Collab unless the instance turns it off."
   }
 }

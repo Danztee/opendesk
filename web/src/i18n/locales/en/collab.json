@@ -495,15 +495,16 @@
       "access_denied": "The sign-in was cancelled or Google blocked it. On Google Workspace, an admin may need to trust opendesk first: the steps are under Connect account, Google.",
       "provider_error": "The provider refused the connection. Try again in a moment.",
       "account_conflict": "Someone in this workspace already connected that address.",
-      "collab_required": "Collab is not on this workspace's plan.",
+      "collab_required": "Collab is on the Pro and Premium plans. Upgrade to use it.",
       "forbidden": "You cannot connect accounts in this workspace.",
       "internal": "Something went wrong. Try again in a moment.",
       "fallback": "The account was not connected."
     },
     "upsell": {
-      "title": "Collab is not on this plan",
-      "description": "Connect your own mail accounts with the Collab plan.",
-      "disabled": "Collab is turned off on this instance."
+      "title": "Collab is on Pro and Premium",
+      "description": "Upgrade to Pro or Premium to connect your own mail accounts.",
+      "disabled": "Collab is turned off on this instance.",
+      "upgrade": "Upgrade"
     }
   },
   "connect": {

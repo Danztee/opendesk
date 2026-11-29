@@ -413,7 +413,7 @@
     "productPagesHint": "Las páginas, bases de datos y lienzos de tu equipo, aparte del wiki.",
     "mailUnavailable": {
       "instance_disabled": "Correo está desactivado en esta instancia.",
-      "plan": "Correo no forma parte del plan de este espacio de trabajo."
+      "plan": "Correo está en los planes Pro y Premium. Mejora tu plan para usarlo."
     },
     "productKept": "No se elimina nada",
     "productKeptHint": "Los tickets, el correo, las páginas y las conexiones se conservan mientras un producto está desactivado. El correo que llega, las llamadas y los mensajes de chat esperan, y siguen cuando Tickets vuelve a estar activo.",

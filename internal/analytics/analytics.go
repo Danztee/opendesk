@@ -136,13 +136,13 @@ var eventSchemas = map[string]map[string]propertyValidator{
 		"usd": amountProperty,
 	},
 	"subscription_plan_changed": {
-		"from":     enumProperty("pro", "collab"),
-		"to":       enumProperty("pro", "collab"),
+		"from":     enumProperty("pro", "premium"),
+		"to":       enumProperty("pro", "premium"),
 		"interval": enumProperty("month", "year"),
 		"seats":    nonNegativeCountProperty,
 	},
 	"subscription_started": {
-		"plan":     enumProperty("pro", "collab"),
+		"plan":     enumProperty("pro", "premium"),
 		"interval": enumProperty("month", "year"),
 		"seats":    nonNegativeCountProperty,
 	},

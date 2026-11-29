@@ -21,21 +21,26 @@ import (
 const (
 	Free = "free"
 	Pro  = "pro"
-	// Collab is Pro plus Collab, members' own mail accounts (contracts/collab.md).
-	Collab = "collab"
+	// Premium is Pro with a larger AI allowance and more storage.
+	Premium = "premium"
 	// SelfHosted is reported when billing is disabled.
 	SelfHosted = "self_hosted"
 )
 
-// A workspace's Collab access, set by an instance admin (contracts/admin.md "Collab access").
-const (
-	// CollabNone: an instance admin hid the collab plan from the workspace.
-	CollabNone = "none"
-	// CollabOffered (the default): the workspace may subscribe to the collab plan.
-	CollabOffered = "offered"
-	// CollabComplimentary: the workspace has the collab plan without paying for it.
-	CollabComplimentary = "complimentary"
-)
+// rank orders the plans a workspace can be on with billing: the higher of its subscription
+// and its complimentary plan applies.
+func rank(p string) int {
+	switch p {
+	case Pro:
+		return 1
+	case Premium:
+		return 2
+	}
+	return 0
+}
+
+// PaidPlan reports whether p is a plan sold per seat (Pro or Premium).
+func PaidPlan(p string) bool { return p == Pro || p == Premium }
 
 // Plan numbers. Prices live in Stripe; these are the limits the API enforces.
 const (
@@ -45,8 +50,8 @@ const (
 	FreeMonthlyUSD = Micro(500_000) // $0.50
 	// ProUSDPerSeat is the monthly AI usage allowance per paid seat, pooled across the workspace.
 	ProUSDPerSeat = Micro(10_000_000) // $10
-	// CollabUSDPerSeat is the collab plan's monthly AI usage allowance per seat, pooled.
-	CollabUSDPerSeat = Micro(20_000_000) // $20
+	// PremiumUSDPerSeat is Premium's monthly AI usage allowance per paid seat, pooled.
+	PremiumUSDPerSeat = Micro(15_000_000) // $15
 	// TopUpUSD is the AI usage one top-up (STRIPE_PRICE_AI_TOPUP) adds: its price, dollar
 	// for dollar, when the Stripe price is $10.
 	TopUpUSD = Micro(10_000_000) // $10
@@ -62,13 +67,17 @@ const (
 	FreeImportMessageBytes    int64 = 100 << 20 // 100 MB
 	FreeImportBytes           int64 = 1 << 30   // 1 GB per workspace
 	PaidImportFilesPerMessage       = 1000
-	PaidImportMessageBytes    int64 = 1 << 30  // 1 GB
-	PaidImportBytesPerSeat    int64 = 50 << 30 // 50 GB per paid seat, pooled
+	PaidImportMessageBytes    int64 = 1 << 30   // 1 GB
+	ProImportBytesPerSeat     int64 = 50 << 30  // 50 GB per paid seat, pooled
+	PremiumImportBytesPerSeat int64 = 100 << 30 // 100 GB per paid seat, pooled
 )
 
-// CollabStorageBytesPerSeat is the collab plan's fair-use allowance for the mail Collab
-// stores (contracts/collab.md "Storage"), per paid seat, pooled across the workspace.
-const CollabStorageBytesPerSeat int64 = 25 << 30 // 25 GB
+// The fair-use allowance for the mail Collab stores (contracts/collab.md "Storage"), per
+// paid seat, pooled across the workspace.
+const (
+	ProCollabStorageBytesPerSeat     int64 = 10 << 30 // 10 GB
+	PremiumCollabStorageBytesPerSeat int64 = 50 << 30 // 50 GB
+)
 
 // Micro is an amount of US dollars in millionths of a dollar. Balances, allowances and
 // usage rows are kept in Micro; the API reports dollars as numbers with up to 6 decimals.
@@ -139,14 +148,14 @@ func (e *LimitError) Unwrap() error { return ErrLimit }
 
 // Entitlements is what a workspace may use right now.
 type Entitlements struct {
-	Plan           string `json:"plan" enum:"free,pro,collab,self_hosted"`
+	Plan           string `json:"plan" enum:"free,pro,premium,self_hosted"`
 	BillingEnabled bool   `json:"billing_enabled"`
 	Status         string `json:"status"`
 	// Collab reports whether the workspace has Collab (contracts/collab.md "Who has it").
 	Collab bool `json:"collab"`
-	// CollabAccess and CollabUntil are the instance admin's Collab access (billing on only).
-	CollabAccess string     `json:"collab_access" enum:"none,offered,complimentary"`
-	CollabUntil  *time.Time `json:"collab_until"`
+	// Complimentary is the instance admin's complimentary plan while it is in effect
+	// (billing on only); nil without one.
+	Complimentary *Complimentary `json:"complimentary"`
 	// Zero means unlimited.
 	MaxMailboxes int `json:"max_mailboxes"`
 	MaxMembers   int `json:"max_members"`
@@ -223,7 +232,7 @@ func Paid(status string) bool {
 // Entitlements returns the workspace's current limits.
 func (s *Service) Entitlements(ctx context.Context, q db.Querier, wid uuid.UUID) (Entitlements, error) {
 	if !s.enabled() {
-		return Entitlements{Plan: SelfHosted, Status: "active", UnlimitedAI: true, Collab: s == nil || !s.CollabOff, CollabAccess: CollabNone}, nil
+		return Entitlements{Plan: SelfHosted, Status: "active", UnlimitedAI: true, Collab: s == nil || !s.CollabOff}, nil
 	}
 	if err := Ensure(ctx, q, wid); err != nil {
 		return Entitlements{}, err
@@ -231,39 +240,34 @@ func (s *Service) Entitlements(ctx context.Context, q db.Querier, wid uuid.UUID)
 	var planName, status string
 	var seats int
 	var o Overrides
+	var c Complimentary
+	var compPlan *string
 	e := Entitlements{BillingEnabled: true}
 	if err := q.QueryRow(ctx, `SELECT plan, status, seats, max_mailboxes_override, max_members_override, monthly_micro_usd_override,
-		collab_storage_override, collab_access, collab_until FROM subscriptions WHERE workspace_id = $1`, wid).
-		Scan(&planName, &status, &seats, &o.MaxMailboxes, &o.MaxMembers, &o.MonthlyUSD, &o.CollabStorageBytes, &e.CollabAccess, &e.CollabUntil); err != nil {
+		collab_storage_override, complimentary_plan, complimentary_until FROM subscriptions WHERE workspace_id = $1`, wid).
+		Scan(&planName, &status, &seats, &o.MaxMailboxes, &o.MaxMembers, &o.MonthlyUSD, &o.CollabStorageBytes, &compPlan, &c.Until); err != nil {
 		return Entitlements{}, err
 	}
 	e.Plan, e.Status = Free, status
-	switch {
-	case planName == Collab && Paid(status):
-		e.Plan, e.Collab = Collab, true
-		e.MonthlyUSD = CollabUSDPerSeat * Micro(max(seats, 1))
-		e.paidImports(seats)
-		e.CollabStorageBytes = CollabStorageBytesPerSeat * int64(max(seats, 1))
-	case planName == Pro && Paid(status):
-		e.Plan = Pro
-		e.MonthlyUSD = ProUSDPerSeat * Micro(max(seats, 1))
-		e.paidImports(seats)
-	default:
-		e.MaxMailboxes, e.MaxMembers, e.MonthlyUSD = FreeMaxMailboxes, FreeMaxMembers, FreeMonthlyUSD
-		e.ImportFilesPerMessage, e.ImportMessageBytes, e.ImportBytes = FreeImportFilesPerMessage, FreeImportMessageBytes, FreeImportBytes
+	if PaidPlan(planName) && Paid(status) {
+		e.Plan = planName
 	}
-	// Complimentary Collab is the collab plan without a subscription, until it ends.
-	if e.Plan != Collab && ComplimentaryActive(e.CollabAccess, e.CollabUntil, time.Now()) {
-		billed, err := BilledSeats(ctx, q, wid)
-		if err != nil {
-			return Entitlements{}, err
+	// A complimentary plan applies without a subscription, until it ends, when it is the
+	// higher plan. Its seats are the members a subscription would bill.
+	if compPlan != nil {
+		c.Plan = *compPlan
+		if c.Active(time.Now()) {
+			e.Complimentary = &c
+			if rank(c.Plan) > rank(e.Plan) {
+				billed, err := BilledSeats(ctx, q, wid)
+				if err != nil {
+					return Entitlements{}, err
+				}
+				e.Plan, seats = c.Plan, billed
+			}
 		}
-		e.Plan, e.Collab = Collab, true
-		e.MaxMailboxes, e.MaxMembers = 0, 0
-		e.MonthlyUSD = CollabUSDPerSeat * Micro(billed)
-		e.paidImports(billed)
-		e.CollabStorageBytes = CollabStorageBytesPerSeat * int64(billed)
 	}
+	e.limits(max(seats, 1))
 	if s.CollabOff {
 		e.Collab = false
 	}
@@ -271,56 +275,77 @@ func (s *Service) Entitlements(ctx context.Context, q db.Querier, wid uuid.UUID)
 	return e, nil
 }
 
-// paidImports sets the import file limits of a paid plan with seats.
-func (e *Entitlements) paidImports(seats int) {
-	e.ImportFilesPerMessage, e.ImportMessageBytes = PaidImportFilesPerMessage, PaidImportMessageBytes
-	e.ImportBytes = PaidImportBytesPerSeat * int64(max(seats, 1))
-}
-
-// ComplimentaryActive reports whether complimentary Collab access is in effect at now.
-func ComplimentaryActive(access string, until *time.Time, now time.Time) bool {
-	return access == CollabComplimentary && (until == nil || until.After(now))
-}
-
-// CollabAccess is an instance admin's Collab access for one workspace.
-type CollabAccess struct {
-	Access string     // CollabNone, CollabOffered or CollabComplimentary
-	Until  *time.Time // complimentary access ends then; nil = until changed
-	Note   string
-}
-
-// LoadCollabAccess reads a workspace's Collab access.
-func LoadCollabAccess(ctx context.Context, q db.Querier, wid uuid.UUID) (CollabAccess, error) {
-	if err := Ensure(ctx, q, wid); err != nil {
-		return CollabAccess{}, err
+// limits sets the limits of e.Plan with seats paid seats.
+func (e *Entitlements) limits(seats int) {
+	n := int64(seats)
+	switch e.Plan {
+	case Premium:
+		e.Collab = true
+		e.MonthlyUSD = PremiumUSDPerSeat * Micro(n)
+		e.ImportFilesPerMessage, e.ImportMessageBytes = PaidImportFilesPerMessage, PaidImportMessageBytes
+		e.ImportBytes = PremiumImportBytesPerSeat * n
+		e.CollabStorageBytes = PremiumCollabStorageBytesPerSeat * n
+	case Pro:
+		e.Collab = true
+		e.MonthlyUSD = ProUSDPerSeat * Micro(n)
+		e.ImportFilesPerMessage, e.ImportMessageBytes = PaidImportFilesPerMessage, PaidImportMessageBytes
+		e.ImportBytes = ProImportBytesPerSeat * n
+		e.CollabStorageBytes = ProCollabStorageBytesPerSeat * n
+	default:
+		e.MaxMailboxes, e.MaxMembers, e.MonthlyUSD = FreeMaxMailboxes, FreeMaxMembers, FreeMonthlyUSD
+		e.ImportFilesPerMessage, e.ImportMessageBytes, e.ImportBytes = FreeImportFilesPerMessage, FreeImportMessageBytes, FreeImportBytes
 	}
-	var a CollabAccess
-	err := q.QueryRow(ctx, `SELECT collab_access, collab_until, collab_note FROM subscriptions WHERE workspace_id = $1`, wid).
-		Scan(&a.Access, &a.Until, &a.Note)
-	return a, err
 }
 
-// SetCollabAccess replaces a workspace's Collab access. Until is kept only for
-// complimentary access.
-func SetCollabAccess(ctx context.Context, q db.Querier, wid uuid.UUID, a CollabAccess) error {
+// Complimentary is a plan an instance admin gave a workspace without a subscription
+// (contracts/admin.md "Complimentary plan").
+type Complimentary struct {
+	Plan  string     `json:"plan" enum:"pro,premium"`
+	Until *time.Time `json:"until" doc:"It ends then; null: until changed"`
+	Note  string     `json:"-"`
+}
+
+// Active reports whether the complimentary plan is in effect at now.
+func (c Complimentary) Active(now time.Time) bool {
+	return PaidPlan(c.Plan) && (c.Until == nil || c.Until.After(now))
+}
+
+// LoadComplimentary reads a workspace's complimentary plan, ended or not; nil without one.
+func LoadComplimentary(ctx context.Context, q db.Querier, wid uuid.UUID) (*Complimentary, error) {
+	if err := Ensure(ctx, q, wid); err != nil {
+		return nil, err
+	}
+	var p *string
+	var c Complimentary
+	if err := q.QueryRow(ctx, `SELECT complimentary_plan, complimentary_until, complimentary_note FROM subscriptions WHERE workspace_id = $1`, wid).
+		Scan(&p, &c.Until, &c.Note); err != nil || p == nil {
+		return nil, err
+	}
+	c.Plan = *p
+	return &c, nil
+}
+
+// SetComplimentary gives a workspace a complimentary plan, or with nil ends it.
+func SetComplimentary(ctx context.Context, q db.Querier, wid uuid.UUID, c *Complimentary) error {
 	if err := Ensure(ctx, q, wid); err != nil {
 		return err
 	}
-	switch a.Access {
-	case CollabNone, CollabOffered, CollabComplimentary:
-	default:
-		return fmt.Errorf("plan: unknown collab access %q", a.Access)
+	if c == nil {
+		_, err := q.Exec(ctx, `UPDATE subscriptions SET complimentary_plan = NULL, complimentary_until = NULL, complimentary_note = '',
+			updated_at = now() WHERE workspace_id = $1`, wid)
+		return err
 	}
-	if a.Access != CollabComplimentary {
-		a.Until = nil
+	if !PaidPlan(c.Plan) {
+		return fmt.Errorf("plan: no complimentary %q plan", c.Plan)
 	}
-	_, err := q.Exec(ctx, `UPDATE subscriptions SET collab_access = $2, collab_until = $3, collab_note = $4, updated_at = now()
-		WHERE workspace_id = $1`, wid, a.Access, a.Until, a.Note)
+	_, err := q.Exec(ctx, `UPDATE subscriptions SET complimentary_plan = $2, complimentary_until = $3, complimentary_note = $4,
+		updated_at = now() WHERE workspace_id = $1`, wid, c.Plan, c.Until, c.Note)
 	return err
 }
 
-// ErrCollab means the workspace does not have Collab; the API answers 402 collab_required.
-var ErrCollab = errors.New("Collab is not on this workspace's plan")
+// ErrCollab means the workspace does not have Collab (the free plan); the API answers
+// 402 collab_required.
+var ErrCollab = errors.New("Collab is on the Pro and Premium plans")
 
 // RequireCollab returns ErrCollab unless the workspace has Collab.
 func (s *Service) RequireCollab(ctx context.Context, q db.Querier, wid uuid.UUID) error {

@@ -2,11 +2,11 @@
 /**
  * The plans side by side, from contracts/billing.md. Plans differ in limits,
  * so most rows are limits; every helpdesk feature is on every plan, and Collab
- * (each person's own mail accounts) is the one addition, on Collab and
- * self-hosted.
+ * (each person's own mail accounts) is on every plan but Free. Premium is Pro
+ * with more room: more AI, Collab mail and import storage.
  */
 import Icon from '../Icon.astro';
-import { PRO_PRICE, COLLAB_PRICE, COLLAB_STORAGE_GB, AI_ALLOWANCE, AI_TOP_UP, usd } from '../../lib/pricing';
+import { PRO_PRICE, PREMIUM_PRICE, COLLAB_STORAGE_GB, IMPORT_STORAGE_GB, AI_ALLOWANCE, AI_TOP_UP, usd } from '../../lib/pricing';
 
 /** Text, included (true) or not on this plan (false). */
 type Cell = string | boolean;
@@ -15,7 +15,7 @@ const groups: { title: string; rows: [string, Cell, Cell, Cell, Cell][] }[] = [
   {
     title: 'Plan',
     rows: [
-      ['Price', '$0, forever', `$${PRO_PRICE} per user a month`, `$${COLLAB_PRICE} per user a month`, '$0'],
+      ['Price', '$0, forever', `$${PRO_PRICE} per user a month`, `$${PREMIUM_PRICE} per user a month`, '$0'],
       ['Billed for', 'Nothing', 'Owners, admins and agents', 'Owners, admins and agents', 'Nothing'],
       ['Runs on', 'opendesk Cloud', 'opendesk Cloud', 'opendesk Cloud', 'Your own servers'],
     ],
@@ -26,12 +26,13 @@ const groups: { title: string; rows: [string, Cell, Cell, Cell, Cell][] }[] = [
       ['Mailboxes', '1', 'Unlimited', 'Unlimited', 'Unlimited'],
       ['Team members', '1, invitations included', 'Unlimited', 'Unlimited', 'Unlimited'],
       ['Viewers', 'Count as members', 'Free and unlimited', 'Free and unlimited', 'Unlimited'],
+      ['Imported files', `${IMPORT_STORAGE_GB.free} GB per workspace`, `${IMPORT_STORAGE_GB.pro} GB per paid user, pooled`, `${IMPORT_STORAGE_GB.premium} GB per paid user, pooled`, 'Unlimited'],
     ],
   },
   {
     title: 'AI',
     rows: [
-      ['AI usage each month', `${usd(AI_ALLOWANCE.free)} per workspace`, `${usd(AI_ALLOWANCE.perSeat)} per paid user, pooled`, `${usd(AI_ALLOWANCE.collabPerSeat)} per paid user, pooled`, 'Unlimited on your own key'],
+      ['AI usage each month', `${usd(AI_ALLOWANCE.free)} per workspace`, `${usd(AI_ALLOWANCE.perSeat)} per paid user, pooled`, `${usd(AI_ALLOWANCE.premiumPerSeat)} per paid user, pooled`, 'Unlimited on your own key'],
       ['AI top-ups', topUp, topUp, topUp, 'Not needed'],
       ['Auto-recharge', true, true, true, 'Not needed'],
       ['Your own AI key', true, true, true, 'Your key or a local model'],
@@ -40,10 +41,10 @@ const groups: { title: string; rows: [string, Cell, Cell, Cell, Cell][] }[] = [
   {
     title: 'Collab',
     rows: [
-      ['Your own mail accounts, private or shared', false, false, true, true],
-      ['Share, assign and comment on one conversation', false, false, true, true],
-      ['Read support inboxes directly, without forwarding', false, false, true, true],
-      ['Mail storage', false, false, `${COLLAB_STORAGE_GB} GB per paid user, pooled`, 'Unlimited'],
+      ['Your own mail accounts, private or shared', false, true, true, true],
+      ['Share, assign and comment on one conversation', false, true, true, true],
+      ['Read support inboxes directly, without forwarding', false, true, true, true],
+      ['Mail storage', false, `${COLLAB_STORAGE_GB.pro} GB per paid user, pooled`, `${COLLAB_STORAGE_GB.premium} GB per paid user, pooled`, 'Unlimited'],
     ],
   },
   {
@@ -59,7 +60,7 @@ const groups: { title: string; rows: [string, Cell, Cell, Cell, Cell][] }[] = [
 const heads = [
   { name: 'Free', sub: '$0 forever' },
   { name: 'Pro', sub: `$${PRO_PRICE} per user / month`, featured: true },
-  { name: 'Collab', sub: `$${COLLAB_PRICE} per user / month` },
+  { name: 'Premium', sub: `$${PREMIUM_PRICE} per user / month` },
   { name: 'Self-hosted', sub: 'Free, unlimited' },
 ];
 ---

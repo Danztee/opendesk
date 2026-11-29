@@ -395,7 +395,7 @@
     "productPagesHint": "团队自己的页面、数据库和画布，与 wiki 分开。",
     "mailUnavailable": {
       "instance_disabled": "此实例已关闭邮件功能。",
-      "plan": "此工作区的套餐不包含邮件。"
+      "plan": "Pro 和 Premium 套餐包含邮件。升级后即可使用。"
     },
     "productKept": "不会删除任何内容",
     "productKeptHint": "产品关闭期间，工单、邮件、页面和连接都会保留。收到的邮件、通话和聊天消息会等待，重新开启工单后继续。",

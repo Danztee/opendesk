@@ -23,7 +23,8 @@
     "copy": "Copier",
     "copied": "Copié",
     "undo": "Annuler",
-    "close": "Fermer"
+    "close": "Fermer",
+    "change": "Modifier"
   },
   "errors": {
     "notFound": "Introuvable",
@@ -82,7 +83,7 @@
   "plan": {
     "free": "Gratuit",
     "pro": "Pro",
-    "collab": "Collab",
+    "premium": "Premium",
     "self_hosted": "Auto-hébergé"
   },
   "subscription": {

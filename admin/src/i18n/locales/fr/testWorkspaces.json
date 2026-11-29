@@ -29,8 +29,8 @@
   },
   "planHint": {
     "free": "Les limites de la formule gratuite",
-    "pro": "Ni limite de boîtes mail ni de membres, 20 $ d’IA par mois et un crédit d’IA de 50 $",
-    "collab": "Collab offert jusqu’à la suppression de l’espace"
+    "pro": "Pro offert jusqu’à la suppression de l’espace, et un crédit d’IA de 50 $",
+    "premium": "Premium offert jusqu’à la suppression de l’espace, et un crédit d’IA de 50 $"
   },
   "menu": {
     "open": "Ouvrir l’espace"

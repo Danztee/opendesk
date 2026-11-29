@@ -721,8 +721,10 @@ function state(ws: WsData): State {
 }
 
 function status(ws: WsData): CollabStatus {
-  // ?mock_collab=off|plan turns it off everywhere; a workspace seeded without it (Pressroom) has it off.
-  const p = new URLSearchParams(location.search).get("mock_collab") ?? ws.collabOff ?? null;
+  // ?mock_collab=off|plan turns it off everywhere; a workspace whose plan lacks it (Free, as
+  // Pressroom is) has it off for the plan.
+  const byPlan = ws.billing.billing_enabled && !ws.billing.collab_enabled ? "plan" : null;
+  const p = new URLSearchParams(location.search).get("mock_collab") ?? ws.collabOff ?? byPlan;
   const workspaceOff = ws.workspace.settings.mail_enabled === false;
   const off = p === "off" || p === "plan" || p === "disabled" || workspaceOff;
   return { enabled: !off, reason: workspaceOff && !p ? "workspace_disabled" : off ? (p === "plan" ? "plan" : "disabled") : null, providers: { google: true, microsoft: true, imap: true }, google_client_id: "000000000000-opendesk-collab.apps.googleusercontent.com", accounts: off ? 0 : visibleAccounts(ws).length, storage: storage() };
@@ -812,7 +814,7 @@ export function collabCountsFor(ws: WsData) {
 }
 
 function requireCollab(ws: WsData) {
-  if (!status(ws).enabled) throw new HttpError(402, "collab_required", "Collab is not on this workspace's plan.");
+  if (!status(ws).enabled) throw new HttpError(402, "collab_required", "Collab is on the Pro and Premium plans. Upgrade to use it.");
 }
 
 const teamsOf = (ws: WsData, uid: string) => ws.teams.filter((t) => t.member_ids?.includes(uid)).map((t) => t.id);

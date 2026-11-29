@@ -92,10 +92,11 @@ struct BillingSettings: View {
             if billing.status == "past_due" || billing.status == "unpaid" {
                 Notice(text: "The last payment for this workspace didn\u{2019}t go through.", tone: .amber, symbol: "exclamationmark.triangle")
             }
-            if billing.complimentary {
+            if let gift = billing.complimentary {
+                let name = Self.planName(gift.plan)
                 Notice(
-                    text: billing.collab?.until.map { "Collab is included for this workspace until \(Format.fullDate($0))." } ?? "Collab is included for this workspace.",
-                    tone: .violet, symbol: "gift"
+                    text: gift.until.map { "\(name) is included for this workspace until \(Format.fullDate($0))." } ?? "\(name) is included for this workspace.",
+                    tone: Self.planTone(gift.plan), symbol: "gift"
                 )
             }
         }
@@ -271,7 +272,7 @@ struct BillingSettings: View {
         switch plan {
         case "free": "Free"
         case "pro": "Pro"
-        case "collab": "Collab"
+        case "premium": "Premium"
         case "self_hosted": "Self-hosted"
         default: plan.capitalized
         }
@@ -280,7 +281,7 @@ struct BillingSettings: View {
     static func planSymbol(_ plan: String) -> String {
         switch plan {
         case "pro": "star"
-        case "collab": "envelope.open"
+        case "premium": "crown"
         default: "circle.dashed"
         }
     }
@@ -288,13 +289,13 @@ struct BillingSettings: View {
     static func planTone(_ plan: String) -> Tone {
         switch plan {
         case "pro": .blue
-        case "collab": .violet
+        case "premium": .indigo
         default: .gray
         }
     }
 
     static func status(_ billing: WSBilling) -> (title: String, tone: Tone)? {
-        if billing.complimentary { return ("Included", .violet) }
+        if billing.onlyComplimentary { return ("Included", planTone(billing.plan)) }
         switch billing.status {
         case "active": return billing.cancelAtPeriodEnd ? ("Ending", .amber) : ("Active", .green)
         case "trialing": return ("Trial", .blue)

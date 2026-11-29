@@ -84,9 +84,9 @@ func (s *svc) summary(ctx context.Context) (AdminSummary, error) {
 	}
 	out.Billing.Enabled = s.d.Cfg.BillingEnabled()
 	if out.Billing.Enabled {
-		if err := q.QueryRow(ctx, `SELECT count(*) FILTER (WHERE plan IN ('pro', 'collab') AND status IN ('active', 'trialing', 'past_due')),
-			COALESCE(sum(seats) FILTER (WHERE plan IN ('pro', 'collab') AND status IN ('active', 'trialing', 'past_due')), 0)::bigint,
-			count(*) FILTER (WHERE plan IN ('pro', 'collab') AND status = 'past_due') FROM subscriptions`).
+		if err := q.QueryRow(ctx, `SELECT count(*) FILTER (WHERE plan IN ('pro', 'premium') AND status IN ('active', 'trialing', 'past_due')),
+			COALESCE(sum(seats) FILTER (WHERE plan IN ('pro', 'premium') AND status IN ('active', 'trialing', 'past_due')), 0)::bigint,
+			count(*) FILTER (WHERE plan IN ('pro', 'premium') AND status = 'past_due') FROM subscriptions`).
 			Scan(&out.Billing.PaidWorkspaces, &out.Billing.BilledSeats, &out.Billing.PastDue); err != nil {
 			return out, err
 		}

@@ -5,6 +5,7 @@
 import type { InfiniteData, QueryClient } from "@tanstack/react-query";
 import type {
   Activity,
+  Billing,
   ContactMessage,
   Contact,
   ContactImport,
@@ -342,8 +343,15 @@ function applyInScope(qc: QueryClient, env: Envelope, ctx: ApplyContext): void {
       return;
     }
     case "billing.updated": {
-      if (d && typeof d === "object" && "plan" in d) qc.setQueryData(qk.billing, d);
+      const before = qc.getQueryData<Billing>(qk.billing);
+      const full = !!d && typeof d === "object" && "plan" in d;
+      if (full) qc.setQueryData(qk.billing, d);
       else void qc.invalidateQueries({ queryKey: qk.billing });
+      // Collab comes and goes with the plan (contracts/collab.md "Who has it"), and Mail with it.
+      if (!full || before?.collab_enabled !== (d as Partial<Billing>).collab_enabled) {
+        void qc.invalidateQueries({ queryKey: qk.collabStatus });
+        void qc.invalidateQueries({ queryKey: qk.workspace });
+      }
       // A purchase or recharge brings a new invoice.
       void qc.invalidateQueries({ queryKey: qk.billingInvoices });
       return;

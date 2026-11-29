@@ -79,7 +79,7 @@ func TestTestWorkspaces(t *testing.T) {
 	viewer := e.signInAs(t, RoleViewer)
 
 	email := "demo-" + crypto.RandomString(6) + "@acme.test.invalid"
-	body := map[string]any{"name": "Acme demo", "owner": map[string]any{"email": email, "name": "Alex Demo"}, "plan": "collab",
+	body := map[string]any{"name": "Acme demo", "owner": map[string]any{"email": email, "name": "Alex Demo"}, "plan": "premium",
 		"sample": map[string]any{"size": "small", "kinds": []string{"team", "kb", "tickets"}}, "delete_after_days": 7, "password_days": 2,
 		"reason": "Sales demo for Acme"}
 	with := func(code string) map[string]any {
@@ -99,13 +99,13 @@ func TestTestWorkspaces(t *testing.T) {
 	real["owner"] = map[string]any{"email": "someone-" + crypto.RandomString(6) + "@example.com"}
 	want(t, "a new account needs .invalid", panel.do("POST", "/v1/admin/test-workspaces", real), 422, "test_email_required")
 
-	// A new test account, collab, with sample data queued.
+	// A new test account, premium, with sample data queued.
 	cr := support.do("POST", "/v1/admin/test-workspaces", with(e.code(helper)))
 	want(t, "create", cr, 201)
 	wid := cr.str("workspace", "workspace", "id")
 	password := cr.str("owner", "password")
 	if len(password) < 20 || cr.str("owner", "email") != email || cr.Body["owner"].(map[string]any)["new_account"] != true ||
-		cr.str("sign_in_url") != "http://app.test/login?email="+strings.ReplaceAll(email, "@", "%40") || cr.str("workspace", "plan") != "collab" {
+		cr.str("sign_in_url") != "http://app.test/login?email="+strings.ReplaceAll(email, "@", "%40") || cr.str("workspace", "plan") != "premium" {
 		t.Fatalf("create: %s", cr.Raw)
 	}
 	expires, _ := time.Parse(time.RFC3339, cr.str("workspace", "test_expires_at"))
@@ -128,14 +128,14 @@ func TestTestWorkspaces(t *testing.T) {
 		t.Fatalf("a test account gets no email: %d %v", mails, err)
 	}
 
-	// Complimentary Collab until the workspace's expiry; flagged test.
+	// Complimentary Premium until the workspace's expiry; flagged test.
 	w := viewer.do("GET", "/v1/admin/workspaces/"+wid, nil)
 	want(t, "get", w, 200)
-	if w.str("plan") != "collab" || w.str("collab", "access") != "complimentary" || w.Body["test"] != true || w.str("test_expires_at") == "" {
+	if w.str("plan") != "premium" || w.str("complimentary", "plan") != "premium" || w.Body["test"] != true || w.str("test_expires_at") == "" {
 		t.Fatalf("workspace: %s", w.Raw)
 	}
-	if until, _ := time.Parse(time.RFC3339, w.str("collab", "until")); until.Sub(expires).Abs() > time.Second {
-		t.Fatalf("collab until %s, expires %s", until, expires)
+	if until, _ := time.Parse(time.RFC3339, w.str("complimentary", "until")); until.Sub(expires).Abs() > time.Second {
+		t.Fatalf("complimentary until %s, expires %s", until, expires)
 	}
 
 	// The job is queued with the batch; running it records the counts.
@@ -196,8 +196,8 @@ func TestTestWorkspaces(t *testing.T) {
 	}
 	want(t, "new password", app.do("POST", "/v1/auth/login", map[string]any{"email": email, "password": renewed}), 200)
 	want(t, "old password", app.do("POST", "/v1/auth/login", map[string]any{"email": email, "password": password}), 401)
-	if c := viewer.do("GET", "/v1/admin/workspaces/"+wid, nil); c.Body["collab"].(map[string]any)["until"] != nil {
-		t.Fatalf("collab until kept: %s", c.Raw)
+	if c := viewer.do("GET", "/v1/admin/workspaces/"+wid, nil); c.Body["complimentary"].(map[string]any)["until"] != nil {
+		t.Fatalf("complimentary until kept: %s", c.Raw)
 	}
 
 	// Another batch once the first is done.
@@ -210,7 +210,7 @@ func TestTestWorkspaces(t *testing.T) {
 		t.Fatalf("second job: %+v", job)
 	}
 
-	// An existing account owns a pro test workspace: no password, unlimited, an AI grant.
+	// An existing account owns a pro test workspace: no password, complimentary Pro with Collab, an AI grant.
 	owner := e.person("owner")
 	pr := panel.do("POST", "/v1/admin/test-workspaces", map[string]any{"name": "Pro trial", "owner": map[string]any{"user_id": owner.id},
 		"plan": "pro", "reason": "Trial for an existing customer", "code": e.code(staff)})
@@ -222,7 +222,8 @@ func TestTestWorkspaces(t *testing.T) {
 	}
 	pw := viewer.do("GET", "/v1/admin/workspaces/"+proID, nil)
 	ent := pw.Body["entitlements"].(map[string]any)
-	if ent["max_mailboxes"] != 0.0 || ent["max_members"] != 0.0 || pw.Body["ai"].(map[string]any)["purchased_usd"] != 50.0 {
+	if pw.str("plan") != "pro" || pw.str("complimentary", "plan") != "pro" || pw.Body["collab"].(map[string]any)["enabled"] != true ||
+		ent["max_mailboxes"] != 0.0 || ent["max_members"] != 0.0 || pw.Body["ai"].(map[string]any)["purchased_usd"] != 50.0 {
 		t.Fatalf("pro: %s", pw.Raw)
 	}
 	want(t, "owner keeps their password", e.client("http://app.test").do("POST", "/v1/auth/login", map[string]any{"email": owner.email, "password": goodPassword}), 200)

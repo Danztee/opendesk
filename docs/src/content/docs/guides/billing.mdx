@@ -1,6 +1,6 @@
 ---
 title: Cloud plans and billing
-description: The Free, Pro and Collab plans on opendesk Cloud, seats, the AI balance in US dollars, AI top-ups, auto-recharge and downgrades.
+description: The Free, Pro and Premium plans on opendesk Cloud, seats, Collab storage, the AI balance in US dollars, AI top-ups, auto-recharge and downgrades.
 ---
 
 import Screenshot from '../../../components/Screenshot.astro';
@@ -12,14 +12,16 @@ import Fold from '../../../components/Fold.astro';
 
 Billing applies only to opendesk Cloud. Self-hosted opendesk has no plans, no limits and no billing.
 
-**Every helpdesk feature is on every plan.** Plans differ only in limits. The Collab plan adds [Collab](/guides/collab/): each member's own Gmail, Microsoft or IMAP account in opendesk, private or shared.
+**Every helpdesk feature is on every plan.** Plans differ only in limits. Pro and Premium also include [Collab](/guides/collab/): each member's own Gmail, Microsoft or IMAP account in opendesk, private or shared. Free does not.
 
-| Plan | Price | Mailboxes | Members | AI usage per month |
-| --- | --- | --- | --- | --- |
-| Free | $0 per workspace, forever | 1 | 1 | $0.50 per workspace |
-| Pro | $18 per seat per month | unlimited | unlimited | $10 per paid seat, pooled |
-| Collab | $38 per seat per month | unlimited | unlimited | $20 per paid seat, pooled, plus Collab |
-| Self-hosted | free | unlimited | unlimited | unlimited, with your own AI key |
+| Plan | Price | Mailboxes | Members | AI usage per month | Collab mail |
+| --- | --- | --- | --- | --- | --- |
+| Free | $0 per workspace, forever | 1 | 1 | $0.50 per workspace | no Collab |
+| Pro | $18 per seat per month | unlimited | unlimited | $10 per paid seat, pooled | 10 GB per paid seat, pooled |
+| Premium | $25 per seat per month | unlimited | unlimited | $15 per paid seat, pooled | 50 GB per paid seat, pooled |
+| Self-hosted | free | unlimited | unlimited | unlimited, with your own AI key | unlimited |
+
+**Premium is Pro with more room**: a larger AI allowance, more Collab mail storage and more storage for [imported files](#imported-files). Every feature is the same on both.
 
 Owners and admins manage billing in **Settings, Plan and billing**.
 
@@ -40,12 +42,14 @@ Owners and admins manage billing in **Settings, Plan and billing**.
 <Legend>
 
 1. **Seats**: members with the owner, admin or agent role each take a seat. **Viewers are free.** When members join, leave or change role, the seat count updates on its own, prorated.
-2. **Price**: $18 per seat per month on Pro. Pro can also be billed yearly when a yearly price is offered.
+2. **Price**: $18 per seat per month on Pro, $25 on Premium. Either can also be billed yearly when a yearly price is offered.
 3. **Manage billing**: opens the billing portal for the payment method, invoices, tax ids and cancellation.
 
 </Legend>
 
-On Free, **Upgrade to Pro** opens a secure checkout. Prices at checkout include tax where it applies. On Free, the member limit counts all members plus pending invitations, and the owner is the one member.
+On Free, choose Pro or Premium to open a secure checkout. Prices at checkout include tax where it applies. On Free, the member limit counts all members plus pending invitations, and the owner is the one member.
+
+A workspace on Pro can switch to Premium, and back, from the same page. The seats stay the same, and the change is prorated.
 
 ## The AI balance
 
@@ -56,7 +60,7 @@ AI features are paid from the workspace's AI balance, in US dollars. It is the m
 <Legend>
 
 1. **Remaining**: everything you can spend right now.
-2. **Monthly allowance**: $0.50 a month on Free, or $10 per paid seat on Pro, shared across the workspace. Five seats give $50 a month. It resets at the start of each calendar month (UTC).
+2. **Monthly allowance**: $0.50 a month on Free, $10 per paid seat on Pro or $15 per paid seat on Premium, shared across the workspace. Five seats on Pro give $50 a month. It resets at the start of each calendar month (UTC).
 3. **Allowance left** and **Added, left**: AI usage you add is spent after the allowance, and never expires.
 4. **Add AI usage**: any amount from $5 to $5,000, dollar for dollar. Pick $10, $25, $50, $100 or $250, or **Other** to type an amount.
 
@@ -145,15 +149,24 @@ When you [import](/guides/importing/) from another helpdesk, attachments come ov
 | --- | --- | --- | --- |
 | Free | 100 | 100 MB | 1 GB |
 | Pro | 1,000 | 1 GB | 50 GB per paid seat, pooled |
+| Premium | 1,000 | 1 GB | 100 GB per paid seat, pooled |
 | Self-hosted | unlimited | unlimited | unlimited |
 
 Files past a limit are left out and listed among the import's problems. Upgrading raises the limits for the rest of an import in progress.
+
+## Collab mail storage
+
+On Pro and Premium, the mail that [Collab](/guides/collab/) accounts bring into opendesk shares one allowance across the workspace: 10 GB per paid seat on Pro and 50 GB on Premium. It is a fair-use bound, not a feature limit. Bringing in older mail pauses when the workspace reaches it, and new mail waits at the provider only past twice the allowance. Self-hosted has no such limit.
+
+## Complimentary plans
+
+The operator of opendesk Cloud can give a workspace Pro or Premium without a subscription, until a date or until it is changed. While it lasts, the workspace has that plan's limits, AI allowance per seat and Collab. If the workspace also subscribes, it is on whichever of the two plans is higher. When the complimentary plan ends, the workspace returns to its own plan, Free or its subscription's.
 
 <Fold>
 
 ## Payment problems and downgrades
 
-- If a payment fails, Pro stays active while it is retried.
+- If a payment fails, Pro or Premium stays active while it is retried.
 - If the subscription ends (canceled or unpaid), the workspace returns to Free.
 - **Nothing is deleted on a downgrade.** Existing mailboxes and members stay. Creating new ones is refused until the workspace is within the Free limits.
 
@@ -163,7 +176,7 @@ Files past a limit are left out and listed among the import's problems. Upgradin
 
 ## Self-hosted
 
-A self-hosted instance runs the same code with billing off: every workspace is on the self-hosted plan with unlimited mailboxes, members and AI use, paid for with your own [AI provider key](/self-hosting/ai/).
+A self-hosted instance runs the same code with billing off: every workspace is on the self-hosted plan with unlimited mailboxes, members and AI use, paid for with your own [AI provider key](/self-hosting/ai/). Every workspace also has Collab unless the instance sets `COLLAB=false`.
 
 </Fold>
 

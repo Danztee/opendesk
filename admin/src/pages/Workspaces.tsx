@@ -16,7 +16,7 @@ import { q, type WorkspaceFilter } from "@/lib/queries";
 import { useSession } from "@/lib/session";
 
 /** Each filter's label is `list.filter.<value>` in the workspaces catalog. */
-const FILTERS: WorkspaceFilter[] = ["all", "suspended", "paid", "free", "collab", "test"];
+const FILTERS: WorkspaceFilter[] = ["all", "suspended", "paid", "free", "complimentary", "test"];
 
 export default function Workspaces() {
   const { t } = useTranslation(["workspaces", "common"]);

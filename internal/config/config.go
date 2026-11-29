@@ -158,7 +158,7 @@ type Config struct {
 	// Cloud turns it off.
 	MailboxSystemSend bool
 	// Collab (contracts/collab.md): members' own mail accounts. COLLAB (default on) makes it
-	// exist on this instance; with billing it is still only the collab plan's. The OAuth
+	// exist on this instance; with billing it is on the Pro and Premium plans. The OAuth
 	// clients default to the mailbox clients; COLLAB_IMAP (default on) offers IMAP accounts.
 	Collab                      bool
 	CollabIMAP                  bool
@@ -172,10 +172,10 @@ type Config struct {
 	// subscription, authenticated as that service account, calls API_URL/v1/collab/google/push.
 	CollabGooglePubSubTopic          string
 	CollabGooglePubSubServiceAccount string
-	// StripePriceCollab and StripePriceCollabYear are the collab plan's recurring per-seat
-	// prices (contracts/billing.md "Collab"); without one the plan cannot be bought.
-	StripePriceCollab     string
-	StripePriceCollabYear string
+	// StripePricePremium and StripePricePremiumYear are Premium's recurring per-seat prices
+	// (contracts/billing.md "Plans"); without one the plan cannot be bought.
+	StripePricePremium     string
+	StripePricePremiumYear string
 
 	TurnstileSiteKey string
 	TurnstileSecret  string
@@ -688,8 +688,8 @@ func Load() (*Config, error) {
 	if c.CollabMicrosoftClientID == "" {
 		c.CollabMicrosoftClientID, c.CollabMicrosoftClientSecret = c.MicrosoftMailboxClientID, c.MicrosoftMailboxClientSecret
 	}
-	c.StripePriceCollab = env("STRIPE_PRICE_COLLAB", "")
-	c.StripePriceCollabYear = env("STRIPE_PRICE_COLLAB_YEARLY", "")
+	c.StripePricePremium = env("STRIPE_PRICE_PREMIUM", "")
+	c.StripePricePremiumYear = env("STRIPE_PRICE_PREMIUM_YEARLY", "")
 	c.NATSStoreDir = env("NATS_STORE_DIR", c.DataDir+"/nats")
 	c.MailLogBodies = envBool("MAIL_LOG_BODIES", !c.IsProduction())
 	if c.MailLogBodies && c.IsProduction() {

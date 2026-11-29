@@ -1,15 +1,15 @@
 {
   "page": {
     "title": "Plan and billing",
-    "description": "Your plan, seats and AI balance. Every feature is on every plan; plans differ only in limits.",
+    "description": "Your plan, seats and AI balance. Plans differ in their limits, and Collab comes with Pro and Premium.",
     "descriptionSelfHosted": "Limits and AI for this self-hosted instance."
   },
   "retry": "Retry",
   "plans": {
     "free": "Free",
     "pro": "Pro",
-    "collab": "Collab",
-    "self_hosted": "Self-hosted"
+    "self_hosted": "Self-hosted",
+    "premium": "Premium"
   },
   "status": {
     "trialing": "Trial",
@@ -25,8 +25,7 @@
   "plan": {
     "current": "Current plan",
     "freeSummary": "1 mailbox, 1 member and $0.50 of AI usage a month, free forever.",
-    "proSummary": "Unlimited mailboxes and members, $10 of AI usage per seat each month.",
-    "collabSummary": "Unlimited mailboxes and members, $20 of AI usage per seat each month, and your own mail with Collab.",
+    "proSummary": "Unlimited mailboxes and members, Collab, and $10 of AI usage per seat each month.",
     "perSeatMonth": "{{price}} per seat per month",
     "perSeatYear": "{{price}} per seat per year",
     "renews": "Renews {{date}}",
@@ -43,7 +42,12 @@
     "seatsNext_one": "Changes to {{count}} seat at the next sync, prorated.",
     "seatsNext_other": "Changes to {{count}} seats at the next sync, prorated.",
     "unlimitedLimits": "Unlimited mailboxes and members",
-    "readOnly": "Only owners and admins can change the plan."
+    "readOnly": "Only owners and admins can change the plan.",
+    "premiumSummary": "Pro with more room: $15 of AI usage per seat each month and more storage for Collab mail and imports.",
+    "complimentary": "Complimentary",
+    "complimentaryUntil": "An opendesk admin gave this workspace {{plan}} until {{date}}. Subscribe to keep a paid plan after that.",
+    "complimentaryUntilPaid": "An opendesk admin gave this workspace {{plan}} until {{date}}. Your subscription carries on after that.",
+    "complimentaryForever": "An opendesk admin gave this workspace {{plan}}, with no end date."
   },
   "notice": {
     "pastDueTitle": "Your last payment didn't go through",
@@ -57,9 +61,7 @@
   },
   "toast": {
     "pro": "You're on Pro",
-    "proBody": "Unlimited mailboxes and members, and more AI usage each month.",
-    "collab": "You're on Collab",
-    "collabBody": "Connect your mail accounts from Collab.",
+    "proBody": "Unlimited mailboxes and members, Collab, and more AI usage each month.",
     "switched": "You're on {{plan}} now",
     "switchedBody": "The change is prorated on your next invoice.",
     "checkoutCancel": "Checkout cancelled. Nothing was charged.",
@@ -71,11 +73,13 @@
     "autoRechargeOn": "Auto-recharge is on",
     "cardCanceled": "No payment method was added.",
     "topUpAdded": "{{usd}} of AI usage added",
-    "confirmInCheckout": "Your bank wants to confirm this payment. Opening Stripe Checkout."
+    "confirmInCheckout": "Your bank wants to confirm this payment. Opening Stripe Checkout.",
+    "premium": "You're on Premium",
+    "premiumBody": "More AI usage each month and more room for Collab mail and imports."
   },
   "upgrade": {
     "title": "Upgrade to Pro",
-    "description": "Everything you have now, without the limits.",
+    "description": "Everything you have now without the limits, plus Collab for your own mail.",
     "monthly": "Monthly",
     "yearly": "Yearly",
     "save": "Save {{pct}}%",
@@ -88,38 +92,37 @@
       "mailboxes": "Unlimited mailboxes",
       "members": "Unlimited members, viewers are free",
       "ai": "$10 of AI usage per seat each month, pooled",
-      "same": "The same features you use today"
+      "collab": "Collab: your own mail, shared with your team"
     },
     "cta": "Upgrade to Pro",
     "ctaYearly": "Upgrade to Pro yearly",
     "redirecting": "Opening Stripe Checkout",
-    "secure": "Payments are handled by Stripe. Cancel any time."
+    "secure": "Payments are handled by Stripe. Cancel any time.",
+    "keepTitle": "Subscribe to Pro",
+    "keepDescription": "Keep a paid plan after your complimentary plan ends.",
+    "keepCta": "Subscribe to Pro",
+    "keepCtaYearly": "Subscribe to Pro yearly"
   },
-  "collab": {
-    "title": "Collab",
-    "description": "Your own mail, shared with your team: connect Google, Microsoft or IMAP accounts and work them together.",
+  "premium": {
+    "title": "Premium",
+    "description": "Pro with more room: more AI usage and more storage. Nothing else differs.",
     "current": "Your plan",
-    "free": "On for free",
-    "freeUntil": "Collab is on for free until {{date}}.",
-    "freeForever": "Collab is on for free.",
-    "freeHint": "An opendesk admin turned it on for this workspace. Subscribe to keep it after it ends.",
-    "freeHintForever": "An opendesk admin turned it on for this workspace.",
     "benefit": {
-      "mail": "Connect your own Google, Microsoft or IMAP mail",
-      "share": "Keep accounts private or share them with your team",
-      "limits": "Unlimited mailboxes and members",
-      "ai": "$20 of AI usage per seat each month, pooled"
+      "ai": "$15 of AI usage per seat each month, pooled",
+      "collab": "50 GB of Collab mail storage per seat",
+      "imports": "100 GB of imported files per seat",
+      "pro": "Everything in Pro"
     },
-    "subscribe": "Subscribe to Collab",
-    "subscribeYearly": "Subscribe to Collab yearly",
-    "switch": "Switch to Collab",
+    "subscribe": "Subscribe to Premium",
+    "subscribeYearly": "Subscribe to Premium yearly",
+    "switch": "Switch to Premium",
     "switchToPro": "Switch to Pro",
-    "switchTitle": "Switch to Collab?",
+    "switchTitle": "Switch to Premium?",
     "switchBody": "Your subscription moves to {{price}} per seat, keeps its {{count}} seats and is prorated on the next invoice.",
-    "switchBodyNoPrice": "Your subscription moves to Collab, keeps its seats and is prorated on the next invoice.",
+    "switchBodyNoPrice": "Your subscription moves to Premium, keeps its seats and is prorated on the next invoice.",
     "switchProTitle": "Switch to Pro?",
-    "switchProBody": "Your subscription moves back to Pro, prorated on the next invoice. Connected mail accounts stop syncing and are kept.",
-    "unavailable": "Collab can't be bought on this workspace yet."
+    "switchProBody": "Your subscription moves to Pro, prorated on the next invoice. You keep Collab, with Pro's AI usage and storage.",
+    "unavailable": "Premium can't be bought on this workspace yet."
   },
   "limits": {
     "title": "Plan limits",
@@ -241,7 +244,7 @@
     "limitBodyNoPrice": "Pro removes every limit. Nothing you already have changes.",
     "balanceBody": "{{remaining}} is left, not enough for this. The allowance resets on {{date}}. Add AI usage to keep going now; it never expires.",
     "balanceBodyNoDate": "There isn't enough left for this until the allowance resets. Add AI usage to keep going now; it never expires.",
-    "balancePro": "On Pro, every seat adds $10 of AI usage a month.",
+    "balancePro": "Each seat adds $10 of AI usage a month on Pro and $15 on Premium.",
     "askAdmin": "Ask a workspace owner or admin to upgrade.",
     "askAdminBalance": "Ask a workspace owner or admin to add AI usage or upgrade.",
     "seePlans": "See plans",

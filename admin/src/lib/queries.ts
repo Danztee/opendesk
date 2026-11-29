@@ -27,7 +27,7 @@ export const qk = {
   audit: ["audit"] as const,
 };
 
-export type WorkspaceFilter = "all" | "suspended" | "paid" | "free" | "collab" | "test";
+export type WorkspaceFilter = "all" | "suspended" | "paid" | "free" | "complimentary" | "test";
 export type UserFilter = "all" | "suspended" | "admins" | "unverified";
 
 const filterParam = (f: string | undefined) => (f && f !== "all" ? f : undefined);

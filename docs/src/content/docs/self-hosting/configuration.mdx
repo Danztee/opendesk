@@ -224,7 +224,7 @@ With it off, the API refuses `outbound_kind` `system` on a new or changed mailbo
 
 ## Collab: your own mail accounts
 
-Collab lets each member connect their own email account (Google, Microsoft or any IMAP server) and read and handle it in opendesk like a mail client: every folder and label, read and unread, stars, archive, move, trash and spam, replies and new mail, with each change made at the provider too. An account is private to whoever connected it, or shared with the workspace or with teams and people, and any single conversation can be shared, assigned and discussed on its own. A self-hosted instance has it for every workspace.
+Collab lets each member connect their own email account (Google, Microsoft or any IMAP server) and read and handle it in opendesk like a mail client: every folder and label, read and unread, stars, archive, move, trash and spam, replies and new mail, with each change made at the provider too. An account is private to whoever connected it, or shared with the workspace or with teams and people, and any single conversation can be shared, assigned and discussed on its own. A self-hosted instance has it for every workspace unless `COLLAB=false`. On an instance that runs billing, only workspaces on Pro or Premium have it.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
@@ -322,6 +322,8 @@ Leave these empty on a self-hosted instance. Without `STRIPE_SECRET_KEY`, every 
 | `STRIPE_WEBHOOK_SECRET` | | Verifies Stripe webhooks. Required with billing. |
 | `STRIPE_PRICE_PRO` | | Monthly per-seat price. Required with billing. |
 | `STRIPE_PRICE_PRO_YEARLY` | | Optional yearly per-seat price. |
+| `STRIPE_PRICE_PREMIUM` | | Monthly per-seat price of Premium. Without it Premium cannot be bought. |
+| `STRIPE_PRICE_PREMIUM_YEARLY` | | Optional yearly per-seat price of Premium. |
 | `STRIPE_PRICE_AI_TOPUP` | | One-time $10 price that sets the rate for AI usage: top-ups of $5 to $5,000 are charged on its product at its rate, dollar for dollar at $10. `STRIPE_PRICE_CREDITS` is still read when this is unset. |
 | `AI_USAGE_MARKUP` | `1.5` | What each AI call is charged, as a multiple of its provider cost (1 to 100). Read only when billing is on. `AI_CREDIT_MARKUP` is still read when this is unset. |
 | `STRIPE_API_URL` | | Development only: a local Stripe fake or stripe-mock. Refused when `OPENDESK_ENV=production`. |

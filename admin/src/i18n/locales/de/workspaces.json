@@ -8,7 +8,7 @@
       "suspended": "Gesperrt",
       "paid": "Bezahlt",
       "free": "Free",
-      "collab": "Collab",
+      "complimentary": "Kostenlos",
       "test": "Test"
     },
     "noMatch": "Keine passenden Workspaces",
@@ -125,6 +125,7 @@
       "none": "Keine KI-Aufrufe in diesem Zeitraum."
     },
     "grant": {
+      "note": "Notiz",
       "title": "KI-Guthaben gewähren",
       "description": "Fügt {{name}} gekaufte KI-Nutzung hinzu. Sie wird nach dem monatlichen Kontingent verbraucht, wie eine Aufladung, und verfällt nie.",
       "confirm": "Gewähren",
@@ -172,49 +173,44 @@
       "hint": "E-Mails, die Collab für den ganzen Workspace speichert. 0 heißt unbegrenzt."
     }
   },
-  "collab": {
-    "title": "Collab",
-    "change": "Ändern",
-    "offered": "Angeboten",
-    "complimentary": "Kostenlos",
-    "untilDate": "bis {{date}}",
-    "noEnd": "ohne Enddatum",
-    "access": "Zugang",
-    "accounts": "Mail-Konten",
-    "stored": "Gespeicherte E-Mails",
-    "ofUnlimited": "von unbegrenzt",
-    "ofGb": "von {{gb}} GB",
-    "note": "Notiz",
-    "hintBilling": "Jedem Workspace wird der Collab-Tarif für 38 $ pro Benutzer und Monat angeboten. Gib ihn kostenlos oder verbirg ihn vor diesem Workspace.",
-    "hintNoBilling": "Die Abrechnung ist auf dieser Instanz aus, also hat jeder Workspace Collab, außer die Instanz schaltet es ab. Der Zugang bleibt gespeichert, wirkt aber nicht.",
-    "noBilling": "Die Abrechnung ist auf dieser Instanz aus, also bleibt das gespeichert, wirkt aber nicht.",
-    "offer": {
-      "title": "Collab-Tarif anbieten",
-      "description": "{{name}} sieht den Collab-Tarif auf seiner Abrechnungsseite und kann ihn für 38 $ pro Benutzer und Monat abonnieren oder sein Pro-Abonnement darauf umstellen.",
-      "confirm": "Tarif anbieten",
-      "done": "Collab-Tarif angeboten"
-    },
-    "free": {
-      "title": "Collab kostenlos geben",
-      "change": "Kostenlosen Zugang ändern",
-      "changeTitle": "Kostenlosen Collab-Zugang ändern",
-      "confirm": "Kostenlos geben",
-      "description_one": "{{name}} erhält den Collab-Tarif ohne Bezahlung: unbegrenzte Postfächer und Mitglieder, 20 $ KI pro bezahltem Platz und Monat (derzeit {{n}} Platz) und Collab.",
-      "description_other": "{{name}} erhält den Collab-Tarif ohne Bezahlung: unbegrenzte Postfächer und Mitglieder, 20 $ KI pro bezahltem Platz und Monat (derzeit {{n}} Plätze) und Collab.",
-      "done": "Collab ist kostenlos",
-      "doneUntil": "Collab ist bis {{date}} kostenlos"
-    },
-    "remove": {
-      "title": "Collab-Tarif verbergen?",
-      "button": "Tarif verbergen",
-      "done": "Collab-Tarif verborgen",
-      "complimentary": "<b>{{name}}</b> verliert Collab jetzt und sieht den Collab-Tarif nicht mehr. Verbundene Mail-Konten werden nicht mehr synchronisiert und bleiben erhalten.",
-      "offered": "<b>{{name}}</b> sieht den Collab-Tarif nicht mehr und kann ihn nicht abonnieren. Ein bestehendes Abonnement läuft weiter."
-    },
+  "complimentary": {
+    "title": "Kostenloser Tarif",
+    "plan": "Tarif",
+    "none": "Keiner",
     "ends": "Endet",
+    "noEnd": "Ohne Enddatum",
+    "endedOn": "Abgelaufen am {{date}}",
+    "note": "Notiz",
+    "hintBilling": "Gibt Pro oder Premium ohne Abonnement. Für den Workspace gilt der höhere Tarif von diesem und seinem Abonnement, das weiterläuft.",
+    "covered": "Der Workspace bezahlt diesen oder einen höheren Tarif, also ändert das nichts, solange dieses Abonnement läuft.",
+    "hintNoBilling": "Die Abrechnung ist auf dieser Instanz aus, also ist jeder Workspace unbegrenzt und hat Collab, außer die Instanz schaltet es ab. Ein kostenloser Tarif bleibt gespeichert, wirkt aber nicht.",
+    "noBilling": "Die Abrechnung ist auf dieser Instanz aus, also bleibt das gespeichert, wirkt aber nicht.",
+    "planHint_one": "Unbegrenzte Postfächer und Mitglieder, {{ai}} $ KI pro bezahltem Platz und Monat (derzeit {{n}} Platz) und Collab mit {{gb}} GB E-Mails pro Platz.",
+    "planHint_other": "Unbegrenzte Postfächer und Mitglieder, {{ai}} $ KI pro bezahltem Platz und Monat (derzeit {{n}} Plätze) und Collab mit {{gb}} GB E-Mails pro Platz.",
+    "give": {
+      "title": "Tarif kostenlos geben",
+      "description": "{{name}} erhält den Tarif ohne Bezahlung bis zum Enddatum. Ein bestehendes Abonnement läuft weiter, und der höhere Tarif gilt.",
+      "confirm": "{{plan}} kostenlos geben",
+      "done": "{{plan}} ist kostenlos",
+      "doneUntil": "{{plan}} ist bis {{date}} kostenlos"
+    },
+    "edit": {
+      "title": "Kostenlosen Tarif ändern",
+      "done": "Kostenloser Tarif gespeichert"
+    },
+    "end": {
+      "title": "Kostenlosen Tarif beenden?",
+      "button": "Tarif beenden",
+      "done": "Kostenloser Tarif beendet",
+      "body": "<b>{{name}}</b> verliert {{plan}} jetzt und fällt auf den Tarif seines Abonnements zurück, ohne Abonnement auf Free. Mit Free ist Collab aus: Verbundene Mail-Konten werden nicht mehr synchronisiert und bleiben erhalten.",
+      "titleEnded": "Abgelaufenen Tarif entfernen?",
+      "buttonEnded": "Tarif entfernen",
+      "doneEnded": "Abgelaufener Tarif entfernt",
+      "bodyEnded": "{{plan}} für <b>{{name}}</b> ist am {{date}} abgelaufen. Entfernen löscht den Tarif und seine Notiz von dieser Seite. Das Audit-Log behält sie."
+    },
     "endsOn": "Endet am {{date}}.",
     "lastDay": "Letzter Tag",
-    "lastDayHint": "Der Zugang endet am Ende dieses Tages, in deiner Zeit.",
+    "lastDayHint": "Der Tarif endet am Ende dieses Tages, in deiner Zeit.",
     "noteHint": "{{length}} / {{max}}. Nur Admins sehen sie.",
     "notePlaceholder": "Warum, und wer gefragt hat",
     "until": {
@@ -229,13 +225,15 @@
       "format": "Nutze ein Datum wie 2026-12-31.",
       "noSuchDay": "Diesen Tag gibt es nicht.",
       "past": "Wähle einen Tag in der Zukunft."
-    },
-    "hidden": "Verborgen",
-    "endFree": {
-      "title": "Kostenloses Collab beenden?",
-      "button": "Kostenlosen Zugang beenden",
-      "done": "Kostenloses Collab beendet",
-      "body": "<b>{{name}}</b> verliert Collab jetzt, außer er abonniert den Collab-Tarif, den er weiter sieht. Verbundene Mail-Konten werden nicht mehr synchronisiert und bleiben erhalten."
     }
+  },
+  "collab": {
+    "title": "Collab",
+    "accounts": "Mail-Konten",
+    "stored": "Gespeicherte E-Mails",
+    "ofUnlimited": "von unbegrenzt",
+    "ofGb": "von {{gb}} GB",
+    "hintBilling": "Collab gehört zu Pro und Premium, bezahlt oder kostenlos. Free-Workspaces haben es nicht.",
+    "hintNoBilling": "Die Abrechnung ist auf dieser Instanz aus, also hat jeder Workspace Collab, außer die Instanz schaltet es ab."
   }
 }

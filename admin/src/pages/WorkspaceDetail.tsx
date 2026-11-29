@@ -32,6 +32,7 @@ import { can } from "@/lib/permissions";
 import { useSession } from "@/lib/session";
 import { countsLine } from "@/lib/testWorkspaces";
 import { CollabSection } from "./WorkspaceCollab";
+import { ComplimentarySection } from "./WorkspaceComplimentary";
 
 export default function WorkspaceDetail() {
   const { t } = useTranslation(["workspaces", "admins", "audit", "common", "shell", "users"]);
@@ -189,7 +190,8 @@ function WorkspaceView({ w }: { w: AdminWorkspace }) {
             />
           </Section>
           <PlanLimits w={w} billing={billing} onEdit={() => setDialog("limits")} />
-          <CollabSection w={w} billing={billing} onSaved={apply} />
+          <ComplimentarySection w={w} billing={billing} onSaved={apply} />
+          <CollabSection w={w} billing={billing} />
           <Subscription w={w} billing={billing} />
         </div>
       </div>
@@ -709,7 +711,7 @@ function GrantDialog({ w, onClose, onSaved }: { w: AdminWorkspace; onClose: () =
         <Field label={t("detail.grant.amount")} hint={t("detail.grant.amountHint", { min: usd(0.01), max: usd(10_000) })}>
           {(p) => <NumberInput {...p} value={amount} onChange={setAmount} onValidChange={setAmountOk} min={0.01} max={10_000} decimal suffix="USD" />}
         </Field>
-        <Field label={t("collab.note")} hint={t("detail.grant.noteHint", { length: note.length, max: 200 })} error={note.length > 200 ? t("common:reason.tooLong", { max: 200 }) : undefined}>
+        <Field label={t("detail.grant.note")} hint={t("detail.grant.noteHint", { length: note.length, max: 200 })} error={note.length > 200 ? t("common:reason.tooLong", { max: 200 }) : undefined}>
           {(p) => <TextInput {...p} autoFocus value={note} onChange={(e) => setNote(e.target.value)} placeholder={t("detail.grant.notePlaceholder")} />}
         </Field>
         {error && <Notice>{error}</Notice>}

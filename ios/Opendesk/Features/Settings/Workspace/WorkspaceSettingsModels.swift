@@ -571,18 +571,18 @@ struct WSBilling: Decodable, Sendable {
         }
     }
 
-    struct Collab: Decodable, Sendable {
-        var access: String
+    /// Pro or Premium given by an instance admin without a subscription, while it is in effect.
+    struct Complimentary: Decodable, Sendable {
+        var plan: String
+        /// nil: until an admin changes it.
         var until: Date?
-        var enabled: Bool
 
-        enum CodingKeys: String, CodingKey { case access, until, enabled }
+        enum CodingKeys: String, CodingKey { case plan, until }
 
         init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: CodingKeys.self)
-            access = c.lenient(String.self, forKey: .access) ?? "none"
+            plan = c.lenient(String.self, forKey: .plan) ?? "pro"
             until = c.lenient(Date.self, forKey: .until)
-            enabled = c.lenient(Bool.self, forKey: .enabled) ?? false
         }
     }
 
@@ -598,12 +598,17 @@ struct WSBilling: Decodable, Sendable {
     var usedMailboxes: Int
     var usedMembers: Int
     var ai: AI
-    var collab: Collab?
+    var collabEnabled: Bool
+    var complimentary: Complimentary?
+    /// The plan a paid Stripe subscription pays for; nil without one (or from an older server).
+    var subscriptionPlan: String?
     var lowAtUSD: Double?
 
     enum CodingKeys: String, CodingKey {
-        case plan, status, seats, limits, usage, ai, collab
+        case plan, status, seats, limits, usage, ai, complimentary
         case billingEnabled = "billing_enabled"
+        case collabEnabled = "collab_enabled"
+        case subscriptionPlan = "subscription_plan"
         case billedSeats = "billed_seats"
         case currentPeriodEnd = "current_period_end"
         case cancelAtPeriodEnd = "cancel_at_period_end"
@@ -630,20 +635,24 @@ struct WSBilling: Decodable, Sendable {
         usedMailboxes = usage?.lenient(Int.self, forKey: .mailboxes) ?? 0
         usedMembers = usage?.lenient(Int.self, forKey: .members) ?? 0
         ai = c.lenient(AI.self, forKey: .ai) ?? AI()
-        collab = c.lenient(Collab.self, forKey: .collab)
+        complimentary = c.lenient(Complimentary.self, forKey: .complimentary)
+        collabEnabled = c.lenient(Bool.self, forKey: .collabEnabled) ?? false
+        subscriptionPlan = c.lenient(String.self, forKey: .subscriptionPlan)
         lowAtUSD = (try? c.nestedContainer(keyedBy: RechargeKeys.self, forKey: .autoRecharge))?.lenient(Double.self, forKey: .low_at_usd)
     }
 
     var selfHosted: Bool { plan == "self_hosted" || !billingEnabled }
 
+    /// A paid Stripe subscription backs the workspace (`subscription_plan`). Older servers leave
+    /// it out: there the plan is the subscription's while no complimentary plan is in effect.
     var hasSubscription: Bool {
         guard billingEnabled else { return false }
-        if plan == "pro" { return status != "none" }
-        return plan == "collab" && ["active", "trialing", "past_due", "unpaid", "incomplete"].contains(status)
+        if let subscriptionPlan { return subscriptionPlan == "pro" || subscriptionPlan == "premium" }
+        return complimentary == nil && (plan == "pro" || plan == "premium") && ["active", "trialing", "past_due"].contains(status)
     }
 
-    /// Collab given for free by an operator, without a subscription.
-    var complimentary: Bool { plan == "collab" && collab?.access == "complimentary" && !hasSubscription }
+    /// On a complimentary plan with nothing paid for it.
+    var onlyComplimentary: Bool { complimentary != nil && !hasSubscription }
 
     struct Limit {
         var limited: Bool

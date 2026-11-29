@@ -24,7 +24,7 @@ import (
 
 // Billing is the GET /v1/billing body and the billing.updated event data.
 type Billing struct {
-	Plan              string      `json:"plan" enum:"free,pro,collab,self_hosted"`
+	Plan              string      `json:"plan" enum:"free,pro,premium,self_hosted"`
 	BillingEnabled    bool        `json:"billing_enabled"`
 	Status            string      `json:"status" enum:"none,trialing,active,past_due,unpaid,canceled,incomplete,incomplete_expired,paused"`
 	Interval          string      `json:"interval" enum:"month,year"`
@@ -36,8 +36,13 @@ type Billing struct {
 	Usage             UsageCounts `json:"usage"`
 	AI                AIBalance   `json:"ai" doc:"The AI balance, in US dollars (up to 6 decimals)"`
 	Prices            Prices      `json:"prices"`
-	// Collab is the workspace's Collab (contracts/billing.md "Collab").
-	Collab CollabBilling `json:"collab"`
+	// SubscriptionPlan is the plan a paid Stripe subscription pays for; null without one.
+	// Plan is the higher of it and a complimentary plan.
+	SubscriptionPlan *string `json:"subscription_plan" enum:"pro,premium"`
+	// CollabEnabled is whether the workspace has Collab now (plan.Entitlements.Collab).
+	CollabEnabled bool `json:"collab_enabled"`
+	// Complimentary is the plan an instance admin gave the workspace, while it is in effect.
+	Complimentary *plan.Complimentary `json:"complimentary"`
 	// AutoRecharge is null when billing is disabled.
 	AutoRecharge *AutoRecharge `json:"auto_recharge"`
 	// PaymentMethod is what top-ups and auto-recharge charge; null when none is saved.
@@ -66,25 +71,12 @@ type AIBalance struct {
 	PeriodEnd    time.Time `json:"period_end"`
 }
 
-// CollabBilling is Billing.collab.
-type CollabBilling struct {
-	// Access is the workspace's Collab access; the collab plan is hidden while it is none.
-	Access string     `json:"access" enum:"none,offered,complimentary"`
-	Until  *time.Time `json:"until" doc:"Complimentary access ends then; null: until an instance admin changes it"`
-	// Enabled is whether the workspace has Collab now (plan.Entitlements.Collab).
-	Enabled bool `json:"enabled"`
-	// Available is whether the workspace may subscribe or switch to the collab plan.
-	Available bool `json:"available"`
-}
-
 type Prices struct {
-	ProMonth *Price `json:"pro_month"`
-	ProYear  *Price `json:"pro_year"`
-	AITopUp  *Price `json:"ai_top_up"`
-	// CollabMonth and CollabYear are left out for a workspace an instance admin hid the
-	// collab plan from.
-	CollabMonth *Price `json:"collab_month,omitempty"`
-	CollabYear  *Price `json:"collab_year,omitempty"`
+	ProMonth     *Price `json:"pro_month"`
+	ProYear      *Price `json:"pro_year"`
+	AITopUp      *Price `json:"ai_top_up"`
+	PremiumMonth *Price `json:"premium_month"`
+	PremiumYear  *Price `json:"premium_year"`
 }
 
 type Price struct {
@@ -181,8 +173,8 @@ func (s *svc) pricesFor(ctx context.Context) Prices {
 	out.ProMonth = get(cfg.StripePricePro, 0)
 	out.ProYear = get(cfg.StripePriceProYear, 0)
 	out.AITopUp = get(cfg.StripePriceTopUp, plan.TopUpUSD)
-	out.CollabMonth = get(cfg.StripePriceCollab, 0)
-	out.CollabYear = get(cfg.StripePriceCollabYear, 0)
+	out.PremiumMonth = get(cfg.StripePricePremium, 0)
+	out.PremiumYear = get(cfg.StripePricePremiumYear, 0)
 	s.prices.at = time.Now()
 	if failed {
 		if s.prices.fetched {
@@ -221,22 +213,17 @@ func (s *svc) load(ctx context.Context, q db.Querier, wid uuid.UUID, prices Pric
 		return b, err
 	}
 	b.Plan, b.BillingEnabled = e.Plan, e.BillingEnabled
-	b.Collab = CollabBilling{Access: e.CollabAccess, Until: e.CollabUntil, Enabled: e.Collab}
-	if b.Collab.Access == "" {
-		b.Collab.Access = plan.CollabNone
-	}
-	if collabOpen(e.CollabAccess) {
-		b.Collab.Available = e.BillingEnabled && s.collabPriced()
-	} else {
-		// The collab plan is hidden: its prices never reach this workspace.
-		b.Prices.CollabMonth, b.Prices.CollabYear = nil, nil
-	}
+	b.CollabEnabled, b.Complimentary = e.Collab, e.Complimentary
 	b.Limits = Limits{MaxMailboxes: e.MaxMailboxes, MaxMembers: e.MaxMembers}
 	if e.BillingEnabled {
-		if err := q.QueryRow(ctx, `SELECT status, interval, seats, current_period_end, cancel_at_period_end
+		var subPlan string
+		if err := q.QueryRow(ctx, `SELECT plan, status, interval, seats, current_period_end, cancel_at_period_end
 			FROM subscriptions WHERE workspace_id = $1`, wid).
-			Scan(&b.Status, &b.Interval, &b.Seats, &b.CurrentPeriodEnd, &b.CancelAtPeriodEnd); err != nil {
+			Scan(&subPlan, &b.Status, &b.Interval, &b.Seats, &b.CurrentPeriodEnd, &b.CancelAtPeriodEnd); err != nil {
 			return b, err
+		}
+		if p := paidPlan(subPlan, b.Status); p != "" {
+			b.SubscriptionPlan = &p
 		}
 	} else {
 		b.Status = e.Status
@@ -276,20 +263,15 @@ func (s *svc) load(ctx context.Context, q db.Querier, wid uuid.UUID, prices Pric
 	return b, nil
 }
 
-// collabOpen reports whether Collab access lets a workspace buy or switch to the collab plan.
-func collabOpen(access string) bool {
-	return access == plan.CollabOffered || access == plan.CollabComplimentary
-}
-
-// collabPriced reports whether the collab plan has a Stripe price on this instance.
-func (s *svc) collabPriced() bool {
-	return s.d.Cfg.StripePriceCollab != "" || s.d.Cfg.StripePriceCollabYear != ""
+// premiumPriced reports whether Premium has a Stripe price on this instance.
+func (s *svc) premiumPriced() bool {
+	return s.d.Cfg.StripePricePremium != "" || s.d.Cfg.StripePricePremiumYear != ""
 }
 
 // paidPlan is the plan of a workspace's Stripe subscription while it grants it (pro or
-// collab), or "" without one. Complimentary Collab is not a subscription.
+// premium), or "" without one. A complimentary plan is not a subscription.
 func paidPlan(planName, status string) string {
-	if (planName == plan.Pro || planName == plan.Collab) && plan.Paid(status) {
+	if plan.PaidPlan(planName) && plan.Paid(status) {
 		return planName
 	}
 	return ""
@@ -299,28 +281,28 @@ func paidPlan(planName, status string) string {
 func (s *svc) planPrice(planName, interval string) string {
 	cfg := s.d.Cfg
 	switch {
-	case planName == plan.Collab && interval == "year":
-		return cfg.StripePriceCollabYear
-	case planName == plan.Collab:
-		return cfg.StripePriceCollab
+	case planName == plan.Premium && interval == "year":
+		return cfg.StripePricePremiumYear
+	case planName == plan.Premium:
+		return cfg.StripePricePremium
 	case interval == "year":
 		return cfg.StripePriceProYear
 	}
 	return cfg.StripePricePro
 }
 
-// planOf is the paid plan a subscription item's price stands for: a collab price (monthly
-// or yearly) is the collab plan, any other the pro plan.
+// planOf is the paid plan a subscription item's price stands for: a premium price (monthly
+// or yearly) is Premium, any other Pro.
 func (s *svc) planOf(priceID string) string {
 	cfg := s.d.Cfg
-	if priceID != "" && (priceID == cfg.StripePriceCollab || priceID == cfg.StripePriceCollabYear) {
-		return plan.Collab
+	if priceID != "" && (priceID == cfg.StripePricePremium || priceID == cfg.StripePricePremiumYear) {
+		return plan.Premium
 	}
 	return plan.Pro
 }
 
 // Publisher publishes billing.updated for a workspace from outside billing (the instance
-// admin's Collab access). It keeps its own Stripe price cache.
+// admin's complimentary plan). It keeps its own Stripe price cache.
 type Publisher struct{ s *svc }
 
 // NewPublisher returns a Publisher for d.

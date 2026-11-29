@@ -394,7 +394,7 @@
     "productMailHint": "Les comptes mail personnels des membres, synchronisés avec leurs boîtes.",
     "productPages": "Pages",
     "productPagesHint": "Les pages, bases de données et canevas de votre équipe, à part du wiki.",
-    "mailUnavailable": {"instance_disabled": "Mail est désactivé pour cette instance.", "plan": "Mail ne fait pas partie de l’offre de cet espace de travail."},
+    "mailUnavailable": {"instance_disabled": "Mail est désactivé pour cette instance.", "plan": "Mail est inclus dans les offres Pro et Premium. Changez d’offre pour l’utiliser."},
     "productKept": "Rien n’est supprimé",
     "productKeptHint": "Les tickets, les mails, les pages et les connexions sont conservés tant qu’un produit est désactivé. Les e-mails, appels et messages de chat reçus attendent et reprennent quand Tickets est réactivé.",
     "helpCenter": "Centre d’aide",

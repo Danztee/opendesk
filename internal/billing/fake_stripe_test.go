@@ -52,11 +52,11 @@ type fakeSub struct {
 func newFakeStripe() *fakeStripe {
 	f := &fakeStripe{customers: map[string]url.Values{}, subs: map[string]*fakeSub{}, pms: map[string][]string{}, defaultPM: map[string]string{},
 		setupPMs: map[string]string{}, invoices: map[string]map[string]any{}, idem: map[string]any{}, prices: map[string]map[string]any{
-			"price_pro":      {"id": "price_pro", "object": "price", "unit_amount": 1900, "currency": "usd", "recurring": map[string]any{"interval": "month"}},
-			"price_pro_y":    {"id": "price_pro_y", "object": "price", "unit_amount": 19000, "currency": "usd", "recurring": map[string]any{"interval": "year"}},
-			"price_collab":   {"id": "price_collab", "object": "price", "unit_amount": 3800, "currency": "usd", "recurring": map[string]any{"interval": "month"}},
-			"price_collab_y": {"id": "price_collab_y", "object": "price", "unit_amount": 38000, "currency": "usd", "recurring": map[string]any{"interval": "year"}},
-			"price_ai_topup": {"id": "price_ai_topup", "object": "price", "unit_amount": 1000, "currency": "usd", "recurring": nil, "product": "prod_ai_topup"},
+			"price_pro":       {"id": "price_pro", "object": "price", "unit_amount": 1900, "currency": "usd", "recurring": map[string]any{"interval": "month"}},
+			"price_pro_y":     {"id": "price_pro_y", "object": "price", "unit_amount": 19000, "currency": "usd", "recurring": map[string]any{"interval": "year"}},
+			"price_premium":   {"id": "price_premium", "object": "price", "unit_amount": 2500, "currency": "usd", "recurring": map[string]any{"interval": "month"}},
+			"price_premium_y": {"id": "price_premium_y", "object": "price", "unit_amount": 25000, "currency": "usd", "recurring": map[string]any{"interval": "year"}},
+			"price_ai_topup":  {"id": "price_ai_topup", "object": "price", "unit_amount": 1000, "currency": "usd", "recurring": nil, "product": "prod_ai_topup"},
 		}}
 	f.srv = httptest.NewServer(http.HandlerFunc(f.serve))
 	return f

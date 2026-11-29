@@ -9,7 +9,7 @@ and people). Any single conversation can be shared on its own, assigned and disc
 comments, so a teammate can help with one email without seeing the rest of the account. Each
 member arranges their own sidebar, with or without Collab (`SidebarPrefs`).
 
-Collab is the `collab` plan's (contracts/billing.md "Collab"). It is not a ticket feature: a
+Collab is on the Pro and Premium plans, not on free (contracts/billing.md "Collab"). It is not a ticket feature: a
 mail account is not a helpdesk mailbox (contracts/api.md "Mailboxes"), its mail never becomes
 tickets, and nothing about tickets or the existing plans changes. The one way its mail meets a
 ticket is a member's choice: a reply on a ticket sent from their own address, whose answers come back
@@ -23,7 +23,7 @@ reading the inbox directly with its OAuth clients, or generic IMAP ("Providers a
 | instance | Collab |
 | --- | --- |
 | billing off (self-hosted) | on for every workspace while the instance has `COLLAB` on (default on) |
-| billing on (opendesk Cloud) | on while the workspace is on the `collab` plan (a paid subscription), or has complimentary Collab access from an instance admin that has not ended (contracts/admin.md "Collab access") |
+| billing on (opendesk Cloud) | on while the workspace is on `pro` or `premium`: a paid subscription, or a complimentary plan from an instance admin that has not ended (contracts/admin.md "Complimentary plan") |
 
 Effective Mail availability also applies the workspace's `settings.mail_enabled` (default true).
 The shared `internal/products` gate applies instance configuration first (`COLLAB=false` or
@@ -264,7 +264,7 @@ Collab mail counts toward the workspace's Collab storage: each stored message's 
 `CollabStatus.storage` reports it.
 
 - Without billing (self-hosted) it is unlimited, and nothing below applies.
-- On opendesk Cloud the allowance is 25 GB per paid seat, pooled across the workspace
+- On opendesk Cloud the allowance is 10 GB per paid seat on Pro and 50 GB on Premium, pooled across the workspace
   (contracts/billing.md "Collab"), which an instance admin may change for one workspace
   (contracts/admin.md "Limit overrides"). Mail text is small: that is several hundred thousand messages
   a seat, and imported history keeps its files at the provider.

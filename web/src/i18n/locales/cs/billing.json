@@ -1,15 +1,15 @@
 {
   "page": {
     "title": "Tarif a fakturace",
-    "description": "Váš tarif, licence a kredit na AI. Všechny funkce jsou dostupné v každém tarifu; tarify se liší pouze limity.",
+    "description": "Váš tarif, licence a kredit na AI. Tarify se liší limity a Collab je součástí tarifů Pro a Premium.",
     "descriptionSelfHosted": "Limity a AI pro tuto instanci na vlastním serveru."
   },
   "retry": "Zkusit znovu",
   "plans": {
     "free": "Zdarma",
     "pro": "Pro",
-    "collab": "Collab",
-    "self_hosted": "Na vlastním serveru"
+    "self_hosted": "Na vlastním serveru",
+    "premium": "Premium"
   },
   "status": {
     "trialing": "Zkušební období",
@@ -25,8 +25,7 @@
   "plan": {
     "current": "Aktuální tarif",
     "freeSummary": "1 schránka, 1 člen a využití AI v hodnotě 0,50 $ měsíčně, navždy zdarma.",
-    "proSummary": "Neomezený počet schránek a členů, využití AI v hodnotě 10 $ na licenci každý měsíc.",
-    "collabSummary": "Neomezený počet schránek a členů, využití AI v hodnotě 20 $ na licenci každý měsíc a vlastní pošta s Collab.",
+    "proSummary": "Neomezený počet schránek a členů, Collab a využití AI v hodnotě 10 $ na licenci každý měsíc.",
     "perSeatMonth": "{{price}} za licenci měsíčně",
     "perSeatYear": "{{price}} za licenci ročně",
     "renews": "Obnoví se {{date}}",
@@ -47,7 +46,12 @@
     "seatsNext_many": "Při příští synchronizaci se počet změní na {{count}} licence s poměrným vyúčtováním.",
     "seatsNext_other": "Při příští synchronizaci se počet změní na {{count}} licencí s poměrným vyúčtováním.",
     "unlimitedLimits": "Neomezený počet schránek a členů",
-    "readOnly": "Tarif mohou měnit pouze vlastníci a administrátoři."
+    "readOnly": "Tarif mohou měnit pouze vlastníci a administrátoři.",
+    "premiumSummary": "Pro s větší rezervou: využití AI v hodnotě 15 $ na licenci každý měsíc a více úložiště pro poštu v Collab a importy.",
+    "complimentary": "Darem",
+    "complimentaryUntil": "Administrátor opendesk dal tomuto workspace tarif {{plan}} zdarma do {{date}}. Předplaťte si tarif, abyste pak měli placený tarif i nadále.",
+    "complimentaryUntilPaid": "Administrátor opendesk dal tomuto workspace tarif {{plan}} zdarma do {{date}}. Potom pokračuje vaše předplatné.",
+    "complimentaryForever": "Administrátor opendesk dal tomuto workspace tarif {{plan}} zdarma, bez data ukončení."
   },
   "notice": {
     "pastDueTitle": "Vaše poslední platba neproběhla",
@@ -61,9 +65,7 @@
   },
   "toast": {
     "pro": "Máte tarif Pro",
-    "proBody": "Neomezený počet schránek a členů a více využití AI každý měsíc.",
-    "collab": "Máte tarif Collab",
-    "collabBody": "Připojte své poštovní účty z Collab.",
+    "proBody": "Neomezený počet schránek a členů, Collab a více využití AI každý měsíc.",
     "switched": "Nyní máte tarif {{plan}}",
     "switchedBody": "Změna bude poměrně vyúčtována na příští faktuře.",
     "checkoutCancel": "Platba zrušena. Nic nebylo účtováno.",
@@ -75,11 +77,13 @@
     "autoRechargeOn": "Automatické dobíjení je zapnuté",
     "cardCanceled": "Nebyla přidána žádná platební metoda.",
     "topUpAdded": "Přidán kredit na AI v hodnotě {{usd}}",
-    "confirmInCheckout": "Vaše banka vyžaduje potvrzení této platby. Otevírá se platební stránka Stripe Checkout."
+    "confirmInCheckout": "Vaše banka vyžaduje potvrzení této platby. Otevírá se platební stránka Stripe Checkout.",
+    "premium": "Máte tarif Premium",
+    "premiumBody": "Více využití AI každý měsíc a více místa pro poštu v Collab a importy."
   },
   "upgrade": {
     "title": "Přejít na Pro",
-    "description": "Vše, co máte nyní, bez limitů.",
+    "description": "Vše, co máte nyní, bez limitů a navíc Collab pro vlastní poštu.",
     "monthly": "Měsíčně",
     "yearly": "Ročně",
     "save": "Ušetřit {{pct}} %",
@@ -94,38 +98,37 @@
       "mailboxes": "Neomezený počet schránek",
       "members": "Neomezený počet členů, čtenáři zdarma",
       "ai": "Sdílené využití AI v hodnotě 10 $ na licenci každý měsíc",
-      "same": "Stejné funkce, jaké používáte dnes"
+      "collab": "Collab: vlastní pošta sdílená s týmem"
     },
     "cta": "Přejít na Pro",
     "ctaYearly": "Přejít na roční Pro",
     "redirecting": "Otevírá se platební stránka Stripe Checkout",
-    "secure": "Platby zpracovává Stripe. Předplatné můžete kdykoli zrušit."
+    "secure": "Platby zpracovává Stripe. Předplatné můžete kdykoli zrušit.",
+    "keepTitle": "Předplatit Pro",
+    "keepDescription": "Ponechte si placený tarif i po skončení tarifu zdarma.",
+    "keepCta": "Předplatit Pro",
+    "keepCtaYearly": "Předplatit Pro na rok"
   },
-  "collab": {
-    "title": "Collab",
-    "description": "Vlastní pošta sdílená s týmem: připojte účty Google, Microsoft nebo IMAP a pracujte s nimi společně.",
+  "premium": {
+    "title": "Premium",
+    "description": "Pro s větší rezervou: více využití AI a více úložiště. Nic jiného se neliší.",
     "current": "Váš tarif",
-    "free": "Zapnuto zdarma",
-    "freeUntil": "Collab je zdarma zapnutý do {{date}}.",
-    "freeForever": "Collab je zapnutý zdarma.",
-    "freeHint": "Administrátor opendesk jej pro tento workspace zapnul. Předplaťte si jej, abyste jej mohli používat i po skončení bezplatného období.",
-    "freeHintForever": "Administrátor opendesk jej pro tento workspace zapnul.",
     "benefit": {
-      "mail": "Připojte vlastní poštu Google, Microsoft nebo IMAP",
-      "share": "Ponechte účty soukromé nebo je sdílejte s týmem",
-      "limits": "Neomezený počet schránek a členů",
-      "ai": "Sdílené využití AI v hodnotě 20 $ na licenci každý měsíc"
+      "ai": "Sdílené využití AI v hodnotě 15 $ na licenci každý měsíc",
+      "collab": "50 GB úložiště pro poštu v Collab na licenci",
+      "imports": "100 GB pro importované soubory na licenci",
+      "pro": "Vše z tarifu Pro"
     },
-    "subscribe": "Předplatit Collab",
-    "subscribeYearly": "Předplatit Collab na rok",
-    "switch": "Přejít na Collab",
+    "subscribe": "Předplatit Premium",
+    "subscribeYearly": "Předplatit Premium na rok",
+    "switch": "Přejít na Premium",
     "switchToPro": "Přejít na Pro",
-    "switchTitle": "Přejít na Collab?",
+    "switchTitle": "Přejít na Premium?",
     "switchBody": "Cena předplatného se změní na {{price}} za licenci, počet licencí zůstane {{count}} a změna bude poměrně vyúčtována na příští faktuře.",
-    "switchBodyNoPrice": "Vaše předplatné přejde na Collab, počet licencí zůstane stejný a změna bude poměrně vyúčtována na příští faktuře.",
+    "switchBodyNoPrice": "Vaše předplatné přejde na Premium, počet licencí zůstane stejný a změna bude poměrně vyúčtována na příští faktuře.",
     "switchProTitle": "Přejít na Pro?",
-    "switchProBody": "Vaše předplatné přejde zpět na Pro a změna bude poměrně vyúčtována na příští faktuře. Připojené poštovní účty se přestanou synchronizovat a zůstanou zachované.",
-    "unavailable": "Collab v tomto workspace zatím nelze zakoupit."
+    "switchProBody": "Vaše předplatné přejde na Pro a změna bude poměrně vyúčtována na příští faktuře. Collab vám zůstane, s využitím AI a úložištěm tarifu Pro.",
+    "unavailable": "Premium v tomto workspace zatím nelze zakoupit."
   },
   "limits": {
     "title": "Limity tarifu",
@@ -255,7 +258,7 @@
     "limitBodyNoPrice": "Pro odstraní všechny limity. Nic z toho, co už máte, se nemění.",
     "balanceBody": "Zbývá {{remaining}}, což na tuto akci nestačí. Příděl se obnoví {{date}}. Dobijte kredit na AI a pokračujte hned; jeho platnost nikdy nevyprší.",
     "balanceBodyNoDate": "Do obnovení přídělu na tuto akci nezbývá dostatek kreditu. Dobijte kredit na AI a pokračujte hned; jeho platnost nikdy nevyprší.",
-    "balancePro": "V tarifu Pro přidává každá licence využití AI v hodnotě 10 $ měsíčně.",
+    "balancePro": "Každá licence přidává využití AI v hodnotě 10 $ měsíčně v tarifu Pro a 15 $ v tarifu Premium.",
     "askAdmin": "Požádejte vlastníka nebo administrátora workspace o přechod na vyšší tarif.",
     "askAdminBalance": "Požádejte vlastníka nebo administrátora workspace o dobití kreditu na AI nebo přechod na vyšší tarif.",
     "seePlans": "Zobrazit tarify",

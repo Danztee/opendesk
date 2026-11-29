@@ -402,7 +402,7 @@
     "productMailHint": "Members’ own mail accounts, synced with their inboxes.",
     "productPages": "Pages",
     "productPagesHint": "Your team's own pages, databases and canvases, apart from the wiki.",
-    "mailUnavailable": {"instance_disabled": "Mail is turned off for this instance.", "plan": "Mail is not part of this workspace’s plan."},
+    "mailUnavailable": {"instance_disabled": "Mail is turned off for this instance.", "plan": "Mail is on the Pro and Premium plans. Upgrade to use it."},
     "productKept": "Nothing is deleted",
     "productKeptHint": "Tickets, mail, pages and connections are kept while a product is off. Incoming email, calls and chat messages wait and resume when Tickets is back on.",
     "helpCenter": "Help center",

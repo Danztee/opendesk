@@ -1,15 +1,15 @@
 {
   "page": {
     "title": "套餐和账单",
-    "description": "你的套餐、席位和 AI 余额。所有功能在每个套餐里都有，套餐只在限额上不同。",
+    "description": "你的套餐、席位和 AI 余额。套餐之间的区别在于限额，Pro 和 Premium 包含 Collab。",
     "descriptionSelfHosted": "这个自托管实例的限额和 AI。"
   },
   "retry": "重试",
   "plans": {
     "free": "免费",
     "pro": "Pro",
-    "collab": "Collab",
-    "self_hosted": "自托管"
+    "self_hosted": "自托管",
+    "premium": "Premium"
   },
   "status": {
     "trialing": "试用中",
@@ -25,8 +25,7 @@
   "plan": {
     "current": "当前套餐",
     "freeSummary": "每月 1 个邮箱、1 个成员和 $0.50 的 AI 用量，永久免费。",
-    "proSummary": "邮箱和成员不限，每个席位每月 $10 的 AI 用量。",
-    "collabSummary": "邮箱和成员不限，每个席位每月 $20 的 AI 用量，还能用 Collab 收发自己的邮件。",
+    "proSummary": "邮箱和成员不限，包含 Collab，每个席位每月 $10 的 AI 用量。",
     "perSeatMonth": "每个席位每月 {{price}}",
     "perSeatYear": "每个席位每年 {{price}}",
     "renews": "{{date}} 续订",
@@ -41,7 +40,12 @@
     "seatsHint": "所有者、管理员和客服各占一个席位，查看者免费。",
     "seatsNext_other": "下次同步时改为 {{count}} 个席位，按比例计费。",
     "unlimitedLimits": "邮箱和成员不限",
-    "readOnly": "只有所有者和管理员可以更改套餐。"
+    "readOnly": "只有所有者和管理员可以更改套餐。",
+    "premiumSummary": "空间更大的 Pro：每个席位每月 $15 的 AI 用量，Collab 邮件和导入的存储空间也更多。",
+    "complimentary": "赠送",
+    "complimentaryUntil": "一位 opendesk 管理员为这个工作区赠送了 {{plan}}，有效期至 {{date}}。想在之后继续使用付费套餐，请订阅。",
+    "complimentaryUntilPaid": "一位 opendesk 管理员为这个工作区赠送了 {{plan}}，有效期至 {{date}}。之后你的订阅会继续生效。",
+    "complimentaryForever": "一位 opendesk 管理员为这个工作区赠送了 {{plan}}，没有结束日期。"
   },
   "notice": {
     "pastDueTitle": "上一笔付款没有成功",
@@ -55,9 +59,7 @@
   },
   "toast": {
     "pro": "你已用上 Pro",
-    "proBody": "邮箱和成员不限，每月还有更多 AI 用量。",
-    "collab": "你已用上 Collab",
-    "collabBody": "从 Collab 连接你的邮件账户。",
+    "proBody": "邮箱和成员不限，包含 Collab，每月还有更多 AI 用量。",
     "switched": "你现在使用的是 {{plan}}",
     "switchedBody": "变更会按比例计入下张发票。",
     "checkoutCancel": "已取消结账，没有扣款。",
@@ -69,11 +71,13 @@
     "autoRechargeOn": "自动充值已开启",
     "cardCanceled": "没有添加付款方式。",
     "topUpAdded": "已添加 {{usd}} 的 AI 用量",
-    "confirmInCheckout": "你的银行需要确认这笔付款。正在打开 Stripe Checkout。"
+    "confirmInCheckout": "你的银行需要确认这笔付款。正在打开 Stripe Checkout。",
+    "premium": "你已用上 Premium",
+    "premiumBody": "每月更多 AI 用量，Collab 邮件和导入的空间也更大。"
   },
   "upgrade": {
     "title": "升级到 Pro",
-    "description": "现在有的全都保留，不再受限。",
+    "description": "现在有的全都保留，不再受限，还能用 Collab 处理你自己的邮件。",
     "monthly": "按月",
     "yearly": "按年",
     "save": "省 {{pct}}%",
@@ -85,38 +89,37 @@
       "mailboxes": "邮箱不限",
       "members": "成员不限，查看者免费",
       "ai": "每个席位每月 $10 的 AI 用量，可共享",
-      "same": "你现在用的功能全部保留"
+      "collab": "Collab：你自己的邮件，和团队共享"
     },
     "cta": "升级到 Pro",
     "ctaYearly": "按年升级到 Pro",
     "redirecting": "正在打开 Stripe Checkout",
-    "secure": "付款由 Stripe 处理，随时可以取消。"
+    "secure": "付款由 Stripe 处理，随时可以取消。",
+    "keepTitle": "订阅 Pro",
+    "keepDescription": "赠送的套餐结束后，继续使用付费套餐。",
+    "keepCta": "订阅 Pro",
+    "keepCtaYearly": "按年订阅 Pro"
   },
-  "collab": {
-    "title": "Collab",
-    "description": "你自己的邮箱，和团队一起处理：连接 Google、Microsoft 或 IMAP 账户，共同使用。",
+  "premium": {
+    "title": "Premium",
+    "description": "空间更大的 Pro：更多 AI 用量和更多存储空间，其他完全相同。",
     "current": "你的套餐",
-    "free": "免费开启",
-    "freeUntil": "Collab 免费开启至 {{date}}。",
-    "freeForever": "Collab 已免费开启。",
-    "freeHint": "一位 opendesk 管理员为这个工作区开启了它。想在其结束后继续使用，请订阅。",
-    "freeHintForever": "一位 opendesk 管理员为这个工作区开启了它。",
     "benefit": {
-      "mail": "连接你自己的 Google、Microsoft 或 IMAP 邮箱",
-      "share": "账户可以保持私有，也可以和团队共享",
-      "limits": "邮箱和成员不限",
-      "ai": "每个席位每月 $20 的 AI 用量，可共享"
+      "ai": "每个席位每月 $15 的 AI 用量，可共享",
+      "collab": "每个席位 50 GB 的 Collab 邮件存储空间",
+      "imports": "每个席位 100 GB 的导入文件空间",
+      "pro": "包含 Pro 的全部内容"
     },
-    "subscribe": "订阅 Collab",
-    "subscribeYearly": "按年订阅 Collab",
-    "switch": "切换到 Collab",
+    "subscribe": "订阅 Premium",
+    "subscribeYearly": "按年订阅 Premium",
+    "switch": "切换到 Premium",
     "switchToPro": "切换到 Pro",
-    "switchTitle": "切换到 Collab？",
+    "switchTitle": "切换到 Premium？",
     "switchBody": "你的订阅将改为每个席位 {{price}}，保留 {{count}} 个席位，并按比例计入下张发票。",
-    "switchBodyNoPrice": "你的订阅将改为 Collab，保留原有席位，并按比例计入下张发票。",
+    "switchBodyNoPrice": "你的订阅将改为 Premium，保留原有席位，并按比例计入下张发票。",
     "switchProTitle": "切换到 Pro？",
-    "switchProBody": "你的订阅将改回 Pro，并按比例计入下张发票。已连接的邮件账户会停止同步，但会保留。",
-    "unavailable": "这个工作区暂时还买不了 Collab。"
+    "switchProBody": "你的订阅将改为 Pro，并按比例计入下张发票。Collab 会保留，AI 用量和存储空间按 Pro 计算。",
+    "unavailable": "这个工作区暂时还买不了 Premium。"
   },
   "limits": {
     "title": "套餐限额",
@@ -234,7 +237,7 @@
     "limitBodyNoPrice": "Pro 可取消所有限额。你现有的内容不会有任何变化。",
     "balanceBody": "只剩 {{remaining}}，不够这次使用。额度将在 {{date}} 重置。现在添加 AI 用量就能继续，它永不过期。",
     "balanceBodyNoDate": "额度重置前剩余的不够这次使用。现在添加 AI 用量就能继续，它永不过期。",
-    "balancePro": "在 Pro 中，每个席位每月增加 $10 的 AI 用量。",
+    "balancePro": "在 Pro 中，每个席位每月增加 $10 的 AI 用量；在 Premium 中为 $15。",
     "askAdmin": "请工作区所有者或管理员升级。",
     "askAdminBalance": "请工作区所有者或管理员添加 AI 用量或升级。",
     "seePlans": "查看套餐",

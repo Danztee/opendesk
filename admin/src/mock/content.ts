@@ -49,10 +49,13 @@ export type NamedWorkspace = {
   /** Members besides the owner. */
   team: number;
   days: number;
-  sub: { plan: "free" | "pro" | "collab"; status: string; interval?: "month" | "year"; cancel?: boolean; trialDays?: number };
+  sub: { plan: "free" | "pro" | "premium"; status: string; interval?: "month" | "year"; cancel?: boolean; trialDays?: number };
   owner?: string;
   mailboxes: Mailbox[];
-  collab?: { access: "offered" | "complimentary"; days?: number; note: string; accounts?: number };
+  /** A complimentary plan; negative days ended that long ago. */
+  complimentary?: { plan: "pro" | "premium"; days?: number; note: string };
+  /** Collab mail accounts its members connected. */
+  collabAccounts?: number;
   limits?: { max_mailboxes?: number | null; max_members?: number | null; monthly_ai_usd?: number | null; collab_storage_gb?: number | null };
   ai: number;
   purchased?: number;
@@ -83,9 +86,9 @@ export const NAMED: NamedWorkspace[] = [
     domain: "northwind.com",
     team: 23,
     days: 340,
-    sub: { plan: "collab", status: "active", interval: "year" },
+    sub: { plan: "premium", status: "active", interval: "year" },
     mailboxes: [ms("Customer care", "care"), ms("Wholesale", "wholesale"), ms("Returns", "returns")],
-    collab: { access: "offered", note: "Moved from Pro after the March pilot.", accounts: 18 },
+    collabAccounts: 18,
     ai: 212.7,
     tickets: 9620,
     logo: true,
@@ -140,7 +143,8 @@ export const NAMED: NamedWorkspace[] = [
     days: 210,
     sub: { plan: "pro", status: "active" },
     mailboxes: [ms("Client intake", "intake")],
-    collab: { access: "offered", note: "Asked on the sales call for shared partner inboxes." },
+    complimentary: { plan: "premium", days: 30, note: "Trying Premium's AI allowance before their renewal." },
+    collabAccounts: 3,
     ai: 22.6,
     tickets: 1450,
   },
@@ -151,7 +155,8 @@ export const NAMED: NamedWorkspace[] = [
     days: 120,
     sub: { plan: "free", status: "none" },
     mailboxes: [forward("Developers", "dev"), gmail("Founders", "founders")],
-    collab: { access: "complimentary", days: 45, note: "Design partner for Collab, until the September review.", accounts: 6 },
+    complimentary: { plan: "premium", days: 45, note: "Design partner for Collab, until the September review." },
+    collabAccounts: 6,
     ai: 12.33,
     tickets: 640,
     logo: true,
@@ -185,7 +190,7 @@ export const NAMED: NamedWorkspace[] = [
     days: 60,
     sub: { plan: "free", status: "none" },
     mailboxes: [gmail("Listeners", "listeners")],
-    collab: { access: "offered", note: "Podcast network, wants each host's own inbox." },
+    complimentary: { plan: "pro", note: "Podcast network, wants each host's own inbox." },
     ai: 0.5,
     tickets: 210,
   },
@@ -196,6 +201,7 @@ export const NAMED: NamedWorkspace[] = [
     days: 200,
     sub: { plan: "pro", status: "canceled" },
     mailboxes: [forward("Field support", "field")],
+    complimentary: { plan: "pro", days: -12, note: "Kept on Pro while they moved off their old helpdesk." },
     ai: 0.12,
     tickets: 530,
   },

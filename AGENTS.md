@@ -93,7 +93,7 @@ The cloud is the self-host plus configuration. Billing is on only when `STRIPE_S
 is set; without it every workspace is `self_hosted` with no limits. AI is on when a provider
 key is set (`ANTHROPIC_API_KEY`, or any OpenAI-compatible endpoint, including local models).
 Never gate a feature on plan: plans differ only in limits (`contracts/billing.md`). The one
-exception is Collab, which is the collab plan's (`plan.Entitlements.Collab`, `d.Plan.RequireCollab`);
+exception is Collab, which the paid plans (Pro, Premium) have and free does not (`plan.Entitlements.Collab`, `d.Plan.RequireCollab`);
 a self-hosted instance has it for every workspace unless `COLLAB=false`.
 Customer replies go out through each mailbox's own Google, Microsoft or SMTP connection; the
 platform mailer (SES on the cloud) sends only platform mail. Sending replies through it is an

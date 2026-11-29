@@ -73,7 +73,7 @@ const overviewRoute = createRoute({
   staticData: { title: "overview" },
 });
 
-const WORKSPACE_FILTERS = ["all", "suspended", "paid", "free", "collab", "test"] as const satisfies readonly WorkspaceFilter[];
+const WORKSPACE_FILTERS = ["all", "suspended", "paid", "free", "complimentary", "test"] as const satisfies readonly WorkspaceFilter[];
 const workspacesRoute = createRoute({
   getParentRoute: () => shellRoute,
   path: "/workspaces",

@@ -1,15 +1,15 @@
 {
   "page": {
     "title": "Tarif und Abrechnung",
-    "description": "Dein Tarif, deine Plätze und dein KI-Guthaben. Jede Funktion ist in jedem Tarif enthalten; die Tarife unterscheiden sich nur in den Limits.",
+    "description": "Dein Tarif, deine Plätze und dein KI-Guthaben. Die Tarife unterscheiden sich in ihren Limits, und Collab gibt es mit Pro und Premium.",
     "descriptionSelfHosted": "Limits und KI für diese selbst gehostete Instanz."
   },
   "retry": "Erneut versuchen",
   "plans": {
     "free": "Free",
     "pro": "Pro",
-    "collab": "Collab",
-    "self_hosted": "Selbst gehostet"
+    "self_hosted": "Selbst gehostet",
+    "premium": "Premium"
   },
   "status": {
     "trialing": "Testphase",
@@ -25,8 +25,7 @@
   "plan": {
     "current": "Aktueller Tarif",
     "freeSummary": "1 Postfach, 1 Mitglied und 0,50 $ KI-Nutzung pro Monat, für immer kostenlos.",
-    "proSummary": "Unbegrenzt Postfächer und Mitglieder, 10 $ KI-Nutzung pro Platz und Monat.",
-    "collabSummary": "Unbegrenzt Postfächer und Mitglieder, 20 $ KI-Nutzung pro Platz und Monat und deine eigenen E-Mails mit Collab.",
+    "proSummary": "Unbegrenzt Postfächer und Mitglieder, Collab und 10 $ KI-Nutzung pro Platz und Monat.",
     "perSeatMonth": "{{price}} pro Platz und Monat",
     "perSeatYear": "{{price}} pro Platz und Jahr",
     "renews": "Verlängert sich am {{date}}",
@@ -43,7 +42,12 @@
     "seatsNext_one": "Ändert sich bei der nächsten Synchronisierung anteilig auf {{count}} Platz.",
     "seatsNext_other": "Ändert sich bei der nächsten Synchronisierung anteilig auf {{count}} Plätze.",
     "unlimitedLimits": "Unbegrenzt Postfächer und Mitglieder",
-    "readOnly": "Nur Inhaber und Admins können den Tarif ändern."
+    "readOnly": "Nur Inhaber und Admins können den Tarif ändern.",
+    "premiumSummary": "Pro mit mehr Platz: 15 $ KI-Nutzung pro Platz und Monat und mehr Speicher für Collab-E-Mails und Importe.",
+    "complimentary": "Geschenkt",
+    "complimentaryUntil": "Ein opendesk-Admin hat diesem Workspace {{plan}} bis zum {{date}} geschenkt. Schließ ein Abo ab, um danach einen bezahlten Tarif zu behalten.",
+    "complimentaryUntilPaid": "Ein opendesk-Admin hat diesem Workspace {{plan}} bis zum {{date}} geschenkt. Danach läuft dein Abo weiter.",
+    "complimentaryForever": "Ein opendesk-Admin hat diesem Workspace {{plan}} ohne Enddatum geschenkt."
   },
   "notice": {
     "pastDueTitle": "Deine letzte Zahlung ist nicht durchgegangen",
@@ -57,9 +61,7 @@
   },
   "toast": {
     "pro": "Du hast jetzt Pro",
-    "proBody": "Unbegrenzt Postfächer und Mitglieder und mehr KI-Nutzung pro Monat.",
-    "collab": "Du hast jetzt Collab",
-    "collabBody": "Verbinde deine E-Mail-Konten in Collab.",
+    "proBody": "Unbegrenzt Postfächer und Mitglieder, Collab und mehr KI-Nutzung pro Monat.",
     "switched": "Du hast jetzt {{plan}}",
     "switchedBody": "Die Änderung wird auf deiner nächsten Rechnung anteilig verrechnet.",
     "checkoutCancel": "Bezahlvorgang abgebrochen. Es wurde nichts berechnet.",
@@ -71,11 +73,13 @@
     "autoRechargeOn": "Automatisches Aufladen ist an",
     "cardCanceled": "Es wurde keine Zahlungsmethode hinzugefügt.",
     "topUpAdded": "{{usd}} KI-Nutzung hinzugefügt",
-    "confirmInCheckout": "Deine Bank möchte diese Zahlung bestätigen. Stripe Checkout wird geöffnet."
+    "confirmInCheckout": "Deine Bank möchte diese Zahlung bestätigen. Stripe Checkout wird geöffnet.",
+    "premium": "Du hast jetzt Premium",
+    "premiumBody": "Mehr KI-Nutzung pro Monat und mehr Platz für Collab-E-Mails und Importe."
   },
   "upgrade": {
     "title": "Auf Pro upgraden",
-    "description": "Alles, was du jetzt hast, ohne Limits.",
+    "description": "Alles, was du jetzt hast, ohne Limits und dazu Collab für deine eigenen E-Mails.",
     "monthly": "Monatlich",
     "yearly": "Jährlich",
     "save": "{{pct}} % sparen",
@@ -88,38 +92,37 @@
       "mailboxes": "Unbegrenzt Postfächer",
       "members": "Unbegrenzt Mitglieder, Betrachter sind kostenlos",
       "ai": "10 $ KI-Nutzung pro Platz und Monat, gemeinsam nutzbar",
-      "same": "Dieselben Funktionen, die du heute nutzt"
+      "collab": "Collab: deine eigenen E-Mails, geteilt mit deinem Team"
     },
     "cta": "Auf Pro upgraden",
     "ctaYearly": "Jährlich auf Pro upgraden",
     "redirecting": "Stripe Checkout wird geöffnet",
-    "secure": "Zahlungen laufen über Stripe. Jederzeit kündbar."
+    "secure": "Zahlungen laufen über Stripe. Jederzeit kündbar.",
+    "keepTitle": "Pro abonnieren",
+    "keepDescription": "Behalte einen bezahlten Tarif, wenn dein geschenkter Tarif endet.",
+    "keepCta": "Pro abonnieren",
+    "keepCtaYearly": "Pro jährlich abonnieren"
   },
-  "collab": {
-    "title": "Collab",
-    "description": "Deine eigenen E-Mails, geteilt mit deinem Team: Verbinde Google-, Microsoft- oder IMAP-Konten und bearbeite sie zusammen.",
+  "premium": {
+    "title": "Premium",
+    "description": "Pro mit mehr Platz: mehr KI-Nutzung und mehr Speicher. Sonst ist alles gleich.",
     "current": "Dein Tarif",
-    "free": "Kostenlos aktiv",
-    "freeUntil": "Collab ist bis zum {{date}} kostenlos aktiv.",
-    "freeForever": "Collab ist kostenlos aktiv.",
-    "freeHint": "Ein opendesk-Admin hat es für diesen Workspace aktiviert. Schließ ein Abo ab, um es nach dem Ende zu behalten.",
-    "freeHintForever": "Ein opendesk-Admin hat es für diesen Workspace aktiviert.",
     "benefit": {
-      "mail": "Verbinde deine eigenen E-Mails von Google, Microsoft oder IMAP",
-      "share": "Halte Konten privat oder teile sie mit deinem Team",
-      "limits": "Unbegrenzt Postfächer und Mitglieder",
-      "ai": "20 $ KI-Nutzung pro Platz und Monat, gemeinsam nutzbar"
+      "ai": "15 $ KI-Nutzung pro Platz und Monat, gemeinsam nutzbar",
+      "collab": "50 GB Speicher für Collab-E-Mails pro Platz",
+      "imports": "100 GB für importierte Dateien pro Platz",
+      "pro": "Alles aus Pro"
     },
-    "subscribe": "Collab abonnieren",
-    "subscribeYearly": "Collab jährlich abonnieren",
-    "switch": "Zu Collab wechseln",
+    "subscribe": "Premium abonnieren",
+    "subscribeYearly": "Premium jährlich abonnieren",
+    "switch": "Zu Premium wechseln",
     "switchToPro": "Zu Pro wechseln",
-    "switchTitle": "Zu Collab wechseln?",
+    "switchTitle": "Zu Premium wechseln?",
     "switchBody": "Dein Abo wechselt zu {{price}} pro Platz, behält seine {{count}} Plätze und wird auf der nächsten Rechnung anteilig verrechnet.",
-    "switchBodyNoPrice": "Dein Abo wechselt zu Collab, behält seine Plätze und wird auf der nächsten Rechnung anteilig verrechnet.",
+    "switchBodyNoPrice": "Dein Abo wechselt zu Premium, behält seine Plätze und wird auf der nächsten Rechnung anteilig verrechnet.",
     "switchProTitle": "Zu Pro wechseln?",
-    "switchProBody": "Dein Abo wechselt zurück zu Pro, anteilig verrechnet auf der nächsten Rechnung. Verbundene E-Mail-Konten werden nicht mehr synchronisiert, bleiben aber erhalten.",
-    "unavailable": "Collab kann in diesem Workspace noch nicht gebucht werden."
+    "switchProBody": "Dein Abo wechselt zu Pro, anteilig verrechnet auf der nächsten Rechnung. Collab bleibt, mit der KI-Nutzung und dem Speicher von Pro.",
+    "unavailable": "Premium kann in diesem Workspace noch nicht gebucht werden."
   },
   "limits": {
     "title": "Tariflimits",
@@ -241,7 +244,7 @@
     "limitBodyNoPrice": "Pro hebt alle Limits auf. An allem, was du schon hast, ändert sich nichts.",
     "balanceBody": "Noch {{remaining}} übrig, das reicht dafür nicht. Das Kontingent wird am {{date}} zurückgesetzt. Füge KI-Nutzung hinzu, um jetzt weiterzumachen; sie verfällt nie.",
     "balanceBodyNoDate": "Bis das Kontingent zurückgesetzt wird, reicht das Guthaben dafür nicht. Füge KI-Nutzung hinzu, um jetzt weiterzumachen; sie verfällt nie.",
-    "balancePro": "Mit Pro bringt jeder Platz 10 $ KI-Nutzung pro Monat mit.",
+    "balancePro": "Jeder Platz bringt 10 $ KI-Nutzung pro Monat mit Pro und 15 $ mit Premium.",
     "askAdmin": "Bitte einen Inhaber oder Admin des Workspace, ein Upgrade durchzuführen.",
     "askAdminBalance": "Bitte einen Inhaber oder Admin des Workspace, KI-Nutzung hinzuzufügen oder ein Upgrade durchzuführen.",
     "seePlans": "Tarife ansehen",
