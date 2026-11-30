@@ -50,7 +50,7 @@ function MailBody({ body, title }: { body: Body; title: string }) {
   return body.designed ? (
     <EmailFrame html={body.html} title={title} />
   ) : (
-    <div className="prose-od ph-no-capture text-[13px]" data-ph-mask dangerouslySetInnerHTML={{ __html: body.html }} />
+    <div className="prose-od ph-no-capture text-[14.5px] leading-[1.7]" data-ph-mask dangerouslySetInnerHTML={{ __html: body.html }} />
   );
 }
 
@@ -81,7 +81,10 @@ export const MailMessageItem = memo(function MailMessageItem({
   m,
   open,
   onToggle,
+  picture,
 }: {
+  /** The sender's picture, when they are a teammate (useMemberPictures). */
+  picture?: string;
   m: MailMessage;
   open: boolean;
   onToggle: () => void;
@@ -123,10 +126,10 @@ export const MailMessageItem = memo(function MailMessageItem({
         onClick={onToggle}
         aria-expanded={false}
         aria-label={t("thread.expand", { name })}
-        className="group flex w-full items-start gap-2.5 rounded-lg border border-line bg-surface px-4 py-3 text-left outline-none hover:bg-sunken/60 focus-visible:shadow-[0_0_0_2px_var(--focus)]"
+        className="group -mx-3 flex w-[calc(100%+1.5rem)] items-center gap-3 rounded-lg px-3 py-2.5 text-left outline-none hover:bg-sunken focus-visible:shadow-[0_0_0_2px_var(--focus)]"
       >
-        <Avatar name={name} size="md" />
-        <span className={cn("w-[160px] shrink-0 truncate text-[13px] leading-6", m.unread ? "font-semibold text-fg" : "font-medium text-fg-2")} data-ph-mask>
+        <Avatar name={name} src={picture} size="lg" />
+        <span className={cn("w-[160px] shrink-0 truncate text-[13.5px] leading-6", m.unread ? "font-semibold text-fg" : "font-medium text-fg-2")} data-ph-mask>
           {name}
         </span>
         {m.draft && <span className="shrink-0 text-[11px] font-medium leading-6 text-tone-red">{t("thread.draft")}</span>}
@@ -145,13 +148,13 @@ export const MailMessageItem = memo(function MailMessageItem({
     );
 
   return (
-    <article aria-label={t("thread.expand", { name })} className="rounded-lg border border-line bg-surface">
+    <article aria-label={t("thread.expand", { name })} className="border-t border-line-soft bg-surface pb-4 pt-2 first-of-type:border-t-0">
       {/* A click on the header folds the message, as in a mail app. Only its text (data-text, the text cursor)
           selects, and a click there never folds; buttons and links keep their own clicks. A double click is one
           fold, never a selection. It stays at the top while a long message scrolls under it, so folding is
           always one click away. */}
       <header
-        className="sticky top-0 z-[2] flex cursor-pointer select-none items-start gap-2.5 rounded-t-lg bg-surface px-4 pb-1 pt-3"
+        className="sticky top-0 z-[2] flex cursor-pointer select-none items-center gap-3 bg-surface pb-2 pt-3"
         onMouseDown={(e) => {
           if (e.detail > 1 && !(e.target as HTMLElement).closest("[data-text]")) e.preventDefault();
         }}
@@ -161,10 +164,10 @@ export const MailMessageItem = memo(function MailMessageItem({
           fold();
         }}
       >
-        <Avatar name={name} size="md" />
+        <Avatar name={name} src={picture} size="lg" />
         <div className="min-w-0 flex-1">
-          <div className="flex min-w-0 items-baseline gap-2 leading-6">
-            <span data-text className="max-w-[50%] shrink-0 cursor-text select-text truncate text-[13px] font-medium" data-ph-mask>
+          <div className="flex min-w-0 items-baseline gap-2 leading-5">
+            <span data-text className="max-w-[50%] shrink-0 cursor-text select-text truncate text-[14px] font-semibold" data-ph-mask>
               {name}
             </span>
             <span data-text className="mono min-w-0 cursor-text select-text truncate text-[11.5px] text-fg-3" data-ph-mask>
@@ -191,7 +194,7 @@ export const MailMessageItem = memo(function MailMessageItem({
           </button>
         </Tooltip>
       </header>
-      <div className="px-4 pb-3.5 pl-[50px] pt-1">
+      <div className="pb-2 pl-11 pt-2">
         <SenderWarning m={m} details={details.data} />
         {held > 0 && <HeldImages onLoad={() => setRemote(true)} />}
         <MailBody body={body} title={t("thread.emailContent")} />

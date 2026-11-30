@@ -175,7 +175,9 @@
     "folderSelectedMatching_one": "Die {{count}} Unterhaltung zu deiner Suche ist ausgewählt.",
     "folderSelectedMatching_other": "Alle {{count}} Unterhaltungen zu deiner Suche sind ausgewählt.",
     "firstSelectedMatching_one": "Die erste Unterhaltung ({{count}}) zu deiner Suche ist ausgewählt.",
-    "firstSelectedMatching_other": "Die ersten {{count}} Unterhaltungen zu deiner Suche sind ausgewählt."
+    "firstSelectedMatching_other": "Die ersten {{count}} Unterhaltungen zu deiner Suche sind ausgewählt.",
+    "unreadCount": "{{n}} ungelesen",
+    "nothingUnread": "Nichts ungelesen"
   },
   "action": {
     "archive": "Archivieren",
@@ -224,7 +226,8 @@
     "newTab": "In neuem Tab öffnen",
     "copyForAgent": "Für KI-Agent kopieren",
     "copiedForAgent": "Kopiert. Füge es in deinen KI-Agenten ein.",
-    "copyFailed": "Kopieren fehlgeschlagen. Versuch es noch einmal."
+    "copyFailed": "Kopieren fehlgeschlagen. Versuch es noch einmal.",
+    "moveShort": "Verschieben"
   },
   "drop": {
     "otherAccount": "Diese Unterhaltungen liegen in einem anderen Konto.",
@@ -302,7 +305,8 @@
     "toAlias": "An {{email}}",
     "toAliasHint": "An diese Adresse geschrieben. Ihre E-Mails anzeigen",
     "onTicket": "Im Ticket #{{number}}",
-    "ticketHint": "Aus einem Ticket beantwortet: {{subject}}. Ticket öffnen"
+    "ticketHint": "Aus einem Ticket beantwortet: {{subject}}. Ticket öffnen",
+    "replyToName": "{{name}} antworten"
   },
   "composer": {
     "to": "An",

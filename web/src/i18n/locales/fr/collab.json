@@ -179,7 +179,9 @@
     "folderSelectedMatching_many": "Les {{count}} conversations correspondant à votre recherche sont toutes sélectionnées.",
     "firstSelectedMatching_one": "La première conversation ({{count}}) correspondant à votre recherche est sélectionnée.",
     "firstSelectedMatching_other": "Les {{count}} premières conversations correspondant à votre recherche sont sélectionnées.",
-    "firstSelectedMatching_many": "Les {{count}} premières conversations correspondant à votre recherche sont sélectionnées."
+    "firstSelectedMatching_many": "Les {{count}} premières conversations correspondant à votre recherche sont sélectionnées.",
+    "unreadCount": "{{n}} non lus",
+    "nothingUnread": "Rien de non lu"
   },
   "action": {
     "archive": "Archiver",
@@ -230,7 +232,8 @@
     "newTab": "Ouvrir dans un nouvel onglet",
     "copyForAgent": "Copier pour un agent IA",
     "copiedForAgent": "Copié. Collez-le dans votre agent IA.",
-    "copyFailed": "Impossible de copier. Réessayez."
+    "copyFailed": "Impossible de copier. Réessayez.",
+    "moveShort": "Déplacer"
   },
   "drop": {
     "otherAccount": "Ces conversations sont dans un autre compte.",
@@ -325,7 +328,8 @@
     "toAlias": "À {{email}}",
     "toAliasHint": "Écrit à cette adresse. Afficher ses messages",
     "onTicket": "Sur le ticket #{{number}}",
-    "ticketHint": "Réponse envoyée depuis un ticket : {{subject}}. Ouvrir le ticket"
+    "ticketHint": "Réponse envoyée depuis un ticket : {{subject}}. Ouvrir le ticket",
+    "replyToName": "Répondre à {{name}}"
   },
   "composer": {
     "to": "À",

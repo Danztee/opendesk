@@ -19,8 +19,8 @@ import {
   Inbox,
   Mail,
   MailOpen,
-  PenSquare,
   RefreshCw,
+  Search,
   Reply,
   ReplyAll,
   ShieldAlert,
@@ -41,6 +41,8 @@ import { inverseAction, leavesList, listPlace, UNDOABLE } from "@/lib/collab/act
 import { rememberAccountView } from "@/lib/collab/accountView";
 import { accountName, boxForRole, isMailBox, mailListQuery, type MailSearch } from "@/lib/collab/boxes";
 import { cachedFolders } from "@/lib/collab/cache";
+import { useMemberPictures } from "@/lib/collab/pictures";
+import { dayLabel } from "@/lib/format";
 import { compose } from "@/lib/collab/compose";
 import { addressNumbers } from "@/lib/collab/badges";
 import { accountCategories, categoryTabs, movableToCategory, PRIMARY, ruleSender } from "@/lib/collab/categories";
@@ -65,7 +67,7 @@ import { SkeletonRows } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toast";
 import { Tooltip } from "@/components/ui/tooltip";
 import { AIDraftFeedbackDialog } from "@/components/collab/AIDraftFeedback";
-import { AccountDot, boxIcon, FolderGlyph } from "@/components/collab/bits";
+import { AccountDot } from "@/components/collab/bits";
 import { canOfferCategories, CategoryOffer, CategoryTabs, useCategoryReorder, useCategorySettingsTarget } from "@/components/collab/CategoryTabs";
 import { FolderBar } from "@/components/collab/FolderBar";
 import { holdSend, undoSendSeconds, useUndoneSends } from "@/components/collab/outbox";
@@ -189,6 +191,8 @@ export default function MailPage() {
   const lastToggled = useRef<string | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
+  // The narrow list keeps its search behind a button until it is used.
+  const [searchOpen, setSearchOpen] = useState(false);
   const threadRef = useRef<ThreadViewHandle>(null);
   const [intent, setIntent] = useState<{ id: string; mode: ComposeMode } | null>(null);
   const [pickMove, setPickMove] = useState(false);
@@ -819,7 +823,10 @@ export default function MailPage() {
     "global.new": () => compose.open({ accountId: account?.id ?? folderAccount?.id }),
     "mail.comment": () => openId && threadRef.current?.comment(),
     "mail.people": () => openId && threadRef.current?.people(),
-    "mail.search": () => searchRef.current?.focus(),
+    "mail.search": () => {
+      setSearchOpen(true);
+      requestAnimationFrame(() => searchRef.current?.focus());
+    },
     // Only with something to clear or close: otherwise Escape is left to others (the sidebar's edit mode).
     "mail.escape":
       selected.size || every.running || openId
@@ -856,6 +863,7 @@ export default function MailPage() {
   const gmailSnoozeNote = t("action.snoozeGmailNote");
   const idx = threads.findIndex((x) => x.id === openId);
   const phone = usePhone();
+  const pictures = useMemberPictures();
   const split = !!openId;
   const compact = split || phone;
   const noAccounts = accounts && accounts.length === 0;
@@ -896,82 +904,131 @@ export default function MailPage() {
     return <EmptyState art="generic" title={t("list.empty.generic")} description={t("list.empty.genericHint")} />;
   })();
 
-  const titleIcon = folder ? <FolderGlyph folder={folder} /> : account ? <AccountDot color={account.color} className="size-2.5" /> : isMailBox(box) ? boxIcon[box] : <Mail />;
+  // Folders and tabs belong to an account's mail, not to the lists that span people.
+  const barShown = !noAccounts && !!accounts && box !== "shared" && box !== "assigned" && box !== "mentions";
+  const searching = searchOpen || !!q2 || !!search.q;
+  /** The list's one centred column: the page's name, its tabs and the rows share its edges. */
+  const column = "mx-auto w-full max-w-[1080px]";
+  const heading = folder ? folder.name : boxLabel;
+  // A folder's and the inbox's number is its unread mail; the other boxes count something else (drafts, open work).
+  const unread = folder || box === "inbox" ? count : undefined;
+  // Under the page's name: whose mail it is, and what is waiting in it.
+  const summary = !noAccounts && (
+    <>
+      {account && <AccountDot color={account.color} className="size-2" />}
+      {account && <span className="truncate">{accountName(account)}</span>}
+      {account && unread !== undefined && <span aria-hidden>·</span>}
+      {unread !== undefined && <span className="shrink-0">{unread ? t("list.unreadCount", { n: unread }) : t("list.nothingUnread")}</span>}
+    </>
+  );
+  const searchField = (opts: { size?: "sm" | "md"; className?: string; autoFocus?: boolean; onEscape?: () => void }) => (
+    <SearchInput
+      inputRef={searchRef}
+      inputSize={opts.size}
+      autoFocus={opts.autoFocus}
+      value={q2}
+      onChange={(v) => {
+        setQ2(v);
+        if (!v) setQuery("");
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") setQuery(q2);
+        if (e.key === "Escape") {
+          searchRef.current?.blur();
+          opts.onEscape?.();
+        }
+      }}
+      placeholder={t("list.search")}
+      className={opts.className}
+    />
+  );
+  // Which of the account's addresses the mail was written to: at the end of the folder bar where there is room, else on a row of its own.
+  const addressInBar = barShown && !compact && addresses.length > 1;
+  const addressSelect = (className: string) => (
+    <Select
+      size="sm"
+      value={search.to ?? "*"}
+      onChange={(v) => setTo(v === "*" ? "" : v)}
+      aria-label={t("list.writtenTo")}
+      className={cn("h-7 border-transparent px-1.5 shadow-none hover:border-line", className)}
+      options={[
+        { value: "*", label: t("list.anyAddress") },
+        ...addresses.map((i) => {
+          const n = scopeAccount ? addressNumbers(scopeAccount.id, i.email, counts).unread : undefined;
+          return { value: i.email, label: i.email, hint: n || undefined };
+        }),
+      ]}
+    />
+  );
+  const syncButton = account && (
+    <Tooltip content={syncNow.syncing ? t("list.syncing") : t("list.refresh")}>
+      {/* Spins until the sync it asked for ends (GH#522). */}
+      <Button
+        size="sm"
+        variant="ghost"
+        square
+        aria-label={syncNow.syncing ? t("list.syncing") : t("list.refresh")}
+        aria-busy={syncNow.syncing || undefined}
+        icon={<RefreshCw className={cn(syncNow.syncing && "animate-spin motion-reduce:animate-none")} />}
+        onClick={() =>
+          !syncNow.syncing &&
+          syncNow.sync(account, {
+            onQueued: () => toast.info(t("toast.syncing", { name: accountName(account) })),
+            onError: (e) => toast.error(e),
+          })
+        }
+      />
+    </Tooltip>
+  );
 
   return (
     <div className="relative flex h-full min-h-0">
       <section
         aria-label={title}
-        className={cn("relative flex min-h-0 flex-col", split ? "hidden w-[340px] shrink-0 border-r border-line lg:flex xl:w-[380px] 2xl:w-[420px]" : "min-w-0 flex-1")}
+        className={cn("relative flex min-h-0 flex-col", split ? "hidden w-[360px] shrink-0 border-r border-line lg:flex xl:w-[380px]" : "min-w-0 flex-1")}
       >
-        <div className="flex h-12 shrink-0 items-center gap-2 border-b border-line px-4">
-          <span className="flex size-4 shrink-0 items-center justify-center text-fg-3 [&_svg]:size-4">{titleIcon}</span>
-          <h1 className="min-w-0 truncate text-[13.5px] font-semibold tracking-[-0.015em]">{title}</h1>
-          {!!count && <span className="mono shrink-0 text-[11px] tabular-nums text-fg-4">{count}</span>}
-          <div className="ml-auto flex shrink-0 items-center gap-1">
-            {!compact && (
-              <SearchInput
-                inputRef={searchRef}
-                value={q2}
-                onChange={(v) => {
-                  setQ2(v);
-                  if (!v) setQuery("");
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") setQuery(q2);
-                  if (e.key === "Escape") searchRef.current?.blur();
-                }}
-                placeholder={t("list.search")}
-                className="w-[220px]"
-              />
-            )}
-            {canAct && !noAccounts && (
-              <Tooltip content={t("list.compose")} shortcut="c">
-                <Button size="sm" variant={compact ? "ghost" : "secondary"} square={compact} icon={<PenSquare />} onClick={() => compose.open({ accountId: account?.id ?? folderAccount?.id })} aria-label={t("list.compose")}>
-                  {compact ? null : t("list.compose")}
-                </Button>
-              </Tooltip>
-            )}
+        {compact ? (
+          // Beside an open conversation, and on a phone: the page's name, what is waiting, and search when asked for.
+          <>
+            <div className="flex shrink-0 items-start gap-0.5 pb-1.5 pl-5 pr-3 pt-4">
+              <div className="min-w-0 flex-1">
+                <h1 className="truncate text-[19px] font-semibold leading-7 tracking-[-0.03em]">{heading}</h1>
+                <p className="flex min-h-[18px] min-w-0 items-center gap-1.5 text-[12.5px] text-fg-3">{summary}</p>
+              </div>
+              {syncButton}
+              {!noAccounts && (
+                <Tooltip content={t("list.search")} shortcut="/">
+                  <Button size="sm" variant="ghost" square icon={<Search />} aria-label={t("list.search")} aria-expanded={searching} onClick={() => setSearchOpen(!searching)} />
+                </Tooltip>
+              )}
+            </div>
+            {searching && !noAccounts && <div className="shrink-0 px-4 pb-2 pt-1">{searchField({ autoFocus: searchOpen, onEscape: () => !q2 && setSearchOpen(false) })}</div>}
+          </>
+        ) : (
+          // The page opens with its name, what is waiting and search, over the one column the list shares.
+          <div className={cn(column, "flex shrink-0 items-end gap-3 px-6 pb-3 pt-8")}>
+            <div className="min-w-0 flex-1">
+              <h1 className="truncate text-[26px] font-semibold leading-8 tracking-[-0.035em]">{heading}</h1>
+              <p className="mt-1 flex min-h-5 min-w-0 items-center gap-1.5 text-[13px] text-fg-3">{summary}</p>
+            </div>
+            {syncButton}
+            {!noAccounts && searchField({ size: "md", className: "w-[300px]" })}
           </div>
-        </div>
-        {!noAccounts && accounts && box !== "shared" && box !== "assigned" && box !== "mentions" && (
-          <FolderBar
-            box={box}
-            account={account}
-            folder={folder}
-            accounts={accounts}
-            folderMap={folderMap}
-            counts={counts}
-            prefs={prefs}
-          />
         )}
-        {tabs.length > 0 && category && <CategoryTabs tabs={tabs} active={category} search={search} settings={settingsTarget} reorder={reorderTabs} />}
+        <div className={cn("shrink-0", compact ? "px-2" : cn(column, "px-3"))}>
+          {barShown && <FolderBar box={box} account={account} folder={folder} accounts={accounts} folderMap={folderMap} counts={counts} prefs={prefs} trailing={addressInBar ? addressSelect("ml-2 max-w-[240px] text-fg-3") : undefined} />}
+          {tabs.length > 0 && category && <CategoryTabs tabs={tabs} active={category} search={search} settings={settingsTarget} reorder={reorderTabs} fade={compact} />}
+        </div>
+        <div aria-hidden className="h-px shrink-0 bg-line-soft" />
         {offer && <CategoryOffer account={offer} />}
         {!noAccounts && <StorageFullBanner />}
         {(box === "needs_action" || box === "ai_review") && accounts && <SpamBesideWork accounts={account ? [account] : accounts} counts={counts} />}
         {search.q && !noAccounts && <SearchCoverage accounts={scopeAccount ? [scopeAccount] : (accounts ?? [])} />}
-        {(addresses.length > 1 || search.to) && (
+        {(addresses.length > 1 || search.to) && !addressInBar && (
           <div className="flex h-9 shrink-0 items-center gap-2 border-b border-line-soft px-4 text-[11.5px] text-fg-3">
             <AtSign className="size-3.5 shrink-0 text-fg-4" />
             <span className="shrink-0">{t("list.writtenTo")}</span>
-            {addresses.length > 1 ? (
-              <Select
-                size="sm"
-                value={search.to ?? "*"}
-                onChange={(v) => setTo(v === "*" ? "" : v)}
-                aria-label={t("list.writtenTo")}
-                className="h-7 max-w-[280px] border-transparent px-1.5 shadow-none hover:border-line"
-                options={[
-                  { value: "*", label: t("list.anyAddress") },
-                  ...addresses.map((i) => {
-                    const n = scopeAccount ? addressNumbers(scopeAccount.id, i.email, counts).unread : undefined;
-                    return { value: i.email, label: i.email, hint: n || undefined };
-                  }),
-                ]}
-              />
-            ) : (
-              <span className="mono min-w-0 truncate text-fg-2">{search.to}</span>
-            )}
+            {addresses.length > 1 ? addressSelect("max-w-[280px]") : <span className="mono min-w-0 truncate text-fg-2">{search.to}</span>}
             {search.to && (
               <Button size="sm" variant="ghost" icon={<X />} onClick={() => setTo("")} className="ml-auto">
                 {t("list.anyAddress")}
@@ -989,23 +1046,6 @@ export default function MailPage() {
             <Button size="sm" variant="ghost" icon={<X />} onClick={() => go(undefined, { ...search, with: undefined }, true)} className="ml-auto">
               {t("list.anyone")}
             </Button>
-          </div>
-        )}
-        {compact && (
-          <div className="border-b border-line-soft px-3 py-2">
-            <SearchInput
-              inputRef={searchRef}
-              value={q2}
-              onChange={(v) => {
-                setQ2(v);
-                if (!v) setQuery("");
-              }}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") setQuery(q2);
-                if (e.key === "Escape") searchRef.current?.blur();
-              }}
-              placeholder={t("list.search")}
-            />
           </div>
         )}
 
@@ -1054,113 +1094,92 @@ export default function MailPage() {
 
         {discardedAI && <AIDraftFeedbackDialog draft={discardedAI.draft} threadId={discardedAI.threadId} open={feedbackOpen} onOpenChange={setFeedbackOpen} defaultReason="should_not_answer" />}
         {/* With one account in view the row stays, empty or loading, so its Sync is always to hand. */}
-        {!noAccounts && ((canAct && threads.length > 0) || account) && (
-          <SelectAllBar
-            selectable={canAct}
-            lead={
-              account && (
-                <Tooltip content={syncNow.syncing ? t("list.syncing") : t("list.refresh")}>
-                  {/* Spins until the sync it asked for ends (GH#522). */}
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    square
-                    aria-label={syncNow.syncing ? t("list.syncing") : t("list.refresh")}
-                    aria-busy={syncNow.syncing || undefined}
-                    icon={<RefreshCw className={cn(syncNow.syncing && "animate-spin motion-reduce:animate-none")} />}
-                    onClick={() =>
-                      !syncNow.syncing &&
-                      syncNow.sync(account, {
-                        onQueued: () => toast.info(t("toast.syncing", { name: accountName(account) })),
-                        onError: (e) => toast.error(e),
-                      })
-                    }
-                  />
-                </Tooltip>
-              )
-            }
-            loaded={threads.length}
-            selected={selected.size}
-            hasMore={!!list.hasNextPage}
-            loading={every.running}
-            scope={category ? (tabs.find((c) => c.key === category)?.name ?? title) : title}
-            matching={!!query.q}
-            onToggle={toggleAll}
-            onSelectEvery={() => void every.start()}
-            compact={compact}
-            actions={
-              selecting ? (
-                <>
-                  <BulkButton label={t("action.archive")} shortcut="e" onClick={() => act(targets(), "archive")}>
-                    <Archive />
-                  </BulkButton>
-                  <BulkButton label={t("action.trash")} shortcut="#" onClick={() => act(targets(), "trash")}>
-                    <Trash2 />
-                  </BulkButton>
-                  <BulkButton label={t("action.spam")} shortcut="!" onClick={() => act(targets(), "spam")}>
-                    <ShieldAlert />
-                  </BulkButton>
-                  <BulkButton label={t("action.read")} shortcut="shift i" onClick={() => act(targets(), "read", { silent: true })}>
-                    <MailOpen />
-                  </BulkButton>
-                  <BulkButton label={t("action.unread")} shortcut="shift u" onClick={() => act(targets(), "unread", { silent: true })}>
-                    <Mail />
-                  </BulkButton>
-                  <BulkButton label={t("action.star")} shortcut="s" onClick={star}>
-                    <Star />
-                  </BulkButton>
-                  {!selectionHandling ? (
-                    // Always in view, greyed out with the reason, rather than missing (GH#532).
-                    <>
-                      <span aria-hidden className="mx-1 h-4 w-px shrink-0 bg-line" />
-                      <SnoozeUnavailable accounts={[...new Set(selectedThreads.map((x) => x.account_id))].flatMap((id) => accountsById.get(id) ?? [])} />
-                    </>
-                  ) : (
-                    <>
-                      <span aria-hidden className="mx-1 h-4 w-px shrink-0 bg-line" />
-                      {selectedThreads.every((x) => x.needs_action) ? (
-                        <BulkButton label={t("action.done")} onClick={() => act(targets(), "done")}>
-                          <CircleCheck />
-                        </BulkButton>
-                      ) : (
-                        <BulkButton label={t("action.needsAction")} onClick={() => act(targets(), "needs_action")}>
-                          <CircleDot />
-                        </BulkButton>
-                      )}
-                      <SnoozeMenu onSnooze={(at) => act(targets(), "snooze", { until: at.toISOString() })} note={selectedThreads.some(isGmail) ? gmailSnoozeNote : undefined} />
-                    </>
-                  )}
-                  <AssignPicker
-                    align="start"
-                    value={commonAssignees(selectedThreads)}
-                    onChange={(ids) => setAssignees(selectedThreads, ids)}
-                    trigger={
-                      <span className="flex">
-                        <BulkButton label={t("action.assignTo")}>
-                          <UserPlus />
-                        </BulkButton>
-                      </span>
-                    }
-                  />
-                  <span aria-hidden className="mx-1 h-4 w-px shrink-0 bg-line" />
-                  {targetAccount && (
-                    <BulkButton label={t("action.move")} shortcut="m" onClick={() => setPickMove(true)}>
-                      <Folder />
+        {!noAccounts && selecting && (
+          <div className={cn("shrink-0", !compact && cn(column, "px-3"))}>
+            <SelectAllBar
+              loaded={threads.length}
+              selected={selected.size}
+              hasMore={!!list.hasNextPage}
+              loading={every.running}
+              scope={category ? (tabs.find((c) => c.key === category)?.name ?? title) : title}
+              matching={!!query.q}
+              onToggle={toggleAll}
+              onSelectEvery={() => void every.start()}
+              compact={compact}
+              actions={
+                selecting ? (
+                  <>
+                    <BulkButton label={t("action.archive")} shortcut="e" onClick={() => act(targets(), "archive")}>
+                      <Archive />
                     </BulkButton>
-                  )}
-                  {targetLabels && (
-                    <BulkButton label={t("action.label")} shortcut="l" onClick={() => setPickLabels(true)}>
-                      <Tag />
+                    <BulkButton label={t("action.trash")} shortcut="#" onClick={() => act(targets(), "trash")}>
+                      <Trash2 />
                     </BulkButton>
-                  )}
-                  <span className="flex-1" />
-                  <BulkButton label={t("list.clear")} shortcut="escape" onClick={clearSelection}>
-                    <X />
-                  </BulkButton>
-                </>
-              ) : undefined
-            }
-          />
+                    <BulkButton label={t("action.spam")} shortcut="!" onClick={() => act(targets(), "spam")}>
+                      <ShieldAlert />
+                    </BulkButton>
+                    <BulkButton label={t("action.read")} shortcut="shift i" onClick={() => act(targets(), "read", { silent: true })}>
+                      <MailOpen />
+                    </BulkButton>
+                    <BulkButton label={t("action.unread")} shortcut="shift u" onClick={() => act(targets(), "unread", { silent: true })}>
+                      <Mail />
+                    </BulkButton>
+                    <BulkButton label={t("action.star")} shortcut="s" onClick={star}>
+                      <Star />
+                    </BulkButton>
+                    {!selectionHandling ? (
+                      // Always in view, greyed out with the reason, rather than missing (GH#532).
+                      <>
+                        <span aria-hidden className="mx-1 h-4 w-px shrink-0 bg-line" />
+                        <SnoozeUnavailable accounts={[...new Set(selectedThreads.map((x) => x.account_id))].flatMap((id) => accountsById.get(id) ?? [])} />
+                      </>
+                    ) : (
+                      <>
+                        <span aria-hidden className="mx-1 h-4 w-px shrink-0 bg-line" />
+                        {selectedThreads.every((x) => x.needs_action) ? (
+                          <BulkButton label={t("action.done")} onClick={() => act(targets(), "done")}>
+                            <CircleCheck />
+                          </BulkButton>
+                        ) : (
+                          <BulkButton label={t("action.needsAction")} onClick={() => act(targets(), "needs_action")}>
+                            <CircleDot />
+                          </BulkButton>
+                        )}
+                        <SnoozeMenu onSnooze={(at) => act(targets(), "snooze", { until: at.toISOString() })} note={selectedThreads.some(isGmail) ? gmailSnoozeNote : undefined} />
+                      </>
+                    )}
+                    <AssignPicker
+                      align="start"
+                      value={commonAssignees(selectedThreads)}
+                      onChange={(ids) => setAssignees(selectedThreads, ids)}
+                      trigger={
+                        <span className="flex">
+                          <BulkButton label={t("action.assignTo")}>
+                            <UserPlus />
+                          </BulkButton>
+                        </span>
+                      }
+                    />
+                    <span aria-hidden className="mx-1 h-4 w-px shrink-0 bg-line" />
+                    {targetAccount && (
+                      <BulkButton label={t("action.move")} shortcut="m" onClick={() => setPickMove(true)}>
+                        <Folder />
+                      </BulkButton>
+                    )}
+                    {targetLabels && (
+                      <BulkButton label={t("action.label")} shortcut="l" onClick={() => setPickLabels(true)}>
+                        <Tag />
+                      </BulkButton>
+                    )}
+                    <span className="flex-1" />
+                    <BulkButton label={t("list.clear")} shortcut="escape" onClick={clearSelection}>
+                      <X />
+                    </BulkButton>
+                  </>
+                ) : undefined
+              }
+            />
+          </div>
         )}
 
         <div ref={listRef} role="listbox" aria-label={t("list.label")} aria-multiselectable className="flex min-h-0 flex-1 flex-col overflow-y-auto">
@@ -1183,11 +1202,20 @@ export default function MailPage() {
           ) : !threads.length ? (
             empty
           ) : (
-            <div className="relative shrink-0">
+            <div className={cn("relative shrink-0 pb-2", !compact && cn(column, "px-3 pt-1"))}>
               <AnimatePresence initial={false} key={listKey}>
-                {threads.map((x, i) => {
+                {threads.flatMap((x, i) => {
                   const acc = accountsById.get(x.account_id);
-                  return (
+                  // Grouped by day, so the times beside the rows can stay short.
+                  const day = dayLabel(x.last_message_at);
+                  const head =
+                    i === 0 || day !== dayLabel(threads[i - 1].last_message_at) ? (
+                      <div key={`day-${x.id}`} className={cn("flex h-9 items-end pb-1.5 text-[11.5px] font-medium text-fg-3", compact ? "px-5" : "px-3", i > 0 && "mt-3")}>
+                        {day}
+                      </div>
+                    ) : null;
+                  return [
+                    head,
                     <ThreadRow
                       key={x.id}
                       thread={x}
@@ -1198,6 +1226,7 @@ export default function MailPage() {
                       compact={compact}
                       accountColor={spans ? acc?.color : undefined}
                       accountName={acc ? accountName(acc) : undefined}
+                      pictures={pictures}
                       labels={labelsFor(x)}
                       category={category ? undefined : categoryOf(x)}
                       ownEmails={ownEmails}
@@ -1213,8 +1242,8 @@ export default function MailPage() {
                       menu={renderRowMenu}
                       onMenuPoint={onPoint}
                       onMenuCloseFocus={onMenuCloseFocus}
-                    />
-                  );
+                    />,
+                  ];
                 })}
               </AnimatePresence>
             </div>

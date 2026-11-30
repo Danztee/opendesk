@@ -250,3 +250,12 @@ it("offers only Reply when Reply all adds no recipient", () => {
   detail.messages[0].cc = [];
   expect(replyButtons()).toEqual(["Reply"]);
 });
+
+it("names in the reply field who the reply goes to: the sender, or its recipient when the account wrote last", () => {
+  const field = () => new DOMParser().parseFromString(renderMarkup(), "text/html").querySelector("footer button[aria-label='Reply']")?.textContent ?? "";
+  const first = detail.messages[0];
+  detail.messages = [{ ...first, cc: [], from: { name: "Nora Okafor", email: "nora@example.com" }, to: [{ name: "", email: account.email }], reply_to: [] }];
+  expect(field()).toContain("Reply to Nora Okafor");
+  detail.messages = [{ ...first, cc: [], from: { name: "Maya", email: account.email }, to: [{ name: "Nora Okafor", email: "nora@example.com" }], reply_to: [], outgoing: true }];
+  expect(field()).toContain("Reply to Nora Okafor");
+});

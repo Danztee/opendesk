@@ -46,7 +46,10 @@ export function CategoryTabs({
   search,
   settings,
   reorder,
+  fade,
 }: {
+  /** A narrow list: the tabs that do not fit fade out at the edge instead of being cut. */
+  fade?: boolean;
   tabs: CategoryTab[];
   active: string;
   search: MailSearch;
@@ -80,7 +83,10 @@ export function CategoryTabs({
   const keys = (label: string) => label.replace("mod", modKey());
 
   return (
-    <nav aria-label={t("categories.tabs")} className="relative flex h-10 shrink-0 items-center gap-0.5 overflow-x-auto border-b border-line-soft px-3 [scrollbar-width:none]">
+    <nav
+      aria-label={t("categories.tabs")}
+      className={cn("relative flex h-10 shrink-0 items-center gap-0.5 overflow-x-auto pl-3 [scrollbar-width:none]", fade ? "pr-8 [mask-image:linear-gradient(to_left,transparent,black_32px)]" : "pr-3")}
+    >
       {shown.map((c) => {
         const movable = !!reorder && c.key !== PRIMARY;
         const dragged = drag.dragging === c.key;

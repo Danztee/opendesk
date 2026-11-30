@@ -11,7 +11,7 @@ const snoozeOff = (p) => conversation(p).getByRole('button', { name: /^Snooze:/ 
 async function openAccount(page, name = 'Sales') {
   await sidebar(page).getByRole('link', { name: new RegExp(`^${name}`) }).click();
   await settle(page);
-  await page.getByRole('heading', { name: `Inbox · ${name}`, exact: true }).waitFor();
+  await page.getByRole('heading', { name: 'Inbox', exact: true }).waitFor();
 }
 
 async function openConversation(page, name = 'Sales') {
@@ -19,8 +19,6 @@ async function openConversation(page, name = 'Sales') {
   await page.getByRole('option').first().click();
   await conversation(page).waitFor();
   await settle(page);
-  const people = conversation(page).getByRole('button', { name: 'Hide people', exact: true });
-  if (await people.count()) await people.click();
 }
 
 async function openSalesSettings(page) {
@@ -31,7 +29,7 @@ async function openSalesSettings(page) {
 
 async function reply(page) {
   await openConversation(page);
-  await conversation(page).getByRole('button', { name: 'Reply', exact: true }).click();
+  await conversation(page).locator('footer').getByRole('button', { name: 'Reply', exact: true }).click();
   await conversation(page).getByRole('textbox', { name: 'Write your reply' }).fill('Thursday at 3pm works for us. Please share the design beforehand.');
   await settle(page);
 }
@@ -41,7 +39,7 @@ export const shots = [
     name: 'collab/overview',
     path: '/mail',
     highlight: [
-      { target: (p) => p.locator('main').getByRole('button', { name: 'Compose', exact: true }), label: 1 },
+      { target: (p) => p.getByRole('banner').getByRole('button', { name: 'Compose', exact: true }), label: 1 },
       { target: (p) => ['Work', 'Personal', 'Sales'].map((name) => sidebar(p).getByRole('link', { name: new RegExp(`^${name}`) })), label: 2, inset: 5 },
       { target: (p) => p.getByRole('navigation', { name: 'Folders', exact: true }), label: 3 },
     ],
@@ -57,7 +55,7 @@ export const shots = [
       await p.getByRole('option').nth(1).getByRole('checkbox').click();
       await settle(p);
     },
-    clip: (p) => [p.getByRole('heading', { name: 'Inbox · Sales', exact: true }), p.getByRole('option').last()],
+    clip: (p) => [p.getByRole('heading', { name: 'Inbox', exact: true }), p.getByRole('searchbox', { name: 'Search mail' }), p.getByRole('option').last()],
     highlight: [
       { target: (p) => p.getByRole('checkbox', { name: 'Clear selection', exact: true }), label: 1 },
       { target: (p) => p.getByRole('button', { name: 'Sync now', exact: true }), label: 2 },
@@ -107,7 +105,7 @@ export const shots = [
     run: openConversation,
     clip: conversation,
     highlight: [
-      { target: (p) => conversation(p).getByRole('button', { name: 'Reply', exact: true }), label: 1 },
+      { target: (p) => conversation(p).locator('footer').getByRole('button', { name: 'Reply', exact: true }), label: 1 },
       { target: (p) => conversation(p).getByRole('button', { name: 'Forward', exact: true }), label: 2 },
       { target: (p) => conversation(p).getByRole('button', { name: 'Comment', exact: true }), label: 3 },
     ],

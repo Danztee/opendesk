@@ -197,7 +197,10 @@ export function FolderBar({
   folderMap,
   counts,
   prefs,
+  trailing,
 }: {
+  /** Shown at the end of the bar: the list's filter by address, where there is room for it. */
+  trailing?: ReactNode;
   /** The route's box ("folder" when a folder is open). */
   box: string;
   /** The account the page is in, when it is one account. */
@@ -334,7 +337,7 @@ export function FolderBar({
 
   return (
     <>
-      <nav aria-label={t("bar.label")} className="group/bar flex h-9 shrink-0 items-center gap-0.5 border-b border-line px-2">
+      <nav aria-label={t("bar.label")} className="group/bar flex h-9 shrink-0 items-center gap-0.5 px-2">
         <div className="relative flex min-w-0 shrink">
           <div
             ref={scrollRef}
@@ -435,6 +438,7 @@ export function FolderBar({
             <SlidersHorizontal className="size-3.5" />
           </button>
         </Tooltip>
+        {trailing}
       </nav>
       <CustomizeTabs open={customizing} onOpenChange={setCustomizing} prefs={prefs} onChange={change} scope={scope} accounts={accounts} folderMap={folderMap} />
     </>

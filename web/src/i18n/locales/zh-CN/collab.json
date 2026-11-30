@@ -171,7 +171,9 @@
     "firstSelected_other": "已选择 {{scope}} 中的前 {{count}} 个会话。",
     "selectEveryMatching": "选择与搜索匹配的所有会话",
     "folderSelectedMatching_other": "与搜索匹配的全部 {{count}} 个会话已选中。",
-    "firstSelectedMatching_other": "已选择与搜索匹配的前 {{count}} 个会话。"
+    "firstSelectedMatching_other": "已选择与搜索匹配的前 {{count}} 个会话。",
+    "unreadCount": "{{n}} 封未读",
+    "nothingUnread": "没有未读邮件"
   },
   "action": {
     "archive": "归档",
@@ -219,7 +221,8 @@
     "newTab": "在新标签页打开",
     "copyForAgent": "复制给 AI 智能体",
     "copiedForAgent": "已复制，请粘贴到你的 AI 智能体中。",
-    "copyFailed": "复制失败，请重试。"
+    "copyFailed": "复制失败，请重试。",
+    "moveShort": "移动"
   },
   "drop": {
     "otherAccount": "这些会话属于另一个账户。",
@@ -288,7 +291,8 @@
     "toAlias": "发给 {{email}}",
     "toAliasHint": "发送至该地址。显示它的邮件",
     "onTicket": "关联工单 #{{number}}",
-    "ticketHint": "从工单回复：{{subject}}。打开工单"
+    "ticketHint": "从工单回复：{{subject}}。打开工单",
+    "replyToName": "回复 {{name}}"
   },
   "composer": {
     "to": "收件人",

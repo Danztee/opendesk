@@ -198,7 +198,9 @@
     "firstSelectedMatching_one": "Vybrána první {{count}} konverzace odpovídající hledání.",
     "firstSelectedMatching_few": "Vybrány první {{count}} konverzace odpovídající hledání.",
     "firstSelectedMatching_many": "Vybráno první {{count}} konverzace odpovídající hledání.",
-    "firstSelectedMatching_other": "Vybráno prvních {{count}} konverzací odpovídajících hledání."
+    "firstSelectedMatching_other": "Vybráno prvních {{count}} konverzací odpovídajících hledání.",
+    "unreadCount": "{{n}} nepřečtených",
+    "nothingUnread": "Nic nepřečteného"
   },
   "action": {
     "archive": "Archivovat",
@@ -246,7 +248,8 @@
     "newTab": "Otevřít na nové kartě",
     "copyForAgent": "Kopírovat pro AI agenta",
     "copiedForAgent": "Zkopírováno. Vložte to do svého AI agenta.",
-    "copyFailed": "Kopírování se nezdařilo. Zkuste to znovu."
+    "copyFailed": "Kopírování se nezdařilo. Zkuste to znovu.",
+    "moveShort": "Přesunout"
   },
   "drop": {
     "otherAccount": "Tyto konverzace jsou v jiném účtu.",
@@ -354,7 +357,8 @@
     "toAlias": "Komu: {{email}}",
     "toAliasHint": "Adresováno na tuto adresu. Zobrazit její poštu",
     "onTicket": "V tiketu #{{number}}",
-    "ticketHint": "Odpověď z tiketu: {{subject}}. Otevřít tiket"
+    "ticketHint": "Odpověď z tiketu: {{subject}}. Otevřít tiket",
+    "replyToName": "Odpovědět: {{name}}"
   },
   "composer": {
     "to": "Komu",

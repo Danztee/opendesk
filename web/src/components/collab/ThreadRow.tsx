@@ -14,7 +14,8 @@ import { fullDate, relShort } from "@/lib/format";
 import { categoryTone } from "@/lib/collab/categories";
 import { participantsLine } from "@/lib/collab/recipients";
 import { tone } from "@/lib/tones";
-import { AvatarStack } from "@/components/ui/avatar";
+import { normEmail } from "@/lib/collab/recipients";
+import { Avatar, AvatarStack } from "@/components/ui/avatar";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Tooltip } from "@/components/ui/tooltip";
 import { rowMotion } from "@/components/tickets/motion";
@@ -33,6 +34,8 @@ export type ThreadRowProps = {
   /** The list spans accounts: show which one each conversation is in. */
   accountColor?: string;
   accountName?: string;
+  /** Teammates' pictures by address (useMemberPictures); the sender's shows in place of their initials. */
+  pictures?: ReadonlyMap<string, string>;
   /** Labels to show as pills (Gmail labels on the conversation, not the folder being viewed). */
   labels: MailFolder[];
   /** The inbox category it is sorted into, when the list is not that category's tab. */
@@ -111,6 +114,16 @@ function AIDraftStrip({ t, busy, onDraft }: { t: MailThread; busy?: boolean; onD
   );
 }
 
+/** A snippet without what mail clients leave in it: link addresses and rules drawn with punctuation. */
+function tidySnippet(text: string): string {
+  return text
+    .replace(/\(\s*https?:\/\/[^)\s]*\s*\)?/g, " ")
+    .replace(/https?:\/\/\S+/g, " ")
+    .replace(/[*_=~\-+]{3,}/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 const quickClass =
   "flex size-6 items-center justify-center rounded-sm text-fg-3 outline-none transition-colors duration-100 hover:bg-hover hover:text-fg focus-visible:bg-hover focus-visible:text-fg active:scale-95 [&_svg]:size-3.5";
 
@@ -133,7 +146,7 @@ function Quick({ label, shortcut, onClick, children }: { label: string; shortcut
 }
 
 const Row = forwardRef<HTMLDivElement, ThreadRowProps & TriggerProps>(function ThreadRow(
-  { thread: t, active, focused, selected, selecting, compact, accountColor, accountName, labels, category, ownEmails, onOpen, onToggle, onHover, onAction, handling, onSnooze, onDragOut, onDraft, draftBusy, style, ...trigger },
+  { thread: t, active, focused, selected, selecting, compact, accountColor, accountName, pictures, labels, category, ownEmails, onOpen, onToggle, onHover, onAction, handling, onSnooze, onDragOut, onDraft, draftBusy, style, ...trigger },
   ref,
 ) {
   const { t: tr } = useTranslation("collab");
@@ -162,11 +175,18 @@ const Row = forwardRef<HTMLDivElement, ThreadRowProps & TriggerProps>(function T
     />
   );
 
-  // The unread dot (or the account's), swapped for a checkbox on hover or while selecting.
-  const lead = (
-    <span className="relative flex size-4 shrink-0 items-center justify-center">
-      <span className={cn("flex transition-opacity duration-100", showCheck ? "opacity-0" : "md:group-hover:opacity-0")}>
-        {t.unread ? <span className="size-2 rounded-full bg-tone-blue-solid" aria-hidden /> : <span className="size-2" />}
+  // The row leads with who wrote: their avatar, the account's colour on its corner, and the
+  // checkbox in its place on hover or while selecting.
+  const sender = t.participants.find((p) => !ownEmails.has(normEmail(p.email))) ?? t.participants[0];
+  const face = (size: "lg" | "xl") => (
+    <span className={cn("relative flex shrink-0 items-center justify-center", size === "xl" ? "size-10" : "size-8")}>
+      <span className={cn("relative flex transition-opacity duration-100", showCheck ? "opacity-0" : "md:group-hover:opacity-0")}>
+        <Avatar name={sender?.name || sender?.email || who} src={sender ? pictures?.get(normEmail(sender.email)) : undefined} size={size} />
+        {accountColor && (
+          <span className="absolute -bottom-0.5 -right-0.5 flex rounded-full ring-2 ring-surface">
+            <AccountDot color={accountColor} className="size-2" title={accountName} />
+          </span>
+        )}
       </span>
       <span
         className={cn(
@@ -178,6 +198,7 @@ const Row = forwardRef<HTMLDivElement, ThreadRowProps & TriggerProps>(function T
       </span>
     </span>
   );
+  const unreadDot = <span aria-hidden className={cn("size-1.5 shrink-0 rounded-full", t.unread ? "bg-tone-blue-solid" : "bg-transparent")} />;
 
   const star = (
     <button
@@ -313,33 +334,28 @@ const Row = forwardRef<HTMLDivElement, ThreadRowProps & TriggerProps>(function T
         <div
           {...drag}
           className={cn(
-            "group relative flex cursor-pointer gap-2.5 border-b border-line-soft py-2.5 pl-3.5 pr-3 transition-colors duration-100",
-            active ? "bg-active" : selected ? "bg-hover" : focused ? "bg-sunken" : "hover:bg-sunken/70",
+            "group relative mx-2 my-px flex cursor-pointer items-start gap-2.5 rounded-lg py-3 pl-2 pr-3 transition-colors duration-100",
+            active ? "bg-active" : selected ? "bg-hover" : focused ? "bg-sunken" : "hover:bg-sunken",
           )}
         >
-          {focused && <span aria-hidden className={cn("absolute inset-y-2 left-0 w-0.5 rounded-r-xs", active ? "bg-fg" : "bg-fg-4")} />}
-          <div className="flex w-4 shrink-0 flex-col items-center gap-[7px] pt-0.5">
-            {lead}
-            {star}
-          </div>
+          <span className="flex h-8 items-center">{unreadDot}</span>
+          {face("lg")}
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5">
-              {accountColor && <AccountDot color={accountColor} className="size-1.5" title={accountName} />}
-              <span className={cn("min-w-0 truncate text-[12.5px]", t.unread ? "font-semibold text-fg" : "text-fg-2")} data-ph-mask>
+              <span className={cn("min-w-0 truncate text-[13px]", t.unread ? "font-semibold text-fg" : "font-medium text-fg-2")} data-ph-mask>
                 {who}
               </span>
               {t.message_count > 1 && <span className="mono shrink-0 text-[10.5px] text-fg-4">{t.message_count}</span>}
               <span className="flex-1" />
+              {t.starred && star}
               {end}
             </div>
-            <div className="mt-0.5 flex min-w-0 items-center gap-1.5">
-              <span className={cn("min-w-0 truncate text-[12.5px]", t.unread ? "font-semibold text-fg" : "text-fg")} data-ph-mask>
-                {subject}
-              </span>
+            <div className={cn("mt-0.5 truncate text-[13px]", t.unread ? "font-medium text-fg" : "text-fg-2")} data-ph-mask>
+              {subject}
             </div>
-            <div className="mt-1 flex min-w-0 items-center gap-1.5">
-              <span className="min-w-0 flex-1 truncate text-xs text-fg-3" data-ph-mask>
-                {t.snippet}
+            <div className="mt-0.5 flex min-w-0 items-center gap-1.5">
+              <span className="min-w-0 flex-1 truncate text-[12.5px] text-fg-4" data-ph-mask>
+                {tidySnippet(t.snippet)}
               </span>
               {pills}
               {marks}
@@ -348,34 +364,37 @@ const Row = forwardRef<HTMLDivElement, ThreadRowProps & TriggerProps>(function T
           </div>
         </div>
       ) : (
+        // Two lines with room to breathe: who and when, then what it is about.
         <div
           {...drag}
           className={cn(
-            "group relative flex h-11 cursor-pointer items-center gap-3 border-b border-line-soft pl-3.5 pr-4 transition-colors duration-100",
-            active ? "bg-active" : selected ? "bg-hover" : focused ? "bg-sunken" : "hover:bg-sunken/70",
+            "group relative flex h-[68px] cursor-pointer items-center gap-3.5 rounded-xl pl-2 pr-4 transition-colors duration-100",
+            active ? "bg-active" : selected ? "bg-hover" : focused ? "bg-sunken" : "hover:bg-sunken",
           )}
         >
-          {focused && <span aria-hidden className={cn("absolute inset-y-2 left-0 w-0.5 rounded-r-xs", active ? "bg-fg" : "bg-fg-4")} />}
-          {lead}
-          {star}
-          <span className="flex w-[200px] shrink-0 items-center gap-1.5">
-            {accountColor && <AccountDot color={accountColor} className="size-1.5" title={accountName} />}
-            <span className={cn("min-w-0 truncate text-[13px]", t.unread ? "font-semibold text-fg" : "text-fg-2")} data-ph-mask>
-              {who}
-            </span>
-            {t.message_count > 1 && <span className="mono shrink-0 text-[10.5px] text-fg-4">{t.message_count}</span>}
-          </span>
-          <span className="flex min-w-0 flex-1 items-center gap-2">
-            {pills}
-            <span className={cn("max-w-[55%] shrink-0 truncate text-[13px]", t.unread ? "font-semibold text-fg" : "text-fg-2")} data-ph-mask>
-              {subject}
-            </span>
-            <span className="min-w-0 flex-1 truncate text-[12.5px] text-fg-4" data-ph-mask>
-              {t.snippet}
-            </span>
-            {marks}
-          </span>
-          {end}
+          {unreadDot}
+          {face("xl")}
+          <div className="min-w-0 flex-1">
+            <div className="flex h-6 items-center gap-2">
+              <span className={cn("min-w-0 truncate text-[14px] tracking-[-0.01em]", t.unread ? "font-semibold text-fg" : "font-medium text-fg-2")} data-ph-mask>
+                {who}
+              </span>
+              {t.message_count > 1 && <span className="mono shrink-0 text-[10.5px] text-fg-4">{t.message_count}</span>}
+              {pills}
+              <span className="flex-1" />
+              {marks}
+              {star}
+              {end}
+            </div>
+            <div className="flex min-w-0 items-baseline gap-2 pr-10 text-[13.5px] leading-[22px]">
+              <span className={cn("max-w-[60%] shrink-0 truncate", t.unread ? "font-medium text-fg" : "text-fg-2")} data-ph-mask>
+                {subject}
+              </span>
+              <span className="min-w-0 flex-1 truncate text-fg-4" data-ph-mask>
+                {tidySnippet(t.snippet)}
+              </span>
+            </div>
+          </div>
         </div>
       )}
       {t.ai_draft && onDraft && !aiDraftHeld && <AIDraftStrip t={t} busy={draftBusy} onDraft={onDraft} />}

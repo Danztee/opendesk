@@ -180,7 +180,9 @@
     "folderSelectedMatching_one": "The {{count}} conversation matching your search is selected.",
     "folderSelectedMatching_other": "All {{count}} conversations matching your search are selected.",
     "firstSelectedMatching_one": "The first {{count}} conversation matching your search is selected.",
-    "firstSelectedMatching_other": "The first {{count}} conversations matching your search are selected."
+    "firstSelectedMatching_other": "The first {{count}} conversations matching your search are selected.",
+    "unreadCount": "{{n}} unread",
+    "nothingUnread": "Nothing unread"
   },
   "action": {
     "archive": "Archive",
@@ -231,7 +233,8 @@
     "newTab": "Open in new tab",
     "copyForAgent": "Copy for AI agent",
     "copiedForAgent": "Copied. Paste it into your AI agent.",
-    "copyFailed": "Couldn't copy. Try again."
+    "copyFailed": "Couldn't copy. Try again.",
+    "moveShort": "Move"
   },
   "drop": {
     "otherAccount": "Those conversations are in another account.",
@@ -313,7 +316,8 @@
     "toAlias": "To {{email}}",
     "toAliasHint": "Written to this address. Show its mail",
     "onTicket": "On ticket #{{number}}",
-    "ticketHint": "Answered from a ticket: {{subject}}. Open the ticket"
+    "ticketHint": "Answered from a ticket: {{subject}}. Open the ticket",
+    "replyToName": "Reply to {{name}}"
   },
   "composer": {
     "to": "To",

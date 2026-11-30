@@ -39,7 +39,7 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
-async function render(busy = false) {
+async function render(busy = false, pictures?: ReadonlyMap<string, string>) {
   const onOpen = vi.fn();
   const onDraft = vi.fn();
   await act(async () =>
@@ -58,6 +58,7 @@ async function render(busy = false) {
           onToggle={() => undefined}
           onDraft={onDraft}
           draftBusy={busy}
+          pictures={pictures}
         />
       </TooltipProvider>,
     ),
@@ -90,4 +91,20 @@ it("keeps Send, Edit and Discard acting on the draft only, even while busy", asy
   await act(async () => button("Send").dispatchEvent(new MouseEvent("click", { bubbles: true })));
   expect(busy.onOpen).not.toHaveBeenCalled();
   expect(busy.onDraft).not.toHaveBeenCalled();
+});
+
+it("leads with the sender's picture when they are a teammate, and their initials otherwise", async () => {
+  thread = { ...thread, participants: [{ name: "Nora Okafor", email: "Nora@Example.com" }] };
+  await render();
+  expect(host.querySelector("[data-thread-id] img")).toBeNull();
+  await render(false, new Map([["nora@example.com", "https://cdn.example.com/nora.png"]]));
+  expect(host.querySelector<HTMLImageElement>("[data-thread-id] img")?.getAttribute("src")).toBe("https://cdn.example.com/nora.png");
+});
+
+it("leaves link addresses and rules drawn with punctuation out of the preview", async () => {
+  thread = { ...thread, snippet: "New device login ( https://click.example.com/f/a/lOn~~/AAD4 ) ************ Sentry ------ weekly report" };
+  await render();
+  const text = host.textContent ?? "";
+  expect(text).toContain("New device login Sentry weekly report");
+  expect(text).not.toContain("https://");
 });
