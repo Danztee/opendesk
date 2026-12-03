@@ -21,6 +21,7 @@ import (
 	"github.com/useopendesk/opendesk/internal/events"
 	"github.com/useopendesk/opendesk/internal/helpdesk/hd"
 	"github.com/useopendesk/opendesk/internal/helpdesk/routing"
+	"github.com/useopendesk/opendesk/internal/helpdesk/tickets"
 	"github.com/useopendesk/opendesk/internal/httpx"
 	"github.com/useopendesk/opendesk/internal/jobs"
 )
@@ -39,9 +40,10 @@ type WidgetConversation struct {
 }
 
 type widgetMessageBody struct {
-	Body          string   `json:"body,omitempty" required:"false" maxLength:"40000" doc:"Plain text, up to 10000 characters; may be empty when files are attached"`
-	AttachmentIDs []string `json:"attachment_ids,omitempty" maxItems:"20"`
-	PageURL       string   `json:"page_url,omitempty" maxLength:"2000" doc:"The host page (https), given to the AI agent"`
+	Body          string         `json:"body,omitempty" required:"false" maxLength:"40000" doc:"Plain text, up to 10000 characters; may be empty when files are attached"`
+	AttachmentIDs []string       `json:"attachment_ids,omitempty" maxItems:"20"`
+	PageURL       string         `json:"page_url,omitempty" maxLength:"2000" doc:"The host page (https), given to the AI agent"`
+	Fields        map[string]any `json:"fields,omitempty" maxProperties:"50" doc:"Ticket custom fields from the host page, by key: only fields whose key starts with widget_ are set; any other key, or a value that does not fit, is skipped. null clears a field"`
 }
 
 // cleanPageURL keeps an https page URL of at most 500 characters, without its fragment;
@@ -61,11 +63,26 @@ func cleanPageURL(raw string) string {
 type widgetCreateInput struct {
 	Origin string `header:"Origin"`
 	Body   struct {
-		Body          string   `json:"body,omitempty" required:"false" maxLength:"40000" doc:"Plain text, up to 10000 characters; may be empty when files are attached"`
-		AttachmentIDs []string `json:"attachment_ids,omitempty" maxItems:"20"`
-		PageURL       string   `json:"page_url,omitempty" maxLength:"2000" doc:"The host page (https): stored on the ticket, used by routing rules and given to the AI agent"`
-		TopicID       string   `json:"topic_id,omitempty" maxLength:"40" doc:"The topic the visitor picked (WidgetConfig.topics)"`
+		Body          string         `json:"body,omitempty" required:"false" maxLength:"40000" doc:"Plain text, up to 10000 characters; may be empty when files are attached"`
+		AttachmentIDs []string       `json:"attachment_ids,omitempty" maxItems:"20"`
+		PageURL       string         `json:"page_url,omitempty" maxLength:"2000" doc:"The host page (https): stored on the ticket, used by routing rules and given to the AI agent"`
+		TopicID       string         `json:"topic_id,omitempty" maxLength:"40" doc:"The topic the visitor picked (WidgetConfig.topics)"`
+		Fields        map[string]any `json:"fields,omitempty" maxProperties:"50" doc:"Ticket custom fields from the host page, by key: only fields whose key starts with widget_ are set; any other key, or a value that does not fit, is skipped. null clears a field"`
 	}
+}
+
+// ticketPageFields keeps the ticket fields of a chat the visitor's page may set (pageFields).
+// Any session sets them, anonymous or not: they describe the visitor's own conversation, as
+// its page_url and topic do, never who the visitor is.
+func ticketPageFields(ctx context.Context, tx pgx.Tx, wid uuid.UUID, in map[string]any) (map[string]any, error) {
+	if len(in) == 0 {
+		return nil, nil
+	}
+	defs, err := domain.LoadFieldDefs(ctx, tx, wid, domain.FieldEntityTicket)
+	if err != nil {
+		return nil, err
+	}
+	return pageFields(defs, in), nil
 }
 
 // cleanBody trims a visitor's text; it may be empty only when files come with it.
@@ -244,6 +261,15 @@ func (h *handler) registerConversations(api huma.API) {
 					}
 					subject = hd.Excerpt(subject, 80)
 				}
+				fields, err := ticketPageFields(ctx, tx, p.WorkspaceID, in.Body.Fields)
+				if err != nil {
+					return err
+				}
+				for k, v := range fields {
+					if v == nil {
+						delete(fields, k)
+					}
+				}
 				widgetID := g.ID
 				res, err := routing.Resolve(ctx, tx, routing.Input{WorkspaceID: p.WorkspaceID, Channel: domain.ChannelChat,
 					BrandID: g.BrandID, WidgetID: &widgetID, Topic: topic, FromEmail: fromEmail, Subject: subject, Body: body,
@@ -254,7 +280,7 @@ func (h *handler) registerConversations(api huma.API) {
 				brandID := g.BrandID
 				t, err := domain.CreateTicket(ctx, tx, domain.NewTicket{WorkspaceID: p.WorkspaceID, Subject: subject,
 					Channel: domain.ChannelChat, ContactID: &p.ContactID, TeamID: res.TeamID, Routed: res.Routed,
-					BrandID: &brandID, WidgetID: &widgetID, PageURL: pageURL, RequiredSkillIDs: res.RequiredSkillIDs})
+					BrandID: &brandID, WidgetID: &widgetID, PageURL: pageURL, RequiredSkillIDs: res.RequiredSkillIDs, Fields: fields})
 				if err != nil {
 					return err
 				}
@@ -416,6 +442,16 @@ func (h *handler) registerConversations(api huma.API) {
 				}
 				if err := hd.ExpireAIActions(ctx, tx, p.WorkspaceID, c.ID); err != nil {
 					return err
+				}
+				// The page's context as the visitor writes, before the message, so what answers it sees the ticket as it is now.
+				fields, err := ticketPageFields(ctx, tx, p.WorkspaceID, in.Body.Fields)
+				if err != nil {
+					return err
+				}
+				if len(fields) > 0 {
+					if err := tickets.ApplyPageFields(ctx, tx, h.d, p.WorkspaceID, c.ID, fields); err != nil {
+						return err
+					}
 				}
 				m, err := domain.AddMessage(ctx, tx, h.d.Jobs, h.visitorMessage(p, c.ID, body, attIDs, ""))
 				if err != nil {

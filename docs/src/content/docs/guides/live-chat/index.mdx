@@ -89,6 +89,28 @@ If your visitors are signed in to your product, pass their user id, email and na
 
 <Screenshot src="/guides/chat/identify" alt="The Identify signed-in users section: the identify snippet ringed as 1, and the Widget secret with Rotate secret ringed as 2" />
 
+## Add context to a chat
+
+Tell your team what the visitor was doing when they wrote, such as the order, project or error on their screen, as the chat's own [custom fields](/guides/labels-and-custom-fields/):
+
+```js
+opendesk('ticket', { fields: { widget_order: 'A-123', widget_app_version: '4.2.0' } });
+```
+
+- Create the fields as **ticket** fields first, with keys that start with `widget_`. Only those are set from the page: anything else, or a value that does not fit its field, is skipped, and the browser console says when a key or value is wrong.
+- Call it whenever the context changes, such as when the visitor opens another order. Each call adds to the last one, and `null` clears a field.
+- A chat the visitor starts has the fields from the start, so [automations](/guides/automations/) see them when the ticket is created. Each message they send updates their ticket, so it shows the page as it was when they last wrote. The ticket's timeline shows each change.
+- It works for every visitor, signed in or not, and you can call it before the widget has loaded. The values come from your page, so use them for context, not for anything a visitor must not choose.
+- For context about the person rather than the chat, such as their plan, send contact fields with [identify](/guides/live-chat/identity-verification/#send-the-users-company-and-attributes).
+
+To act on a new chat from your own code, listen for it. The callback gets the chat's ticket id, which the [API](/api/) takes:
+
+```js
+opendesk('on', 'conversation', ({ conversation_id }) => {
+  // e.g. send it to your backend to link the chat to your own records
+});
+```
+
 ## Verified and unverified visitors
 
 An email address a visitor types in the chat proves nothing on its own: anyone can type anyone's address. So when a visitor leaves their address in the widget's email form, opendesk emails them a link to confirm it, in their language and your brand's email design, and the chat shows them a note that the email went out. They keep chatting meanwhile. Nothing is blocked while they are unverified.

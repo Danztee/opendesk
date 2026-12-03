@@ -2,7 +2,6 @@ package widget
 
 import (
 	"context"
-	"fmt"
 	"strings"
 
 	"github.com/google/uuid"
@@ -11,9 +10,9 @@ import (
 	"github.com/useopendesk/opendesk/internal/domain"
 )
 
-// FieldPrefix starts the key of a contact field a signed-in visitor's page may set: the
-// workspace opts a field in by naming it so, and a field without the prefix is never written
-// from the widget.
+// FieldPrefix starts the key of a custom field the host page may set: a contact field from a
+// signed-in visitor's identify, a ticket field on the visitor's own chats. The workspace opts a
+// field in by naming it so, and a field without the prefix is never written from the widget.
 const FieldPrefix = "widget_"
 
 // syncProfile applies what a verified session carries beyond who the user is: a link to the
@@ -67,29 +66,38 @@ func setFields(ctx context.Context, tx pgx.Tx, wid, contactID uuid.UUID, in map[
 	if err != nil {
 		return false, err
 	}
+	patch := pageFields(defs, in)
+	if len(patch) == 0 {
+		return false, nil
+	}
 	var cur map[string]any
 	if err := tx.QueryRow(ctx, `SELECT fields FROM contacts WHERE workspace_id = $1 AND id = $2`, wid, contactID).Scan(&cur); err != nil {
 		return false, err
 	}
-	if cur == nil {
-		cur = map[string]any{}
-	}
-	noMembers := func(uuid.UUID) error { return fmt.Errorf("not allowed here") }
-	next, changed := cur, false
-	for k, v := range in {
-		def, ok := defs[k]
-		if !ok || def.Archived || def.Type == "user" || !strings.HasPrefix(k, FieldPrefix) {
-			continue
-		}
-		merged, changes, err := domain.MergeFields(defs, next, map[string]any{k: v}, noMembers)
-		if err != nil {
-			continue
-		}
-		next, changed = merged, changed || len(changes) > 0
-	}
-	if !changed {
-		return false, nil
+	next, changes, err := domain.MergeFields(defs, cur, patch, nil)
+	if err != nil || len(changes) == 0 {
+		return false, err
 	}
 	_, err = tx.Exec(ctx, `UPDATE contacts SET fields = $3, updated_at = now() WHERE workspace_id = $1 AND id = $2`, wid, contactID, next)
 	return true, err
+}
+
+// pageFields keeps the values the host page may set: fields whose key starts with
+// FieldPrefix, neither archived nor a member picker, each cleaned as its type requires. Any
+// other key or a value that does not fit is skipped, never an error, so one bad attribute
+// never keeps a visitor from the chat. A null value is kept: it clears the field.
+func pageFields(defs domain.FieldDefs, in map[string]any) map[string]any {
+	out := map[string]any{}
+	for k, v := range in {
+		def, ok := defs[k]
+		if !ok || def.Archived || def.Type == domain.FieldUser || !strings.HasPrefix(k, FieldPrefix) {
+			continue
+		}
+		clean, err := domain.CleanFieldValue(def, v, nil)
+		if err != nil {
+			continue
+		}
+		out[k] = clean
+	}
+	return out
 }

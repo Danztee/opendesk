@@ -271,3 +271,75 @@ describe("reading a conversation", () => {
     mock.dispose();
   });
 });
+
+describe("controller ticket fields", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it("sends the page's ticket fields with a new chat and each message, and tells the page the chat's id", async () => {
+    const mock = createMock({ seed: "demo", latency: 5 });
+    const sent: { path: string; body: Record<string, unknown> }[] = [];
+    const fetcher = (url: string, init: RequestInit) => {
+      const path = new URL(url).pathname;
+      if (init.method === "POST" && path.startsWith("/v1/widget/conversations") && !/\/(seen|typing)$/.test(path))
+        sent.push({ path, body: JSON.parse(String(init.body ?? "{}")) });
+      return mock.fetch(url, init);
+    };
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const c = new Controller({ base: "https://mock.invalid", key: "wk_demo", fetcher, socketFactory: mock.socket, persist: false });
+    const boot = c.boot(demoConfig("wk_demo"));
+    await vi.advanceTimersByTimeAsync(200);
+    await boot;
+    const started: unknown[] = [];
+    c.on("conversation", (p) => started.push(p));
+
+    c.ticket({ fields: { widget_order: "A-1", widget_seats: 3, order: "skipped", widget_bad: { no: 1 } } });
+    expect(warn).toHaveBeenCalledTimes(2);
+    c.newConversation();
+    const first = c.send("Where is my order?", []);
+    await vi.advanceTimersByTimeAsync(50);
+    await first;
+    const id = c.store.get().active!;
+    expect(sent[0]).toMatchObject({ path: "/v1/widget/conversations", body: { fields: { widget_order: "A-1", widget_seats: 3 } } });
+    expect(Object.keys(sent[0].body.fields as object)).toEqual(["widget_order", "widget_seats"]);
+    expect(started).toEqual([{ conversation_id: id }]);
+
+    // Merged with what the page set before; null clears.
+    c.ticket({ fields: { widget_order: "A-2", widget_seats: null } });
+    const second = c.send("Actually A-2", []);
+    await vi.advanceTimersByTimeAsync(50);
+    await second;
+    expect(sent[1]).toMatchObject({ path: `/v1/widget/conversations/${id}/messages`, body: { fields: { widget_order: "A-2", widget_seats: null } } });
+    expect(started).toHaveLength(1);
+
+    c.ticket("A-3");
+    expect(warn).toHaveBeenCalledTimes(3);
+    // Never more fields than a request takes, so the visitor's message always goes.
+    c.ticket({ fields: Object.fromEntries(Array.from({ length: 60 }, (_, i) => [`widget_f${i}`, i])) });
+    expect(warn).toHaveBeenCalledTimes(3 + 12);
+    c.stop();
+    mock.dispose();
+    warn.mockRestore();
+  });
+
+  it("sends no fields when the page set none", async () => {
+    const mock = createMock({ seed: "demo", latency: 5 });
+    const bodies: Record<string, unknown>[] = [];
+    const fetcher = (url: string, init: RequestInit) => {
+      if (init.method === "POST" && new URL(url).pathname === "/v1/widget/conversations") bodies.push(JSON.parse(String(init.body)));
+      return mock.fetch(url, init);
+    };
+    const c = new Controller({ base: "https://mock.invalid", key: "wk_demo", fetcher, socketFactory: mock.socket, persist: false });
+    const boot = c.boot(demoConfig("wk_demo"));
+    await vi.advanceTimersByTimeAsync(200);
+    await boot;
+    c.newConversation();
+    const send = c.send("Hello", []);
+    await vi.advanceTimersByTimeAsync(50);
+    await send;
+    expect(bodies).toHaveLength(1);
+    expect("fields" in bodies[0]).toBe(false);
+    c.stop();
+    mock.dispose();
+  });
+});

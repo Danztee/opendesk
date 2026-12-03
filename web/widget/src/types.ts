@@ -187,6 +187,9 @@ export type LiveEvent =
     };
 
 /** What the host page tells the widget about its signed-in user. `company` and `fields` count only with a valid `user_hash`. */
+/** Ticket custom field values from the host page, by key; null clears a field. */
+export type TicketFields = Record<string, string | number | boolean | string[] | null>;
+
 export type SessionIdentity = {
   user_id?: string;
   user_hash?: string;

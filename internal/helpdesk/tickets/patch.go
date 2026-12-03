@@ -607,6 +607,15 @@ func ApplyPatch(ctx context.Context, tx pgx.Tx, d *deps.Deps, principal *auth.Pr
 		applyOpts{Enqueue: true, RequireFields: true})
 }
 
+// ApplyPageFields sets the ticket fields a visitor's page sent with a chat message, already
+// limited to the fields the page may set, as the contact: the same activities, events and
+// automation trigger as any other change. Fields that did not change log nothing.
+func ApplyPageFields(ctx context.Context, tx pgx.Tx, d *deps.Deps, wid, tid uuid.UUID, fields map[string]any) error {
+	_, err := applyPatch(ctx, tx, d, wid, tid, Actor{Type: "contact", Meta: map[string]any{"via": "widget"}},
+		Patch{Fields: fields}, applyOpts{Enqueue: true, Lenient: true})
+	return err
+}
+
 // AssignAnsweredCall assigns a ticket nobody has to the member who answered a call on it
 // (contracts/phone.md "Agents"), as the system, the way auto-assignment does. A ticket
 // already assigned, solved or closed, or a member no longer on its team, is left alone.
