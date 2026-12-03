@@ -301,7 +301,7 @@ func (s *service) processInbound(ctx context.Context, wid, inboundID uuid.UUID) 
 			}
 			// The workspace's own mail names its customer, and someone it wrote to answers it.
 			if customer != sender || !newcomer && !internal && !authFailed {
-				if err := s.adoptCustomer(ctx, tx, wid, ticket.ID, contactID, own); err != nil {
+				if err := s.adoptCustomer(ctx, tx, wid, ticket.ID, contactID, customer, own); err != nil {
 					return err
 				}
 			}
@@ -624,11 +624,12 @@ func (s *service) copiedOwnMail(pm *parsedMail, own []string, sender, customer s
 	return true
 }
 
-// adoptCustomer makes contactID the customer of an email ticket whose customer is a
-// workspace address (opened by the workspace's own mail before that mail named who it was
-// written to): the person answering from outside is who the conversation is with. The
-// change is on the timeline as contact_changed with reason "customer_answered".
-func (s *service) adoptCustomer(ctx context.Context, tx pgx.Tx, wid, ticketID, contactID uuid.UUID, own []string) error {
+// adoptCustomer makes contactID (at addr) the customer of an email ticket whose customer
+// stands for no one, so the person answering from outside is who the conversation is with:
+// a workspace address (the workspace's own mail opened the ticket before it named who it was
+// written to), or a system that opened it with a copy of its mail to addr (openedByCopyTo).
+// The change is on the timeline as contact_changed with reason "customer_answered".
+func (s *service) adoptCustomer(ctx context.Context, tx pgx.Tx, wid, ticketID, contactID uuid.UUID, addr string, own []string) error {
 	var cur uuid.UUID
 	var email *string
 	var from string
@@ -641,8 +642,14 @@ func (s *service) adoptCustomer(ctx context.Context, tx pgx.Tx, wid, ticketID, c
 	if err != nil {
 		return err
 	}
-	if cur == contactID || email == nil || !s.workspaceAddress(*email, own) {
+	if cur == contactID || email == nil {
 		return nil
+	}
+	if !s.workspaceAddress(*email, own) {
+		copied, err := s.openedByCopyTo(ctx, tx, wid, ticketID, cur, *email, addr, own)
+		if err != nil || !copied {
+			return err
+		}
 	}
 	var to string
 	if err := tx.QueryRow(ctx, `SELECT COALESCE(NULLIF(name, ''), email::text, '') FROM contacts WHERE workspace_id = $1 AND id = $2`,
@@ -661,6 +668,39 @@ func (s *service) adoptCustomer(ctx context.Context, tx pgx.Tx, wid, ticketID, c
 		return err
 	}
 	return domain.PublishTicketUpdated(ctx, tx, wid, ticketID, []string{"contact_id"})
+}
+
+// openedByCopyTo reports a ticket opened by a copy of mail its contact (cur, at email) wrote
+// to addr, such as a shop's or booking system's confirmation sent from an address that is not
+// the workspace's: the ticket's first message is from the contact with addr in To, and either
+// names no workspace address in To or Cc (the mailbox got a Bcc or forwarded copy) or is from
+// an address that takes no replies. Mail a customer wrote to the help desk and someone else
+// names the help desk, so whoever they wrote to never takes their ticket over.
+func (s *service) openedByCopyTo(ctx context.Context, tx pgx.Tx, wid, ticketID, cur uuid.UUID, email, addr string, own []string) (bool, error) {
+	var author *uuid.UUID
+	var direction string
+	var to, cc []string
+	err := tx.QueryRow(ctx, `SELECT author_contact_id, direction, to_emails, cc_emails FROM messages
+		WHERE workspace_id = $1 AND ticket_id = $2 AND thread_id IS NULL AND kind = 'reply'
+		ORDER BY created_at, id LIMIT 1`, wid, ticketID).Scan(&author, &direction, &to, &cc)
+	if db.IsNotFound(err) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	if direction != "inbound" || author == nil || *author != cur || !slicesContainsFold(to, addr) {
+		return false, nil
+	}
+	if noReplySender(email) {
+		return true, nil
+	}
+	for _, a := range append(to, cc...) {
+		if s.workspaceAddress(a, own) {
+			return false, nil
+		}
+	}
+	return true, nil
 }
 
 // newToConversation reports a sender who is neither the ticket's customer nor someone the

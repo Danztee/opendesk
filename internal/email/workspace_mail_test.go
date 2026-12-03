@@ -248,3 +248,59 @@ func TestOutsideAnswerTakesOverWorkspaceContact(t *testing.T) {
 		t.Fatalf("contact after the shop's mail %s", got)
 	}
 }
+
+func TestAnswerTakesOverCopiedSystemMail(t *testing.T) {
+	w := newWorld(t)
+	m := w.mailbox(InboundForwarding, OutboundSystem, nil)
+	opened := func(raw string) domain.Ticket {
+		t.Helper()
+		id := w.receive(m, raw)
+		if st, reason := w.inbound(id); st != "processed" {
+			t.Fatalf("%s %s", st, reason)
+		}
+		return w.ticket(w.messageFor(id).TicketID)
+	}
+	answered := func(tk domain.Ticket, from, msgID string) string {
+		t.Helper()
+		w.receive(m, answer(from, m.Email, msgID))
+		return w.contactEmail(w.ticket(tk.ID))
+	}
+
+	// A shop platform's confirmation, from an address that is not the workspace's, with the
+	// mailbox in Bcc: the buyer it was written to answers and is the customer.
+	buyer := customer()
+	raw, orderID := shopMail("orders@platform.test", buyer, "", "")
+	tk := opened(raw)
+	if got := w.contactEmail(tk); got != "orders@platform.test" {
+		t.Fatalf("contact before the answer %s", got)
+	}
+	if got := answered(tk, buyer, orderID); got != buyer {
+		t.Fatalf("contact after the buyer answered %s", got)
+	}
+	var data map[string]any
+	if err := w.d.DB.Pool.QueryRow(w.ctx, `SELECT data FROM activities WHERE ticket_id = $1 AND type = 'contact_changed'`, tk.ID).Scan(&data); err != nil {
+		t.Fatalf("contact_changed activity: %v", err)
+	}
+	if data["reason"] != "customer_answered" {
+		t.Fatalf("activity %v", data)
+	}
+	if to := w.replyTo(w.ticket(tk.ID)); len(to) != 1 || to[0] != buyer {
+		t.Fatalf("reply recipients %v", to)
+	}
+
+	// A no-reply sender is no one's customer, even with the mailbox in Cc.
+	buyer = customer()
+	raw, orderID = shopMail("no-reply@platform.test", buyer, m.Email, "")
+	if got := answered(opened(raw), buyer, orderID); got != buyer {
+		t.Fatalf("contact after answering a no-reply sender %s", got)
+	}
+
+	// A customer writing to someone with the help desk in Cc keeps their ticket when that
+	// someone answers.
+	asker, vendor := customer(), customer()
+	raw, msgID := shopMail(asker, vendor, m.Email, "")
+	tk = opened(raw)
+	if got := answered(tk, vendor, msgID); got != asker {
+		t.Fatalf("contact moved to the person the customer wrote to: %s", got)
+	}
+}
