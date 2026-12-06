@@ -291,6 +291,13 @@
       "label": "Rozvržení konverzace",
       "hint": "Zprávy zákazníka vlevo, odpovědi a poznámky vašeho týmu vpravo, jako v chatu. Na úzké obrazovce přes celou šířku."
     },
+    "textSize": {
+      "label": "Velikost textu",
+      "hint": "Zvětší vše v opendesku a usnadní čtení, v tomto prohlížeči. Funguje i lupa prohlížeče.",
+      "default": "Výchozí",
+      "large": "Velký",
+      "larger": "Větší"
+    },
     "conversationWidth": {
       "label": "Šířka konverzace",
       "hint": "Omezená šířka zachová zprávy a pole pro odpověď snadno čitelné i na široké obrazovce. Plná šířka jim umožní využít celou šířku tiketu.",
