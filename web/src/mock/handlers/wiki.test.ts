@@ -1,5 +1,5 @@
 import { QueryClient } from "@tanstack/react-query";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { Database, DbProperty, DbRows, Notification, WikiComments, WikiDailyNote, WikiNode, WikiPage, WikiPageAnalytics, WikiPageViews, WikiRevision, WikiSearchHit, WikiThread, WikiTrashed } from "@/lib/api/types";
 import { qk } from "@/lib/queries";
 import { applyWikiCommentEvent, applyWikiEvent } from "@/lib/wiki/events";
@@ -779,9 +779,18 @@ describe("mock ticket wiki pages", () => {
     const mention = `<a data-type="ticket" data-id="${tk.id}" href="/tickets/${tk.number}">#${tk.number} ${tk.subject}</a>`;
     const pages = async (ref: string) => (await call("GET", `/v1/tickets/${ref}/wiki`)).body.data as WikiNode[];
 
-    const older = (await call("POST", "/v1/wiki/pages", { title: "Refund runbook", body_html: `<p>See ${mention}</p>` })).body as WikiPage;
-    const newer = (await call("POST", "/v1/wiki/pages", { title: "Escalation", body_html: "<p>nothing yet</p>" })).body as WikiPage;
-    await call("PATCH", `/v1/wiki/pages/${newer.id}`, { body_html: `<p>${mention}</p>`, version: newer.version });
+    // The edit is a minute after both pages are written. On the real clock, the create and the
+    // edit can land in one millisecond, and a tie leaves the older page first.
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() });
+    let older: WikiPage, newer: WikiPage;
+    try {
+      older = (await call("POST", "/v1/wiki/pages", { title: "Refund runbook", body_html: `<p>See ${mention}</p>` })).body as WikiPage;
+      newer = (await call("POST", "/v1/wiki/pages", { title: "Escalation", body_html: "<p>nothing yet</p>" })).body as WikiPage;
+      vi.setSystemTime(Date.now() + 60_000);
+      await call("PATCH", `/v1/wiki/pages/${newer.id}`, { body_html: `<p>${mention}</p>`, version: newer.version });
+    } finally {
+      vi.useRealTimers();
+    }
     const listed = ids(await pages(tk.id));
     expect(listed.indexOf(newer.id)).toBeLessThan(listed.indexOf(older.id));
     expect(listed.indexOf(older.id)).toBeGreaterThanOrEqual(0);
