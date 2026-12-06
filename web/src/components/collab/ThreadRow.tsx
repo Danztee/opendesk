@@ -2,6 +2,7 @@
 // time, star, attachment, the account's dot when the list spans accounts, labels,
 // assignees, shared and comment marks. Hover offers archive, trash, read and star (and Snooze, and
 // Done or Needs action, with Handling on); a right click opens its menu and the row drags to the sidebar.
+// A click before the sender's name selects the row; anywhere else opens it.
 // A waiting AI draft shows under it with Send, Edit and Discard where the list offers them.
 
 import { motion, useReducedMotion } from "motion/react";
@@ -164,6 +165,7 @@ const Row = forwardRef<HTMLDivElement, ThreadRowProps & TriggerProps>(function T
     <Checkbox
       checked={selected}
       aria-label={tr("list.select", { name: who })}
+      className="group-hover/lead:border-fg-3"
       onClick={(e) => {
         e.stopPropagation();
         if (e.shiftKey) {
@@ -199,6 +201,24 @@ const Row = forwardRef<HTMLDivElement, ThreadRowProps & TriggerProps>(function T
     </span>
   );
   const unreadDot = <span aria-hidden className={cn("size-1.5 shrink-0 rounded-full", t.unread ? "bg-tone-blue-solid" : "bg-transparent")} />;
+  // Everything before the sender's name selects rather than opens (GH#692): the row's edge, the unread
+  // dot, the picture (the checkbox in its place) and the space up to the name. A click just beside the
+  // small checkbox while picking several no longer opens the conversation, Shift extends the range as
+  // on the checkbox, and on a phone, with no hover to show the checkbox, a tap on the picture selects.
+  // The checkbox stays the accessible control; this is a larger target for the pointer.
+  const lead = (className: string, children: ReactNode) => (
+    <span
+      data-row-select=""
+      onMouseDown={(e) => e.shiftKey && e.preventDefault()}
+      onClick={(e) => {
+        e.stopPropagation();
+        onToggle(t, e.shiftKey);
+      }}
+      className={cn("group/lead relative flex shrink-0 self-stretch", className)}
+    >
+      {children}
+    </span>
+  );
 
   const star = (
     <button
@@ -334,13 +354,19 @@ const Row = forwardRef<HTMLDivElement, ThreadRowProps & TriggerProps>(function T
         <div
           {...drag}
           className={cn(
-            "group relative mx-2 my-px flex cursor-pointer items-start gap-2.5 rounded-lg py-3 pl-2 pr-3 transition-colors duration-100",
+            "group relative mx-2 my-px flex cursor-pointer rounded-lg pr-3 transition-colors duration-100",
             active ? "bg-active" : selected ? "bg-hover" : focused ? "bg-sunken" : "hover:bg-sunken",
           )}
         >
-          <span className="flex h-8 items-center">{unreadDot}</span>
-          {face("lg")}
-          <div className="min-w-0 flex-1">
+          {/* Its target reaches back over the row's margin to the list's edge. */}
+          {lead(
+            "items-start gap-2.5 py-3 pl-2 pr-2.5 before:absolute before:inset-y-0 before:-left-2 before:w-2 before:content-['']",
+            <>
+              <span className="flex h-8 items-center">{unreadDot}</span>
+              {face("lg")}
+            </>,
+          )}
+          <div className="min-w-0 flex-1 py-3">
             <div className="flex items-center gap-1.5">
               <span className={cn("min-w-0 truncate text-[13px]", t.unread ? "font-semibold text-fg" : "font-medium text-fg-2")} data-ph-mask>
                 {who}
@@ -368,12 +394,17 @@ const Row = forwardRef<HTMLDivElement, ThreadRowProps & TriggerProps>(function T
         <div
           {...drag}
           className={cn(
-            "group relative flex h-[68px] cursor-pointer items-center gap-3.5 rounded-xl pl-2 pr-4 transition-colors duration-100",
+            "group relative flex h-[68px] cursor-pointer items-center rounded-xl pr-4 transition-colors duration-100",
             active ? "bg-active" : selected ? "bg-hover" : focused ? "bg-sunken" : "hover:bg-sunken",
           )}
         >
-          {unreadDot}
-          {face("xl")}
+          {lead(
+            "items-center gap-3.5 pl-2 pr-3.5",
+            <>
+              {unreadDot}
+              {face("xl")}
+            </>,
+          )}
           <div className="min-w-0 flex-1">
             <div className="flex h-6 items-center gap-2">
               <span className={cn("min-w-0 truncate text-[14px] tracking-[-0.01em]", t.unread ? "font-semibold text-fg" : "font-medium text-fg-2")} data-ph-mask>

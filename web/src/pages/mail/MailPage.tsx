@@ -84,7 +84,8 @@ import { ThreadView, type ThreadViewHandle } from "@/components/collab/ThreadVie
 
 const NO_LABELS: MailFolder[] = [];
 
-type ActOpts = { folderId?: string; category?: string; label?: string; silent?: boolean; until?: string };
+/** `keepSelection`: the action is on the open conversation, not on the list's selection, which it leaves alone. */
+type ActOpts = { folderId?: string; category?: string; label?: string; silent?: boolean; until?: string; keepSelection?: boolean };
 
 const toastKey: Partial<Record<MailThreadAction, "archived" | "trashed" | "spammed" | "moved" | "inboxed" | "notSpam" | "snoozed" | "done" | "needsAction" | "labeled" | "starred">> = {
   snooze: "snoozed",
@@ -348,7 +349,16 @@ export default function MailPage() {
         if (next) go(next.id, true, true);
         else close();
       }
-      setSelected((s) => (s.size ? new Set() : s));
+      // What it acted on leaves the selection (all of it, for the selection's own actions); the rest
+      // stays selected, so a row's hover button or the open conversation does not undo a selection (GH#692).
+      if (!opts.keepSelection) {
+        const acted = new Set(all.map((x) => x.id));
+        setSelected((s) => {
+          if (!s.size) return s;
+          const next = new Set([...s].filter((id) => !acted.has(id)));
+          return next.size === s.size ? s : next;
+        });
+      }
       action.mutate(
         { ids, action: a, folderId: opts.folderId, category: opts.category, until: opts.until },
         {
@@ -457,7 +467,8 @@ export default function MailPage() {
     (a: MailThreadAction, opts?: ActOpts) => {
       if (!openId) return;
       const x = threads.find((y) => y.id === openId) ?? qc.getQueryData<{ thread: MailThread }>(qk.mailThread(openId))?.thread;
-      if (x) act([x], a, opts);
+      // Opening reads it (useReadOnOpen) and its header acts on it alone: the list's selection stays.
+      if (x) act([x], a, { ...opts, keepSelection: true });
     },
     [openId, threads, qc, act],
   );

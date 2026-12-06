@@ -39,9 +39,10 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
-async function render(busy = false, pictures?: ReadonlyMap<string, string>) {
+async function render(busy = false, pictures?: ReadonlyMap<string, string>, compact = true) {
   const onOpen = vi.fn();
   const onDraft = vi.fn();
+  const onToggle = vi.fn();
   await act(async () =>
     root.render(
       <TooltipProvider>
@@ -51,11 +52,11 @@ async function render(busy = false, pictures?: ReadonlyMap<string, string>) {
           focused={false}
           selected={false}
           selecting={false}
-          compact
+          compact={compact}
           labels={[]}
           ownEmails={new Set()}
           onOpen={onOpen}
-          onToggle={() => undefined}
+          onToggle={onToggle}
           onDraft={onDraft}
           draftBusy={busy}
           pictures={pictures}
@@ -63,7 +64,7 @@ async function render(busy = false, pictures?: ReadonlyMap<string, string>) {
       </TooltipProvider>,
     ),
   );
-  return { onOpen, onDraft };
+  return { onOpen, onDraft, onToggle };
 }
 
 const strip = () => [...host.querySelectorAll<HTMLElement>("span")].find((s) => s.textContent === "AI draft by aidevops")!.parentElement!;
@@ -99,6 +100,26 @@ it("leads with the sender's picture when they are a teammate, and their initials
   expect(host.querySelector("[data-thread-id] img")).toBeNull();
   await render(false, new Map([["nora@example.com", "https://cdn.example.com/nora.png"]]));
   expect(host.querySelector<HTMLImageElement>("[data-thread-id] img")?.getAttribute("src")).toBe("https://cdn.example.com/nora.png");
+});
+
+it("selects on a click before the sender's name, with Shift for a range, and opens on a click elsewhere (GH#692)", async () => {
+  for (const compact of [true, false]) {
+    const { onOpen, onToggle } = await render(false, undefined, compact);
+    const lead = host.querySelector<HTMLElement>("[data-row-select]")!;
+    // The unread dot, the picture's slot and the space around them, not only the checkbox.
+    await act(async () => lead.click());
+    await act(async () => lead.querySelector<HTMLElement>("[aria-hidden]")!.click());
+    await act(async () => lead.dispatchEvent(new MouseEvent("click", { bubbles: true, shiftKey: true })));
+    expect(onToggle.mock.calls).toEqual([
+      [thread, false],
+      [thread, false],
+      [thread, true],
+    ]);
+    expect(onOpen).not.toHaveBeenCalled();
+    await act(async () => [...host.querySelectorAll<HTMLElement>("[data-ph-mask]")].find((s) => s.textContent === thread.subject)!.click());
+    expect(onOpen).toHaveBeenCalledWith(thread);
+    expect(onToggle).toHaveBeenCalledTimes(3);
+  }
 });
 
 it("leaves link addresses and rules drawn with punctuation out of the preview", async () => {
