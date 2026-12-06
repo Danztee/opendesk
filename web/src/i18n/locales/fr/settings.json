@@ -290,6 +290,12 @@
       "limited": "Limitée",
       "full": "Pleine largeur"
     },
+    "mailList": {
+      "label": "Disposition du courrier",
+      "hint": "Comment un e-mail s’ouvre sur un écran large. Le bouton de la liste à côté de Retour le change à tout moment, et votre choix vous suit dans chaque navigateur.",
+      "beside": "Liste à côté de l’e-mail",
+      "hidden": "E-mail en pleine largeur"
+    },
     "properties": {
       "label": "Propriétés du ticket",
       "hint": "Statut, priorité, responsable, équipe et étiquettes dans la colonne des détails, ou dans une barre au-dessus de la conversation, modifiables sur place. Avec la barre, la colonne des détails commence par le client et ce que vos applications savent de lui.",

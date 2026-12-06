@@ -297,6 +297,12 @@
       "limited": "Limitado",
       "full": "Ancho completo"
     },
+    "mailList": {
+      "label": "Diseño del correo",
+      "hint": "Cómo se abre un correo en una pantalla ancha. El botón de la lista junto a Atrás lo cambia en cualquier momento, y tu elección te sigue en cada navegador.",
+      "beside": "Lista junto al correo",
+      "hidden": "Correo a todo el ancho"
+    },
     "properties": {
       "label": "Propiedades del ticket",
       "hint": "Estado, prioridad, responsable, equipo y etiquetas en la columna de detalles, o en una barra sobre la conversación, editados ahí mismo. En la barra, la columna de detalles empieza por el cliente y por lo que tus apps saben de esa persona.",

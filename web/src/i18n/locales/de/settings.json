@@ -290,6 +290,12 @@
       "limited": "Begrenzt",
       "full": "Volle Breite"
     },
+    "mailList": {
+      "label": "Mail-Layout",
+      "hint": "Wie sich eine E-Mail auf einem breiten Bildschirm öffnet. Die Listen-Schaltfläche neben Zurück wechselt jederzeit, und Ihre Wahl gilt in jedem Browser.",
+      "beside": "Liste neben der E-Mail",
+      "hidden": "E-Mail in voller Breite"
+    },
     "properties": {
       "label": "Ticket-Eigenschaften",
       "hint": "Status, Priorität, Zuständige Person, Team und Labels in der Detailspalte oder in einer Leiste über der Unterhaltung, direkt bearbeitbar. Mit der Leiste beginnt die Detailspalte mit dem Kunden und dem, was deine Apps über ihn wissen.",

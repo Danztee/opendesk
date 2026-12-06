@@ -1,5 +1,5 @@
 // Each member's sidebar (contracts/collab.md SidebarPrefs): section order, what is
-// hidden, favorites, expanded accounts and two switches. Pure, so the sidebar, the
+// hidden, favorites, expanded accounts, a few switches and where Mail's list goes. Pure, so the sidebar, the
 // customize dialog and the optimistic save read the prefs the same way. Ids the app
 // does not know are kept as they are (another client may know them) and ignored here.
 
@@ -29,6 +29,7 @@ export function defaultSidebarPrefs(): SidebarPrefs {
     names: {},
     icons: {},
     show_waiting_chats: false,
+    mail_list: "beside",
   };
 }
 
@@ -61,6 +62,7 @@ export function normalizePrefs(p: Partial<SidebarPrefs> | null | undefined): Sid
     names: readStrings(p.names) ?? d.names,
     icons: readStrings(p.icons) ?? d.icons,
     show_waiting_chats: p.show_waiting_chats === true,
+    mail_list: p.mail_list === "hidden" ? "hidden" : "beside",
   };
 }
 

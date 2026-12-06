@@ -304,6 +304,12 @@
       "limited": "Omezená",
       "full": "Plná šířka"
     },
+    "mailList": {
+      "label": "Rozložení pošty",
+      "hint": "Jak se e-mail otevře na širokém displeji. Tlačítko seznamu vedle Zpět to kdykoli přepne a vaše volba vás provází v každém prohlížeči.",
+      "beside": "Seznam vedle e-mailu",
+      "hidden": "E-mail na celou šířku"
+    },
     "properties": {
       "label": "Vlastnosti tiketu",
       "hint": "Stav, priorita, řešitel, tým a štítky ve sloupci podrobností nebo v liště nad konverzací s úpravami přímo na místě. Při použití lišty začíná sloupec podrobností zákazníkem a údaji, které o něm znají vaše aplikace.",

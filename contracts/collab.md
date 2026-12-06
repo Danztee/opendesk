@@ -1157,6 +1157,7 @@ interface SidebarPrefs {
   names: Record<string, string>  // the member's own labels: "section:<id>" for a built-in section, a row key as in `hidden`; default {}
   icons: Record<string, string>  // the member's own emoji, keyed like `names`; default {}
   show_waiting_chats: boolean  // default false: the red row on top of Inbox while visitors wait in live chat with nobody on it ("Waiting chats")
+  mail_list: "beside" | "hidden"  // default "beside": Mail's list while a conversation is open on a wide screen ("People")
 }
 
 interface SidebarSection {
@@ -1361,6 +1362,13 @@ button show and hide it, kept per browser), and opens over the conversation on n
 (Escape or a click away closes it). Each person on the conversation has a card: their name and
 address, Write (new mail to them), All mail (the list with `with`, the conversation kept open), the
 count and the oldest synced date, their other conversations (one opens in place) and their files.
+
+On the other side, the list stays beside an open conversation on screens at least 1024 px wide, and
+`[` or the button next to Back hides it so the conversation takes the full width. The choice is the
+member's `mail_list` in `SidebarPrefs`, so it follows them to every browser; Settings › Profile sets it
+too (**Mail layout**), and a client that leaves it out keeps the saved value.
+The list is back once the conversation closes, and `j` / `k` still move through it while hidden.
+Narrower screens always open a conversation in place of the list.
 
 ## Endpoints
 

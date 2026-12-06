@@ -290,6 +290,12 @@
       "limited": "Limited",
       "full": "Full width"
     },
+    "mailList": {
+      "label": "Mail layout",
+      "hint": "How an email opens on a wide screen. The list button next to Back switches it any time, and your choice follows you to every browser.",
+      "beside": "List beside the email",
+      "hidden": "Email full width"
+    },
     "properties": {
       "label": "Ticket properties",
       "hint": "Status, priority, assignee, team and labels in the details column, or in a bar above the conversation, edited in place. In the bar, the details column starts with the customer and what your apps know about them.",

@@ -473,6 +473,9 @@ type SidebarPrefs struct {
 	// ShowWaitingChats shows the red row on top of the ticket inbox while visitors wait in live
 	// chat with nobody on it. Off until the member turns it on; the ticket lists keep their own notice.
 	ShowWaitingChats *bool `json:"show_waiting_chats" required:"false" doc:"Default false. Left out: the saved value stays"`
+	// MailList is where Mail's list goes while a conversation is open on a wide screen: beside
+	// it, or hidden so the conversation takes the full width. The list button and [ switch it.
+	MailList *string `json:"mail_list" required:"false" enum:"beside,hidden" doc:"Default beside. Left out: the saved value stays"`
 }
 
 // SidebarSection is one of the member's own sidebar sections.
