@@ -15,6 +15,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { create } from "zustand";
 import { api, type CollabDraftBody, type CollabSendBody } from "@/lib/api/endpoints";
+import { sendQuery } from "@/lib/collab/sendQuery";
 import { isApiError } from "@/lib/api/client";
 import type { Attachment, MailAccount, MailAddress, MailAttachment, MailIdentity, MailMessage, MailThreadDetail } from "@/lib/api/types";
 import { defaultIdentity, findIdentity, fromLabel, identitySignature, sendableIdentities } from "@/lib/collab/identities";
@@ -35,6 +36,7 @@ import { Switch } from "@/components/ui/switch";
 import { toast } from "@/components/ui/toast";
 import { Tooltip } from "@/components/ui/tooltip";
 import { AccountDot } from "./bits";
+import { FollowUpMenu } from "./FollowUps";
 import { MailSavedReplyButton, useMailSavedReplies } from "./MailSavedReplies";
 import { holdSend, reopenDraft, undoSendSeconds } from "./outbox";
 import { RecipientField } from "./RecipientField";
@@ -56,6 +58,8 @@ export type ComposerDraft = {
   kept?: MailAttachment[];
   /** The account's address it goes out from; the account's default when not set. */
   from?: string;
+  /** Follow up this many hours after it goes out when nobody has written since; 0 or unset: no follow-up. */
+  followUpHours?: number;
 };
 
 // Inline drafts survive moving between conversations (memory only).
@@ -349,6 +353,8 @@ export function MailComposer({ variant, threadId, accounts, accountId, onAccount
   const recipients = draft.to.length + draft.cc.length + draft.bcc.length;
   const busy = uploads.some((u) => u.status === "uploading");
   const { data: workspace } = useQuery(q.workspace());
+  const { data: followUpSettings } = useQuery(q.mailFollowUpSettings());
+  const followUpsReady = !!followUpSettings?.configured;
   const snoozeUnavailable = account?.visibility === "shared" && account.handling_enabled
     ? undefined
     : t(account?.visibility === "private" ? "action.snoozeNeedsSharing" : "action.snoozeNeedsHandling");
@@ -359,10 +365,10 @@ export function MailComposer({ variant, threadId, accounts, accountId, onAccount
 
   const send = useMutation({
     // With a draft, the draft is sent (saved with what the composer shows first).
-    mutationFn: (v: { draftId: string | null; body: CollabSendBody; draftBody: CollabDraftBody; snoozeUntil?: string }) =>
-      v.draftId
-        ? api.collab.drafts.send(v.draftId, v.draftBody, v.snoozeUntil ? { query: { snooze_until: v.snoozeUntil } } : undefined)
-        : api.collab.send(v.body, v.snoozeUntil),
+    mutationFn: (v: { draftId: string | null; body: CollabSendBody; draftBody: CollabDraftBody; snoozeUntil?: string; followUpHours?: number }) => {
+      const query = sendQuery(v.snoozeUntil, v.followUpHours);
+      return v.draftId ? api.collab.drafts.send(v.draftId, v.draftBody, query ? { query } : undefined) : api.collab.send(v.body, query);
+    },
     onSuccess: (m, v) => {
       // The conversation shows it at once; collab.changed brings the rest.
       qc.setQueryData<MailThreadDetail>(qk.mailThread(m.thread_id), (old) => {
@@ -374,6 +380,10 @@ export function MailComposer({ variant, threadId, accounts, accountId, onAccount
       if (v.snoozeUntil) {
         void qc.invalidateQueries({ queryKey: qk.mailThread(m.thread_id) });
         void qc.invalidateQueries({ queryKey: qk.mailCounts });
+      }
+      if (v.followUpHours) {
+        void qc.invalidateQueries({ queryKey: qk.mailThread(m.thread_id) });
+        void qc.invalidateQueries({ queryKey: qk.mailFollowUps });
       }
       if (threadId) useDrafts.setState((s) => {
         const next = { ...s };
@@ -410,6 +420,8 @@ export function MailComposer({ variant, threadId, accounts, accountId, onAccount
   const sendNow = async (snoozeUntil?: string) => {
     if (send.isPending || holding.current) return;
     holding.current = true;
+    // Asked for only when the member's follow-up text is set (the menu offers it then).
+    const followUpHours = followUpsReady && draft.followUpHours ? draft.followUpHours : undefined;
     // A save on its way finishes first, so the draft it makes is the one sent.
     if (timer.current) clearTimeout(timer.current);
     timer.current = null;
@@ -427,7 +439,7 @@ export function MailComposer({ variant, threadId, accounts, accountId, onAccount
       if (saved && draftIdRef.current === saved.id) {
         gone.current = true;
         const inline = variant === "inline";
-        holdSend({ draftId: saved.id, from: fromEmail || account?.email || "", snoozeUntil, reopen: () => reopenDraft(saved, inline) }, seconds);
+        holdSend({ draftId: saved.id, from: fromEmail || account?.email || "", snoozeUntil, followUpHours, reopen: () => reopenDraft(saved, inline) }, seconds);
         if (threadId) useDrafts.setState((s) => {
           const next = { ...s };
           delete next[threadId];
@@ -451,6 +463,7 @@ export function MailComposer({ variant, threadId, accounts, accountId, onAccount
     send.mutate({
       draftId: draftIdRef.current,
       snoozeUntil,
+      followUpHours,
       body: {
         account_id: accountId,
         mode: draft.mode,
@@ -661,6 +674,7 @@ export function MailComposer({ variant, threadId, accounts, accountId, onAccount
                 </Tooltip>
               }
             />
+            <FollowUpMenu hours={draft.followUpHours ?? 0} onChange={(h) => setDraft({ followUpHours: h })} disabled={saving || send.isPending} />
           </>
         }
         toolbarEnd={

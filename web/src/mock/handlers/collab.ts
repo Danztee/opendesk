@@ -15,6 +15,8 @@ import type {
   MailComment,
   MailFolder,
   MailFolderRole,
+  MailFollowUp,
+  MailFollowUpSettings,
   MailHistory,
   MailIdentity,
   MailMessage,
@@ -26,7 +28,7 @@ import type {
   SidebarPrefs,
   UseForTicketsBody,
 } from "@/lib/api/types";
-import { firstLine } from "@/lib/collab/html";
+import { firstLine, isBlankHtml } from "@/lib/collab/html";
 import { collabFromName } from "@/lib/collab/identities";
 import { samplePdf } from "../samplePdf";
 import { LABEL_TONES, toneHex, type LabelTone } from "@/lib/collab/labelTones";
@@ -55,7 +57,18 @@ type ThreadMeta = { id: string; account_id: string; subject: string; shares: Mai
 /** A comment's reply fields when it replies to nothing. */
 const noReply = { reply_to: null, parent: null, parent_deleted: false } satisfies Pick<MailComment, "reply_to" | "parent" | "parent_deleted">;
 
-type State = { accounts: Account[]; folders: MailFolder[]; threads: Map<string, ThreadMeta>; messages: MailMessage[]; prefs: Record<string, SidebarPrefs> };
+/** A follow-up (contracts/collab.md "Follow-ups"): the demo schedules them but sends none. */
+type FollowUpMeta = MailFollowUp & { userId: string; afterId: string; bodyHtml: string };
+
+type State = {
+  accounts: Account[];
+  folders: MailFolder[];
+  threads: Map<string, ThreadMeta>;
+  messages: MailMessage[];
+  prefs: Record<string, SidebarPrefs>;
+  followUpPrefs: Record<string, MailFollowUpSettings>;
+  followUps: FollowUpMeta[];
+};
 
 const states = new Map<string, State>();
 /** Gmail's own copy of each two-way signature, by account id ("Get from Gmail"). */
@@ -667,7 +680,7 @@ function seedState(ws: WsData): State {
     for (const role of ["inbox", "sent", "archive"] as const) folders.push(folder(pa.id, role[0].toUpperCase() + role.slice(1), role, "label"));
   }
 
-  return { accounts, folders, threads, messages, prefs: {} };
+  return { accounts, folders, threads, messages, prefs: {}, followUpPrefs: {}, followUps: [] };
 }
 
 /** A member's own mail accounts (never ones shared with them), for agent-to-agent; none while Collab is off. */
@@ -1014,7 +1027,121 @@ function detailOut(ws: WsData, t: ThreadMeta): MailThreadDetail {
     // The demo keeps no AI draft records once a draft is gone.
     unused_ai_drafts: [],
     following: !!t.followers?.[db.meId],
+    follow_up: threadFollowUp(ws, t.id),
   };
+}
+
+// ── Follow-ups (contracts/collab.md "Follow-ups") ─────────────────────────────
+
+const defaultFollowUpPrefs = (): MailFollowUpSettings => ({ configured: false, first_html: "", second_html: "", second_after_hours: 72, skip_weekends: true });
+
+/** Ends the conversation's scheduled follow-ups that a later message came after: replied or stopped. */
+function settleFollowUps(ws: WsData, threadId: string) {
+  const s = state(ws);
+  for (const f of s.followUps) {
+    if (f.thread_id !== threadId || f.status !== "scheduled") continue;
+    const after = s.messages.find((m) => m.id === f.afterId);
+    const later = s.messages.find((m) => m.thread_id === threadId && !m.draft && m.id !== f.afterId && after && m.sent_at > after.sent_at);
+    if (!later) continue;
+    Object.assign(f, { status: later.outgoing ? "stopped" : "replied", ended_at: nowIso() });
+  }
+}
+
+function threadFollowUp(ws: WsData, threadId: string): MailThreadDetail["follow_up"] {
+  settleFollowUps(ws, threadId);
+  const f = state(ws).followUps.filter((x) => x.thread_id === threadId && x.status === "scheduled").sort((a, b) => a.due_at.localeCompare(b.due_at))[0];
+  return f ? { id: f.id, step: f.step, due_at: f.due_at, by: userRef(f.userId), mine: f.userId === db.meId, body_html: f.bodyHtml } : null;
+}
+
+/** When a follow-up `hours` after now is due; with skipWeekends, Saturday and Sunday move to Monday. */
+function followUpDue(hours: number, skipWeekends: boolean): string {
+  const d = new Date(Date.now() + hours * 3600_000);
+  if (skipWeekends && d.getDay() === 6) d.setDate(d.getDate() + 2);
+  if (skipWeekends && d.getDay() === 0) d.setDate(d.getDate() + 1);
+  return d.toISOString();
+}
+
+/** The follow-up a send asks for (?follow_up_hours), checked before it is sent. */
+function followUpHours(ws: WsData, raw: string | null): number {
+  const hours = Number(raw ?? 0) || 0;
+  if (!hours) return 0;
+  if (hours < 1 || hours > 720) throw invalid("Choose a follow-up within 30 days.");
+  if (!state(ws).followUpPrefs[db.meId]?.configured) throw new HttpError(422, "follow_up_not_set_up", "Write your follow-up text in Settings → Mail follow-ups first.");
+  return hours;
+}
+
+/** Schedules a follow-up of a sent message; an earlier one in the conversation stops (the sync would see this send). */
+function scheduleFollowUp(ws: WsData, m: MailMessage, hours: number) {
+  const s = state(ws);
+  settleFollowUps(ws, m.thread_id);
+  if (!hours) return;
+  const p = s.followUpPrefs[db.meId]!;
+  s.followUps.push({
+    id: uuid(),
+    account_id: m.account_id,
+    thread_id: m.thread_id,
+    subject: m.subject,
+    to: m.to,
+    step: 1,
+    due_at: followUpDue(hours, p.skip_weekends),
+    status: "scheduled",
+    reason: "",
+    ended_at: null,
+    userId: db.meId,
+    afterId: m.id,
+    bodyHtml: p.first_html,
+  });
+}
+
+function registerFollowUps() {
+  get("/v1/collab/follow-up-settings", (ctx) => {
+    requireCollab(ctx.ws);
+    return state(ctx.ws).followUpPrefs[db.meId] ?? defaultFollowUpPrefs();
+  });
+  put("/v1/collab/follow-up-settings", (ctx) => {
+    requireCollab(ctx.ws);
+    requireAct(ctx.ws);
+    const s = state(ctx.ws);
+    const cur = s.followUpPrefs[db.meId] ?? defaultFollowUpPrefs();
+    const b = ctx.body;
+    // Kept as written unless blank, as the server keeps it ("" for no text and no image).
+    const blank = (v: unknown) => (typeof v === "string" && !isBlankHtml(v) ? v : "");
+    const first = blank(b.first_html);
+    const second = blank(b.second_html);
+    if (!first && second) throw invalid("Write the first follow-up before the second.");
+    const next: MailFollowUpSettings = {
+      configured: !!first,
+      first_html: first,
+      second_html: second,
+      second_after_hours: typeof b.second_after_hours === "number" ? b.second_after_hours : cur.second_after_hours,
+      skip_weekends: typeof b.skip_weekends === "boolean" ? b.skip_weekends : cur.skip_weekends,
+    };
+    s.followUpPrefs[db.meId] = next;
+    return next;
+  });
+  get("/v1/collab/follow-ups", (ctx) => {
+    requireCollab(ctx.ws);
+    const s = state(ctx.ws);
+    for (const t of new Set(s.followUps.map((f) => f.thread_id))) settleFollowUps(ctx.ws, t);
+    const active = (f: FollowUpMeta) => f.status === "scheduled" || f.status === "sending";
+    const list = s.followUps
+      .filter((f) => f.userId === db.meId)
+      .sort((a, b) => Number(active(b)) - Number(active(a)) || (active(a) ? a.due_at.localeCompare(b.due_at) : (b.ended_at ?? "").localeCompare(a.ended_at ?? "")))
+      .map(({ userId: _u, afterId: _a, ...f }) => f);
+    return { follow_ups: list };
+  });
+  del("/v1/collab/follow-ups/:id", (ctx) => {
+    requireCollab(ctx.ws);
+    requireAct(ctx.ws);
+    const s = state(ctx.ws);
+    const f = s.followUps.find((x) => x.id === ctx.params.id);
+    if (!f) throw notFound("Follow-up");
+    threadOr404(ctx.ws, f.thread_id);
+    if (f.status !== "scheduled" && f.status !== "sending") throw new HttpError(409, "follow_up_ended", "This follow-up has already gone out or ended.");
+    Object.assign(f, { status: "cancelled", ended_at: nowIso() });
+    changed(ctx.ws, f.account_id, [f.thread_id], false);
+    return respond(204);
+  });
 }
 
 const roleIdOf = (s: State, accountId: string, role: MailFolderRole) => s.folders.find((f) => f.account_id === accountId && f.role === role)?.id;
@@ -1365,6 +1492,7 @@ const addr = (email: string): MailAddress => {
 
 export function registerCollab() {
   get("/v1/collab", (ctx) => status(ctx.ws));
+  registerFollowUps();
 
   get("/v1/collab/accounts", (ctx) => {
     requireCollab(ctx.ws);
@@ -2114,6 +2242,7 @@ export function registerCollab() {
     const b = ctx.body;
     const a = accountOr404(ctx.ws, String(b.account_id ?? ""));
     const snoozeUntil = sendSnoozeTime(a, ctx.query.get("snooze_until"));
+    const followUp = followUpHours(ctx.ws, ctx.query.get("follow_up_hours"));
     const mode = String(b.mode ?? "new");
     const to = strArr(b.to) ?? [];
     const cc = strArr(b.cc) ?? [];
@@ -2164,6 +2293,7 @@ export function registerCollab() {
     s.messages.push(m);
     thread.needsAction = false;
     if (snoozeUntil) thread.snoozedUntil = snoozeUntil;
+    scheduleFollowUp(ctx.ws, m, followUp);
     changed(ctx.ws, a.id, [thread.id], true);
     return respond(201, m);
   });
@@ -2283,6 +2413,7 @@ export function registerCollab() {
     const m = draftOr404(ctx.ws, ctx.params.id);
     const a = s.accounts.find((x) => x.id === m.account_id)!;
     const snoozeUntil = sendSnoozeTime(a, ctx.query.get("snooze_until"));
+    const followUp = followUpHours(ctx.ws, ctx.query.get("follow_up_hours"));
     if (isRecord(ctx.body) && Object.keys(ctx.body).length) writeDraft(ctx.ws, m, ctx.body, a);
     const all = [...m.to, ...m.cc, ...m.bcc];
     if (!all.length) throw invalid("Add a recipient.");
@@ -2292,6 +2423,7 @@ export function registerCollab() {
     const thread = s.threads.get(m.thread_id)!;
     thread.needsAction = false;
     if (snoozeUntil) thread.snoozedUntil = snoozeUntil;
+    scheduleFollowUp(ctx.ws, m, followUp);
     changed(ctx.ws, a.id, [m.thread_id], true);
     return m;
   });

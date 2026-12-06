@@ -80,6 +80,7 @@ import { AIDraftFeedbackDialog, UnusedAIDraft } from "./AIDraftFeedback";
 import { AccountDot, LabelPill } from "./bits";
 import { CommentBar, Comments, Count, type CommentBarHandle } from "./Comments";
 import { DraftRow } from "./DraftRow";
+import { FollowUpNotice } from "./FollowUps";
 import { draftFromMessage, MailComposer, startDraft, useForwardBlock } from "./MailComposer";
 import { MailMessageItem } from "./MailMessageItem";
 import { useHeldSends, useUndoneSends } from "./outbox";
@@ -868,6 +869,10 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
             }
             return <MailMessageItem key={m.id} m={m} picture={pictures.get(normEmail(m.from.email))} open={isOpen(m.id, i)} onToggle={() => (i === last ? setFoldedLast((f) => (f === m.id ? null : m.id)) : toggle(m.id))} />;
           })}
+
+          {/* Its next follow-up, until someone writes (contracts/collab.md "Follow-ups"). It sits right
+              under the sent messages it follows, above any drafts, so it never reads as part of a draft. */}
+          {detail.follow_up && <FollowUpNotice threadId={th.id} followUp={detail.follow_up} canAct={canAct} />}
 
           {drafts.map((m) => (canAct ? <DraftRow key={m.id} m={m} composing={!!composer || !!editing} onOpen={() => editDraft(m)} /> : <MailMessageItem key={m.id} m={m} open={false} onToggle={() => undefined} />))}
 

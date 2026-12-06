@@ -975,6 +975,19 @@ const sMailCategories = createRoute({
   component: page(() => import("./pages/settings/MailCategories")),
   staticData: { title: "mailCategories" },
 });
+// Mail follow-ups (contracts/collab.md "Follow-ups"): each member's own texts and follow-ups.
+const sMailFollowUps = createRoute({
+  getParentRoute: () => settingsLayout,
+  path: "/mail-follow-ups",
+  loader: async ({ context }) => {
+    const qc = context.queryClient;
+    await requireCollab(qc);
+    void qc.prefetchQuery(q.mailFollowUps());
+    return qc.ensureQueryData(q.mailFollowUpSettings());
+  },
+  component: page(() => import("./pages/settings/MailFollowUps")),
+  staticData: { title: "mailFollowUps" },
+});
 const sTags = settingsPage("/tags", "labels", () => import("./pages/settings/Tags"), (qc) => qc.ensureQueryData(q.tags()));
 const sCustomFields = settingsPage("/custom-fields", "customFields", () => import("./pages/settings/CustomFields"));
 const sAssignment = settingsPage("/assignment", "assignment", () => import("./pages/settings/Assignment"), (qc) =>
@@ -1225,6 +1238,7 @@ const routeTree = rootRoute.addChildren([
       sMailAccounts,
       sMailAccountDetail,
       sMailCategories,
+      sMailFollowUps,
       sTags,
       sCustomFields,
       sAssignment,

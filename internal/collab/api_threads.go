@@ -689,8 +689,12 @@ func (s *service) threadDetail(ctx context.Context, q db.Querier, p *auth.Princi
 	if err != nil {
 		return out, err
 	}
+	followUp, err := threadFollowUp(ctx, q, p, t.ID)
+	if err != nil {
+		return out, err
+	}
 	return MailThreadDetail{Thread: threads[0], Messages: messages, Comments: comments, Shares: shares, CanAct: canAct(p),
-		Account: account, Ticket: ticket, AISkips: skips, UnusedAIDrafts: unused, Following: follows}, nil
+		Account: account, Ticket: ticket, AISkips: skips, UnusedAIDrafts: unused, Following: follows, FollowUp: followUp}, nil
 }
 
 // threadAISkips are the skips of a conversation still in force (no new mail since), by

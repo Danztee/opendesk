@@ -384,6 +384,13 @@ export const qk = {
     return w(["collab", "categories"] as const);
   },
   mailCategoryRules: (accountId: string) => w(["collab", "categoryRules", accountId] as const),
+  /** Your follow-up texts and follow-ups (contracts/collab.md "Follow-ups"). */
+  get mailFollowUpSettings() {
+    return w(["collab", "followUpSettings"] as const);
+  },
+  get mailFollowUps() {
+    return w(["collab", "followUps"] as const);
+  },
   get mailThreadLists() {
     return w(["collab", "threads"] as const);
   },
@@ -667,6 +674,8 @@ export const q = {
   mailCategories: () => queryOptions({ queryKey: qk.mailCategories, queryFn: api.collab.categories.get, staleTime: 60_000 }),
   mailCategoryRules: (accountId: string) =>
     queryOptions({ queryKey: qk.mailCategoryRules(accountId), queryFn: () => api.collab.categories.rules(accountId).then((r) => r.rules), staleTime: 60_000 }),
+  mailFollowUpSettings: () => queryOptions({ queryKey: qk.mailFollowUpSettings, queryFn: api.collab.followUps.settings, staleTime: 5 * 60_000 }),
+  mailFollowUps: () => queryOptions({ queryKey: qk.mailFollowUps, queryFn: () => api.collab.followUps.list().then((r) => r.follow_ups), staleTime: 15_000 }),
   mailThreads: (query: CollabThreadQuery) =>
     infiniteQueryOptions({
       queryKey: qk.mailThreads(query),

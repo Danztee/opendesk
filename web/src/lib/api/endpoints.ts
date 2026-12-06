@@ -1149,7 +1149,15 @@ export const api = {
       removeRule: (id: string, ruleId: string) => http.del(`/v1/collab/accounts/${id}/category-rules/${ruleId}`),
     },
     /** Sent through the provider within the request (502 send_failed, nothing stored). */
-    send: (b: CollabSendBody, snoozeUntil?: string) => http.create<T.MailMessage>("/v1/collab/messages", b, { query: { snooze_until: snoozeUntil } }),
+    send: (b: CollabSendBody, query?: CollabSendQuery) => http.create<T.MailMessage>("/v1/collab/messages", b, { query }),
+    /** Your follow-up texts and follow-ups (contracts/collab.md "Follow-ups"). */
+    followUps: {
+      settings: () => http.get<T.MailFollowUpSettings>("/v1/collab/follow-up-settings"),
+      saveSettings: (b: T.MailFollowUpSettingsBody) => http.put<T.MailFollowUpSettings>("/v1/collab/follow-up-settings", b),
+      list: () => http.get<{ follow_ups: T.MailFollowUp[] }>("/v1/collab/follow-ups"),
+      /** 409 follow_up_ended once it went out or ended. */
+      cancel: (id: string) => http.del(`/v1/collab/follow-ups/${id}`),
+    },
     /** Read from the message's source at the provider (502 provider_error). */
     messageDetails: (id: string) => http.get<T.MailMessageDetails>(`/v1/collab/messages/${id}/details`),
     messageSource: (id: string) => http.get<T.MailSource>(`/v1/collab/messages/${id}/source`),
@@ -1162,7 +1170,7 @@ export const api = {
       remove: (id: string) => http.del(`/v1/collab/drafts/${id}`),
       /** With a body the draft is saved with it first. `opts` pins the account and workspace a
        * held send started in (components/collab/outbox.ts), and lets it outlive the page. */
-      send: (id: string, b?: CollabDraftBody, opts?: { keepalive?: boolean; as?: string; workspace?: string; query?: { snooze_until: string } }) =>
+      send: (id: string, b?: CollabDraftBody, opts?: { keepalive?: boolean; as?: string; workspace?: string; query?: CollabSendQuery }) =>
         http.post<T.MailMessage>(`/v1/collab/drafts/${id}/send`, b, opts),
     },
     /** A person's feedback on an AI draft, for the key that wrote it (contracts/collab.md "AI draft outcomes"). */
@@ -1284,6 +1292,16 @@ export type CollabDraftBody = {
   keep_attachments?: string[];
   /** One of the account's usable addresses; left out keeps the draft's. */
   from_email?: string;
+};
+
+/** What a send asks of its conversation besides sending (contracts/collab.md "Snooze", "Follow-ups"). */
+export type CollabSendQuery = {
+  /** Send and snooze: RFC3339, a shared account with Handling on. */
+  snooze_until?: string;
+  /** Send my follow-up text this many hours later when nobody has written since. */
+  follow_up_hours?: number;
+  /** IANA time zone the follow-up skips weekends in. */
+  time_zone?: string;
 };
 
 export type CollabSendBody = {

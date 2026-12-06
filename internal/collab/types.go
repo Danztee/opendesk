@@ -387,6 +387,8 @@ type MailThreadDetail struct {
 	UnusedAIDrafts []UnusedAIDraft `json:"unused_ai_drafts"`
 	// Following: the caller follows it, so it is in their Mentions box ("Mentions").
 	Following bool `json:"following"`
+	// FollowUp is its next follow-up, whoever scheduled it; null for none ("Follow-ups").
+	FollowUp *ThreadFollowUp `json:"follow_up"`
 }
 
 // AISkip is an AI key skipping a conversation: "<client> looked at this and did not draft: <reason>".
