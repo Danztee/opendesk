@@ -41,7 +41,7 @@ describe("isPressTarget", () => {
 describe("useHotkeys", () => {
   let host: HTMLDivElement;
   let root: Root;
-  const map = { enter: vi.fn(), space: vi.fn(), j: vi.fn(), "mod+enter": vi.fn() };
+  const map = { enter: vi.fn(), space: vi.fn(), j: vi.fn(), "mod+enter": vi.fn(), "mod+a": vi.fn() };
 
   function Page({ keys }: { keys: HotkeyMap }) {
     useHotkeys(keys);
@@ -54,6 +54,8 @@ describe("useHotkeys", () => {
         <div role="option" aria-selected tabIndex={-1}>
           Ticket
         </div>
+        <input aria-label="Ask Ollie" />
+        <textarea aria-label="Note" />
       </>
     );
   }
@@ -103,6 +105,21 @@ describe("useHotkeys", () => {
     expect(map.j).toHaveBeenCalledTimes(1);
     expect(map["mod+enter"]).toHaveBeenCalledTimes(1);
     expect(map.enter).not.toHaveBeenCalled();
+  });
+
+  it("leaves select all to a text field, so it selects the field's text, and keeps it on the page", () => {
+    for (const field of [host.querySelector("input")!, host.querySelector("textarea")!]) {
+      expect(press(field, "a", { metaKey: true }), field.tagName).toBe(false);
+      expect(press(field, "a", { ctrlKey: true }), field.tagName).toBe(false);
+    }
+    expect(map["mod+a"]).not.toHaveBeenCalled();
+    expect(press(document.body, "a", { metaKey: true })).toBe(true);
+    expect(map["mod+a"]).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps mod shortcuts that a text field has no use for, such as send, while typing", () => {
+    expect(press(host.querySelector("textarea")!, "Enter", { metaKey: true })).toBe(true);
+    expect(map["mod+enter"]).toHaveBeenCalledTimes(1);
   });
 });
 
