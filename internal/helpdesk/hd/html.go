@@ -55,9 +55,11 @@ func newRichPolicy() *bluemonday.Policy {
 // emailPolicy is the policy of every stored email body: no scripts, event handlers, forms
 // or frames; layout attributes and email CSS (css.go) stay; links get rel="nofollow
 // noopener" and open in a new tab; images are allowed (http, https and data: images).
+// Links may be http, https, mailto or tel, the schemes a signature may hold.
 // Signatures and auto-replies use the template design allowlist (SanitizeSignature).
 var emailPolicy = func() *bluemonday.Policy {
 	p := bluemonday.UGCPolicy()
+	p.AllowURLSchemes("http", "https", "mailto", "tel")
 	p.AllowRelativeURLs(false)
 	p.RequireNoFollowOnLinks(true)
 	p.AddTargetBlankToFullyQualifiedLinks(true)
