@@ -19,15 +19,17 @@ import { Switch } from "@/components/ui/switch";
 import { toast } from "@/components/ui/toast";
 import { playAlert, setAlertSound, setSoundPref, useAlertSound, useSoundPrefs, type AlertSound, type SoundPref } from "@/lib/alertSound";
 import { api } from "@/lib/api/endpoints";
-import type { MemberProfile, User } from "@/lib/api/types";
+import type { MailListPlace, MemberProfile, User } from "@/lib/api/types";
 import { cn } from "@/lib/cn";
 import { setAssigneeDisplay, setShowLastNote, useAssigneeDisplay, useShowLastNote, type AssigneeDisplay } from "@/lib/listDisplay";
 import { useMyAvatar } from "@/lib/pictures";
 import { q } from "@/lib/queries";
 import { updateUser, useRole, useSession } from "@/lib/session";
 import { useTheme, type ThemePref } from "@/lib/theme";
+import { useCollab, useSaveSidebarPrefs, useSidebarPrefs } from "@/lib/collab/hooks";
 import { setConversationLayout, useConversationLayout } from "@/lib/conversationLayout";
 import { setConversationWidth, useConversationWidth, type ConversationWidth } from "@/lib/conversationWidth";
+import { setTextSize, useTextSize, type TextSize } from "@/lib/textSize";
 import { setTicketPropertiesPlace, useTicketPropertiesPlace, type TicketPropertiesPlace } from "@/lib/ticketPropertiesPlace";
 import { setNextTicketAfterSend, useNextTicketAfterSend } from "@/lib/nextTicket";
 import { setAlwaysShowImages, useAlwaysShowImages } from "@/lib/alwaysShowImages";
@@ -180,10 +182,12 @@ export default function Profile() {
         <div className="border-b border-line-soft py-3">
           <ThemeCards />
         </div>
+        <TextSizeSetting />
         <AssigneeSetting />
         <LastNoteSetting />
         <ConversationLayout />
         <ConversationWidthSetting />
+        <MailListSetting />
         <TicketPropertiesSetting />
         <NextTicketSetting />
         <AlwaysShowImagesSetting />
@@ -295,7 +299,28 @@ function ConversationLayout() {
   );
 }
 
-/** How wide the conversation is: a readable measure, or the whole width of the ticket. */
+/** How large the app reads: scales the whole interface. Stored per browser, like the theme. */
+function TextSizeSetting() {
+  const { t } = useTranslation("settings");
+  const size = useTextSize();
+  return (
+    <Row label={t("profile.textSize.label")} description={t("profile.textSize.hint")} htmlFor="text-size">
+      <Select<TextSize>
+        id="text-size"
+        aria-label={t("profile.textSize.label")}
+        value={size}
+        onChange={setTextSize}
+        className="w-48"
+        options={[
+          { value: "default", label: t("profile.textSize.default") },
+          { value: "large", label: t("profile.textSize.large") },
+          { value: "larger", label: t("profile.textSize.larger") },
+        ]}
+      />
+    </Row>
+  );
+}
+
 function ConversationWidthSetting() {
   const { t } = useTranslation("settings");
   const width = useConversationWidth();
@@ -310,6 +335,30 @@ function ConversationWidthSetting() {
         options={[
           { value: "limited", label: t("profile.conversationWidth.limited") },
           { value: "full", label: t("profile.conversationWidth.full") },
+        ]}
+      />
+    </Row>
+  );
+}
+
+/** Where Mail's list goes while an email is open on a wide screen; the list button next to Back and [ switch it too. */
+function MailListSetting() {
+  const { t } = useTranslation("settings");
+  const { enabled } = useCollab();
+  const prefs = useSidebarPrefs();
+  const save = useSaveSidebarPrefs();
+  if (!enabled) return null;
+  return (
+    <Row label={t("profile.mailList.label")} description={t("profile.mailList.hint")} htmlFor="mail-list">
+      <Select<MailListPlace>
+        id="mail-list"
+        aria-label={t("profile.mailList.label")}
+        value={prefs.mail_list}
+        onChange={(v) => save.mutate({ ...prefs, mail_list: v })}
+        className="w-60"
+        options={[
+          { value: "beside", label: t("profile.mailList.beside") },
+          { value: "hidden", label: t("profile.mailList.hidden") },
         ]}
       />
     </Row>

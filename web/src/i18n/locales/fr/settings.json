@@ -277,11 +277,24 @@
       "label": "Disposition en conversation",
       "hint": "Les messages du client à gauche, les réponses et notes de votre équipe à droite, comme dans un chat. Pleine largeur sur un écran étroit."
     },
+    "textSize": {
+      "label": "Taille du texte",
+      "hint": "Agrandit tout opendesk pour une lecture plus facile, sur ce navigateur. Le zoom du navigateur fonctionne aussi.",
+      "default": "Par défaut",
+      "large": "Grande",
+      "larger": "Très grande"
+    },
     "conversationWidth": {
       "label": "Largeur de la conversation",
       "hint": "Limitée garde les messages et la zone de réponse à une largeur facile à lire sur un grand écran. Pleine largeur leur laisse toute la largeur du ticket.",
       "limited": "Limitée",
       "full": "Pleine largeur"
+    },
+    "mailList": {
+      "label": "Disposition du courrier",
+      "hint": "Comment un e-mail s’ouvre sur un écran large. Le bouton de la liste à côté de Retour le change à tout moment, et votre choix vous suit dans chaque navigateur.",
+      "beside": "Liste à côté de l’e-mail",
+      "hidden": "E-mail en pleine largeur"
     },
     "properties": {
       "label": "Propriétés du ticket",
@@ -394,7 +407,7 @@
     "productMailHint": "Les comptes mail personnels des membres, synchronisés avec leurs boîtes.",
     "productPages": "Pages",
     "productPagesHint": "Les pages, bases de données et canevas de votre équipe, à part du wiki.",
-    "mailUnavailable": {"instance_disabled": "Mail est désactivé pour cette instance.", "plan": "Mail ne fait pas partie de l’offre de cet espace de travail."},
+    "mailUnavailable": {"instance_disabled": "Mail est désactivé pour cette instance.", "plan": "Mail est inclus dans les offres Pro et Premium. Changez d’offre pour l’utiliser."},
     "productKept": "Rien n’est supprimé",
     "productKeptHint": "Les tickets, les mails, les pages et les connexions sont conservés tant qu’un produit est désactivé. Les e-mails, appels et messages de chat reçus attendent et reprennent quand Tickets est réactivé.",
     "helpCenter": "Centre d’aide",
@@ -455,7 +468,10 @@
     "reports": "Rapports",
     "onlineTime": "Temps en ligne des agents",
     "onlineTimeOn": "Enregistre le temps où chaque membre a opendesk ouvert avec le statut En ligne, pour Rapports → Agents. Désactivez-le là où son enregistrement demande le consentement de l’équipe ou l’accord d’un conseil d’entreprise.",
-    "onlineTimeOff": "Aucun temps en ligne n’est enregistré ni affiché dans les rapports. Enregistrer avec ce réglage désactivé supprime le temps en ligne enregistré jusqu’ici."
+    "onlineTimeOff": "Aucun temps en ligne n’est enregistré ni affiché dans les rapports. Enregistrer avec ce réglage désactivé supprime le temps en ligne enregistré jusqu’ici.",
+    "teamMembers": "Compter une équipe par ses membres",
+    "teamMembersOn": "Les chiffres d’une équipe dans les rapports comptent aussi les tickets assignés à ses responsables et à ses membres, et Rapports → Agents ne liste qu’eux, chacun avec tout son travail. Pour les équipes qui regroupent des personnes plutôt que de recevoir des tickets routés.",
+    "teamMembersOff": "Les chiffres d’une équipe dans les rapports comptent les tickets routés vers elle."
   },
   "display": {
     "title": "Statuts et priorités",
@@ -678,6 +694,10 @@
       "sla_breached": {
         "label": "Non-respect des SLA",
         "hint": "Un ticket qui vous est attribué dépasse un délai cible"
+      },
+      "scheduled_reply_failed": {
+        "label": "Réponses programmées non envoyées",
+        "hint": "Une réponse que vous avez programmée n’a pas pu partir et se retrouve dans vos brouillons"
       },
       "ai_handoff": {
         "label": "Transferts à une personne",

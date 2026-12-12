@@ -10,7 +10,7 @@ and a consumer accepts exactly one purpose. `exp` is required.
 | `ws`         | `POST /v1/realtime/token`     | 5 min    | Elixir gateway (socket connect) |
 | `widget_ws`  | `POST /v1/widget/session`     | 5 min    | Elixir gateway (socket connect) |
 | `mfa`        | login when TOTP is enabled    | 5 min    | `POST /v1/auth/mfa`             |
-| `oauth_state`| OAuth start endpoints (sign-in, mailboxes, integrations; `data.flow` tells them apart) | 10 min | the matching OAuth callback |
+| `oauth_state`| OAuth start endpoints (sign-in, mailboxes, integrations, customer portal OIDC and SAML sign-in; `data.flow` tells them apart; a SAML sign-in carries it in a cookie, since RelayState is short) | 10 min | the matching OAuth callback |
 | `passkey_login` | `POST /v1/auth/passkey/login/begin` | 5 min | `POST /v1/auth/passkey/login/finish` |
 | `passkey_register` | `POST /v1/me/passkeys/register/begin` | 5 min | `POST /v1/me/passkeys/register/finish` |
 | `assistant_approval` | a Ollie run's `approval` event | 15 min | `POST /v1/assistant/actions/{id}/decision` |
@@ -109,7 +109,8 @@ rotates on use, reuse outside the 30 s grace window revokes it, 30-day cap wheth
   belongs to anyone else is refused and nothing rotates.
 - **Refresh** (`POST /v1/auth/refresh {user_id}`) rotates only the named account's cookie. Without `user_id` it refreshes
   the account whose session was used most recently. A refused refresh clears only that account's cookie; a replay
-  inside the grace window (another tab just rotated it) answers 401 without touching the cookie.
+  inside the grace window (another tab just rotated it) answers `409 refresh_in_progress` without touching the cookie
+  or the session, and the client tries again (1 s, then 2 s) with the cookie that tab received.
 - **Listing** (`POST /v1/auth/accounts`) reads every cookie without rotating anything and answers the accounts with
   live sessions, in the order they were added; ended ones are left out and their cookies cleared.
 - **Logout** signs out of the access token's account (or `user_id` when there is no valid access token) and clears its

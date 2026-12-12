@@ -48,7 +48,7 @@ export function orderKinds(kinds: SampleKind[]): SampleKind[] {
   return ALL_KINDS.filter((k) => kinds.includes(k));
 }
 
-export const PLANS: TestPlan[] = ["free", "pro", "collab"];
+export const PLANS: TestPlan[] = ["free", "pro", "premium"];
 
 export type DeleteChoice = "1" | "7" | "14" | "30" | "90" | "365" | "keep";
 export const DELETE_CHOICES: DeleteChoice[] = ["1", "7", "14", "30", "90", "365", "keep"];

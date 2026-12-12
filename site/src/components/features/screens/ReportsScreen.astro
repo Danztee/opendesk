@@ -10,6 +10,7 @@
  * (`data-seq`) the pointer reads three days off the chart, then leaves, and
  * today's tickets tick up: the line's end rises and Created follows.
  */
+import { today, created, solved, md, wmd, createdAt, sum, totals, solvedTotal, avg, busiest, rate, monotone } from '../../../lib/reportDemo';
 import AppWindow from '../../app/AppWindow.astro';
 import { ic, prioIcon, statusIcon, type Tone } from '../../app/icons';
 
@@ -20,24 +21,7 @@ const G: Record<string, string> = {
 const gl = (name: string, size: number, cls = '') =>
   `<svg class="dm-ic ${cls}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${G[name]}</svg>`;
 
-// The last 30 days, Sun Sep 13 to today, Mon Oct 12. Today's created count
-// rises from `today[0]` to `today[1]` on the timeline.
-const today = [27, 30] as const;
-const created = [12, 36, 33, 31, 30, 26, 13, 11, 38, 35, 33, 32, 27, 14, 12, 40, 36, 34, 31, 28, 12, 10, 37, 35, 32, 33, 25, 13, 11];
-const solved = [10, 29, 35, 33, 31, 28, 12, 11, 32, 37, 34, 32, 29, 13, 12, 33, 39, 36, 32, 29, 13, 10, 31, 37, 34, 33, 27, 12, 11, 22];
-const start = Date.UTC(2026, 8, 13);
-const dayAt = (i: number) => new Date(start + i * 86400_000);
-const md = (i: number) => dayAt(i).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
-const wmd = (i: number) => dayAt(i).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
-const createdAt = (k: 0 | 1) => [...created, today[k]];
-const sum = (a: number[]) => a.reduce((n, x) => n + x, 0);
 const nf = (n: number) => n.toLocaleString('en-US');
-
-const totals = [sum(createdAt(0)), sum(createdAt(1))];
-const solvedTotal = sum(solved);
-const avg = totals.map((t) => (t / 30).toFixed(1));
-const busiest = createdAt(1).reduce((m, v, i, a) => (v > a[m] ? i : m), 0);
-const rate = Math.round((solvedTotal / totals[1]) * 100);
 
 // VolumeChart at this width: the card body is 615px, the plot 539 x 240.
 const W = 615;
@@ -54,25 +38,6 @@ const x = (i: number) => ML + (i / last) * plotW;
 const y = (v: number) => MT + H - (v / top) * H;
 const r1 = (n: number) => Math.round(n * 100) / 100;
 
-/** Monotone cubic path (web/src/components/reports/useSize.ts). */
-function monotone(pts: [number, number][]) {
-  const n = pts.length;
-  const dx: number[] = [];
-  const m: number[] = [];
-  for (let i = 0; i < n - 1; i++) {
-    dx.push(pts[i + 1][0] - pts[i][0]);
-    m.push((pts[i + 1][1] - pts[i][1]) / (dx[i] || 1));
-  }
-  const t: number[] = [m[0]];
-  for (let i = 1; i < n - 1; i++) t.push(m[i - 1] * m[i] <= 0 ? 0 : (3 * (dx[i - 1] + dx[i])) / ((2 * dx[i] + dx[i - 1]) / m[i - 1] + (dx[i] + 2 * dx[i - 1]) / m[i]));
-  t.push(m[n - 2]);
-  let d = `M${r1(pts[0][0])},${r1(pts[0][1])}`;
-  for (let i = 0; i < n - 1; i++) {
-    const h = dx[i] / 3;
-    d += `C${r1(pts[i][0] + h)},${r1(pts[i][1] + t[i] * h)} ${r1(pts[i + 1][0] - h)},${r1(pts[i + 1][1] - t[i + 1] * h)} ${r1(pts[i + 1][0])},${r1(pts[i + 1][1])}`;
-  }
-  return d;
-}
 const line = (vals: number[]) => monotone(vals.map((v, i) => [x(i), y(v)]));
 const area = (vals: number[]) => `${line(vals)}L${r1(x(last))},${y(0)}L${ML},${y(0)}Z`;
 const xTicks = [0, 5, 10, 15, 20, 25];

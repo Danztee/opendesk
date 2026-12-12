@@ -5,6 +5,7 @@
  * the slot is drawn 1:1 at `w` x `h` and scaled to the frame.
  */
 import Backdrop from '../home/Backdrop.astro';
+import Icon from '../Icon.astro';
 import Stage from '../Stage.astro';
 import SectionHead from '../SectionHead.astro';
 
@@ -24,16 +25,32 @@ interface Props {
 }
 const { id, label, title, body, painting, focus = '50% 50%', w, h, alt, href } = Astro.props;
 ---
-<section id={id} class="container-page mt-28 scroll-mt-24 md:mt-40">
+<section id={id} class:list={['page-section scroll-mt-[128px]', id === 'inbox' && 'mt-10']}>
   <SectionHead label={label} title={title} body={body} href={href} />
-  <div class="relative isolate mt-10 overflow-hidden rounded-[22px] md:mt-14 md:rounded-[28px]">
-    <Backdrop name={painting} sizes="(min-width: 1440px) 1360px, 100vw" class="absolute inset-0 -z-10 h-full w-full" style={`object-position:${focus}`} />
+  <div class="relative isolate mt-7 overflow-hidden rounded-2xl sm:mt-9">
+    <Backdrop name={painting} sizes="(min-width: 1280px) 1160px, 100vw" class="absolute inset-0 -z-10 h-full w-full dark:brightness-65" style={`object-position:${focus}`} />
     {w && h
-      ? <div class="px-3 pt-6 sm:px-8 sm:pt-12 lg:px-16 lg:pt-16"><Stage w={w} h={h} tone="none" label={alt} class="sc-shot rounded-t-[12px]"><slot /></Stage></div>
-      : <div role="img" aria-label={alt}><slot /></div>}
+      ? <div class="px-3 pt-3 sm:px-8 lg:px-12 xl:pt-12">
+          <button type="button" class="peer mb-3 ml-auto hidden items-center gap-1.5 rounded-lg bg-raised px-3 py-2 text-xs font-medium shadow-card [.js_&]:max-xl:flex"
+            aria-controls={`screen-${id}`} aria-pressed="false" aria-label={`Zoom in on ${label}`} data-zoom>
+            <Icon name="search" size={14} /><span>Zoom in</span>
+          </button>
+          <div id={`screen-${id}`} style={{ '--screen-width': w + 'px' }} class="overflow-x-auto rounded-t-xl shadow-window max-xl:peer-aria-pressed:max-h-[65dvh] max-xl:peer-aria-pressed:[&>div]:min-w-(--screen-width)">
+            <div><Stage w={w} h={h} tone="none" label={alt}><slot /></Stage></div>
+          </div>
+        </div>
+      : <div role="group" aria-label={alt}><slot /></div>}
   </div>
 </section>
 
-<style is:global>
-  .sc-shot { box-shadow: 0 40px 90px -30px rgb(10 30 80 / 0.55); }
-</style>
+<script>
+  document.querySelectorAll<HTMLButtonElement>('[data-zoom]').forEach(button => {
+    const viewport = document.getElementById(button.getAttribute('aria-controls')!)!;
+    button.addEventListener('click', () => {
+      const zoom = button.getAttribute('aria-pressed') !== 'true';
+      button.setAttribute('aria-pressed', String(zoom));
+      button.querySelector('span')!.textContent = zoom ? 'Fit to screen' : 'Zoom in';
+      viewport.scrollTo(0, 0);
+    });
+  });
+</script>

@@ -1,52 +1,50 @@
 ---
-/** Tabbed code panel. Each tab is highlighted at build time in the mono themes. */
 import { Code } from 'astro:components';
-import { monoLight, monoDark } from '../lib/shiki.mjs';
+import { monoDark } from '../lib/shiki.mjs';
+import { CREATE_TICKET, WEBHOOK, REALTIME } from '../lib/samples';
+import Icon from './Icon.astro';
+import { LINKS } from '../lib/site';
+import CopyCommand from './CopyCommand.astro';
 
-type Tab = { label: string; lang: string; code: string; file?: string };
-interface Props {
-  tabs: Tab[];
-  class?: string;
-  id: string;
-}
-const { tabs, class: className = '', id } = Astro.props;
+const tabs = [
+  { label: 'Self-host', href: LINKS.selfHosting, link: 'Deployment options' },
+  { label: 'API', lang: 'bash', code: CREATE_TICKET, href: LINKS.apiReference, link: 'API reference' },
+  { label: 'Webhook', lang: 'http', code: WEBHOOK, href: `${LINKS.docs}/api/webhooks/`, link: 'Webhook guide' },
+  { label: 'Realtime', lang: 'js', code: REALTIME, href: `${LINKS.docs}/api/realtime/`, link: 'Realtime guide' },
+] as const;
+const steps = [
+  'Release signature verified',
+  'Postgres and realtime gateway started',
+  'Database migrations applied',
+  'opendesk is ready',
+];
 ---
-<div class={`overflow-hidden rounded-[8px] border border-line bg-raised shadow-card ${className}`} data-tabs>
-  <div class="flex items-center gap-1 overflow-x-auto border-b border-line bg-surface-2 px-2 h-11" role="tablist">
+<div class="dark overflow-hidden rounded-[14px] border border-line bg-bg text-fg" data-tabs>
+  <div class="flex items-center sm:gap-1 overflow-x-auto border-b border-line bg-surface-2 px-2 py-2" role="tablist" aria-label="Install and developer examples">
     {tabs.map((t, i) => (
-      <button type="button" role="tab" id={`${id}-tab-${i}`} aria-controls={`${id}-panel-${i}`} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1}
-        class="h-7 shrink-0 rounded-md px-2.5 text-[12.5px] text-muted transition-colors hover:text-fg aria-selected:bg-bg aria-selected:text-fg aria-selected:ring-1 aria-selected:ring-line">
+      <button type="button" role="tab" id={`home-code-tab-${i}`} aria-controls={`home-code-panel-${i}`} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1}
+        class="h-8 shrink-0 rounded-md px-1.5 text-[12px] text-muted transition-colors hover:text-fg aria-selected:bg-surface aria-selected:text-fg sm:px-3 sm:text-[13px]">
         {t.label}
       </button>
     ))}
   </div>
   {tabs.map((t, i) => (
-    <div role="tabpanel" id={`${id}-panel-${i}`} aria-labelledby={`${id}-tab-${i}`} hidden={i !== 0} class="od-code">
-      {t.file && <div class="px-5 pt-4 font-mono text-[11px] text-subtle">{t.file}</div>}
-      <Code code={t.code} lang={t.lang as 'js'} themes={{ light: monoLight, dark: monoDark }} defaultColor="light" />
+    <div role="tabpanel" id={`home-code-panel-${i}`} aria-labelledby={`home-code-tab-${i}`} hidden={i !== 0}>
+      <div class="od-code h-[300px] overflow-auto">
+        {'code' in t ? <Code code={t.code} lang={t.lang} theme={monoDark} /> : (
+          <div class="px-4 py-6 font-mono text-[12px] sm:px-6 sm:text-[13px]">
+            <CopyCommand tone="inverse" class="h-auto min-h-11 py-1 [&_code]:whitespace-normal [&_code]:break-all [&_code]:text-[clamp(11px,1.05vw,13px)]" />
+            <ul class="my-6 space-y-2.5 text-body">
+              {steps.map((step) => <li class="flex gap-3"><span class="text-ok">✓</span>{step}</li>)}
+            </ul>
+            <div class="text-muted">Open <span class="text-fg">https://desk.example.com</span><span class="od-caret"></span></div>
+          </div>
+        )}
+      </div>
+      <div class="flex items-center justify-between border-t border-line px-5 py-3 text-[12px] text-muted">
+        <a href={t.href} class="inline-flex items-center gap-1.5 hover:text-fg">{t.link}<Icon name="arrowUpRight" size={13} /></a>
+        <a class="inline-flex items-center gap-1.5 hover:text-fg" href={LINKS.license}><Icon name="scale" size={14} />Apache 2.0</a>
+      </div>
     </div>
   ))}
 </div>
-
-<script>
-  document.querySelectorAll<HTMLElement>('[data-tabs]').forEach((root) => {
-    const tabs = [...root.querySelectorAll<HTMLButtonElement>('[role=tab]')];
-    const select = (i: number) => {
-      tabs.forEach((t, j) => {
-        t.setAttribute('aria-selected', String(i === j));
-        t.tabIndex = i === j ? 0 : -1;
-        const panel = root.querySelector<HTMLElement>(`#${t.getAttribute('aria-controls')}`);
-        if (panel) panel.hidden = i !== j;
-      });
-    };
-    tabs.forEach((t, i) => {
-      t.addEventListener('click', () => select(i));
-      t.addEventListener('keydown', (e) => {
-        if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-        const n = (i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length;
-        select(n);
-        tabs[n].focus();
-      });
-    });
-  });
-</script>

@@ -10,7 +10,7 @@ import type {
   AdminSession,
   AdminJob,
   AuditLog,
-  CollabAccess,
+  ComplimentaryPlan,
   Role,
   TestPlan,
 } from "@/lib/api/types";
@@ -40,7 +40,7 @@ export type MemberRec = { workspace_id: string; user_id: string; role: Role; cre
 
 /** The workspace's subscriptions row (a free workspace has one too, status "none"). */
 export type SubRec = {
-  plan: "free" | "pro" | "collab";
+  plan: "free" | "pro" | "premium";
   status: string;
   interval: "month" | "year";
   seats: number;
@@ -71,7 +71,8 @@ export type WorkspaceRec = {
   suspended_reason: string;
   sub: SubRec;
   limits: AdminLimits;
-  collab: { access: CollabAccess; until: string | null; note: string };
+  /** The instance admin's complimentary plan, ended or not; null without one. */
+  complimentary: { plan: ComplimentaryPlan; until: string | null; note: string } | null;
   collab_accounts: number;
   counts: { tickets: number; open_tickets: number; contacts: number; kb_articles: number; api_keys: number; webhooks: number; brands: number };
   pending_invitations: number;

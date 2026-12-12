@@ -28,17 +28,17 @@ export const INSTANCE: AdminMe["instance"] = {
   self_hosted: false,
 };
 
-// internal/plan's numbers.
+// internal/plan's numbers: the monthly AI allowance and the Collab storage
+// allowance (contracts/collab.md "Storage") per paid seat, pooled.
 const FREE = { mailboxes: 1, members: 1, ai: 0.5 };
-const PRO_AI_PER_SEAT = 10;
-const COLLAB_AI_PER_SEAT = 20;
-/** The Collab storage allowance per paid seat, pooled (contracts/collab.md "Storage"). */
-const COLLAB_STORAGE_GB_PER_SEAT = 25;
+const PER_SEAT = { pro: { ai: 10, storage_gb: 10 }, premium: { ai: 15, storage_gb: 50 } } as const;
+const RANK = { free: 0, pro: 1, premium: 2 } as const;
 
 export const paid = (status: string) => status === "active" || status === "trialing" || status === "past_due";
 
-export function complimentary(w: WorkspaceRec, now = Date.now()): boolean {
-  return w.collab.access === "complimentary" && (!w.collab.until || Date.parse(w.collab.until) > now);
+/** Whether the workspace's complimentary plan is in effect. */
+export function complimentaryActive(w: WorkspaceRec, now = Date.now()): boolean {
+  return !!w.complimentary && (!w.complimentary.until || Date.parse(w.complimentary.until) > now);
 }
 
 /** Members who are not viewers, at least one: what Stripe bills. */
@@ -49,27 +49,30 @@ export function billedSeats(w: WorkspaceRec): number {
   );
 }
 
-/** The plan as the entitlements resolve it: complimentary Collab is collab. */
+/** The plan as the entitlements resolve it, with its seats: the higher of the subscription and the complimentary plan. */
+function resolve(w: WorkspaceRec): { plan: "free" | "pro" | "premium"; seats: number } {
+  let r: { plan: "free" | "pro" | "premium"; seats: number } = { plan: "free", seats: 1 };
+  if (w.sub.plan !== "free" && paid(w.sub.status)) r = { plan: w.sub.plan, seats: Math.max(w.sub.seats, 1) };
+  // A complimentary plan counts the members a subscription would bill.
+  if (complimentaryActive(w) && RANK[w.complimentary!.plan] > RANK[r.plan]) r = { plan: w.complimentary!.plan, seats: billedSeats(w) };
+  return r;
+}
+
 export function planOf(w: WorkspaceRec): Plan {
-  if (complimentary(w)) return "collab";
-  if (w.sub.plan !== "free" && paid(w.sub.status)) return w.sub.plan;
-  return "free";
+  return resolve(w).plan;
 }
 
 export function entitlements(w: WorkspaceRec) {
-  const seats = Math.max(w.sub.seats, 1);
-  let e: { max_mailboxes: number; max_members: number; monthly_ai_usd: number; unlimited_ai: boolean; collab: boolean };
-  if (w.sub.plan === "collab" && paid(w.sub.status)) e = { max_mailboxes: 0, max_members: 0, monthly_ai_usd: COLLAB_AI_PER_SEAT * seats, unlimited_ai: false, collab: true };
-  else if (w.sub.plan === "pro" && paid(w.sub.status)) e = { max_mailboxes: 0, max_members: 0, monthly_ai_usd: PRO_AI_PER_SEAT * seats, unlimited_ai: false, collab: false };
-  else e = { max_mailboxes: FREE.mailboxes, max_members: FREE.members, monthly_ai_usd: FREE.ai, unlimited_ai: false, collab: false };
-  if (!e.collab && complimentary(w)) e = { ...e, max_mailboxes: 0, max_members: 0, monthly_ai_usd: COLLAB_AI_PER_SEAT * billedSeats(w), collab: true };
+  const { plan, seats } = resolve(w);
+  const e =
+    plan === "free"
+      ? { max_mailboxes: FREE.mailboxes, max_members: FREE.members, monthly_ai_usd: FREE.ai, unlimited_ai: false, collab: false, collab_storage_gb: 0 }
+      : { max_mailboxes: 0, max_members: 0, monthly_ai_usd: PER_SEAT[plan].ai * seats, unlimited_ai: false, collab: true, collab_storage_gb: PER_SEAT[plan].storage_gb * seats };
   if (w.limits.max_mailboxes !== null) e.max_mailboxes = w.limits.max_mailboxes;
   if (w.limits.max_members !== null) e.max_members = w.limits.max_members;
   if (w.limits.monthly_ai_usd !== null) e.monthly_ai_usd = w.limits.monthly_ai_usd;
-  // Only the collab plan stores Collab mail; without it there is nothing to bound.
-  const storageSeats = w.sub.plan === "collab" && paid(w.sub.status) ? seats : billedSeats(w);
-  const collab_storage_gb = w.limits.collab_storage_gb ?? (e.collab ? COLLAB_STORAGE_GB_PER_SEAT * storageSeats : 0);
-  return { ...e, collab_storage_gb };
+  if (w.limits.collab_storage_gb !== null) e.collab_storage_gb = w.limits.collab_storage_gb;
+  return e;
 }
 
 // ─── Users ─────────────────────────────────────────────────────────────────
@@ -148,8 +151,9 @@ export function workspaceView(w: WorkspaceRec): AdminWorkspace {
     entitlements: { max_mailboxes: e.max_mailboxes, max_members: e.max_members, monthly_ai_usd: e.monthly_ai_usd, unlimited_ai: e.unlimited_ai, collab_storage_gb: e.collab_storage_gb },
     limits: { ...w.limits },
     subscription: { ...w.sub, billed_seats: billedSeats(w) },
+    complimentary: w.complimentary ? { ...w.complimentary, active: complimentaryActive(w) } : null,
     // About 1.7 GB of mail text an account, enough to show the allowance in use.
-    collab: { ...w.collab, enabled: e.collab, accounts: w.collab_accounts, storage_used_bytes: Math.round(w.collab_accounts * 1.7 * 1024 ** 3) },
+    collab: { enabled: e.collab, accounts: w.collab_accounts, storage_used_bytes: Math.round(w.collab_accounts * 1.7 * 1024 ** 3) },
     ai: {
       remaining_usd: micro(Math.max(e.monthly_ai_usd - included, 0) + w.ai.purchased_usd),
       monthly_usd: e.monthly_ai_usd,

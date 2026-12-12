@@ -15,35 +15,28 @@ const meta = (p: (typeof posts)[number]) => ({
 });
 ---
 <Layout cta={{ painting: 'pampas' }} title="Blog" description="Notes from the team building opendesk, the open-source helpdesk: releases, engineering and how we think about support software.">
-  <!-- Masthead. -->
-  <header class="container-page pt-8 md:pt-12">
-    <div class="flex flex-wrap items-center gap-x-6 gap-y-2 pb-3 font-mono text-[11.5px] uppercase tracking-[0.08em] text-muted">
-      <span class="text-fg">opendesk</span>
-      <span>The blog</span>
-      {cover && <span class="ml-auto">Latest <time datetime={cover.data.pubDate.toISOString()}>{formatDate(cover.data.pubDate)}</time></span>}
+  <header class="page-width flex flex-wrap items-end justify-between gap-5 border-b border-line pt-12 pb-9 md:pt-16">
+    <div>
+      <div class="label">Blog</div>
+      <h1 class="page-title mt-4">Notes from the desk.</h1>
+      <p class="lede mt-4">Releases, engineering and support at opendesk.</p>
     </div>
-    <div class="border-y-[3px] border-double border-fg py-6 md:py-8">
-      <h1 class="text-[56px] font-semibold leading-[0.88] tracking-[-0.065em] text-fg sm:text-[96px] lg:text-[148px] xl:text-[176px]">Notes from the desk.</h1>
-    </div>
-    <div class="flex flex-wrap items-center gap-x-6 gap-y-3 border-b border-line py-3 text-[14px] text-muted">
-      <span>Releases, engineering and how we think about support software.</span>
-      <a href="/blog/rss.xml" class="ml-auto inline-flex items-center gap-2 font-mono text-[12.5px] text-fg underline decoration-line-strong underline-offset-4 hover:decoration-fg"><Icon name="rss" size={13} />Subscribe with RSS</a>
-    </div>
+    <a href="/blog/rss.xml" class="btn btn-ghost"><Icon name="rss" size={15} />Subscribe with RSS</a>
   </header>
 
   {cover && (() => {
     const m = meta(cover);
     return (
-      <section class="container-page mt-10 md:mt-14" aria-label="Cover story">
-        <a href={`/blog/${cover.id}/`} class="group grid gap-8 lg:grid-cols-12 lg:gap-12">
-          <PaintedThumb painting={m.painting} sizes="(min-width: 1024px) 66vw, 100vw" mark={72} priority class="aspect-[4/3] rounded-[22px] sm:aspect-[16/10] lg:col-span-8 md:rounded-[28px]" />
-          <div class="flex flex-col lg:col-span-4 lg:py-2">
+      <section class="page-width mt-10" aria-label="Cover story">
+        <a href={`/blog/${cover.id}/`} class="group grid items-center gap-7 lg:grid-cols-12 lg:gap-12">
+          <PaintedThumb painting={m.painting} sizes="(min-width: 1024px) 55vw, 100vw" mark={52} priority class="aspect-[16/10] rounded-2xl lg:col-span-7" />
+          <div class="flex flex-col lg:col-span-5">
             <div class="flex items-center gap-3 font-mono text-[11.5px] uppercase tracking-[0.08em] text-muted">
-              <span class="text-fg">Cover story</span>{m.tag && <span>· {m.tag}</span>}
+              <span class="text-fg">Latest</span>{m.tag && <span>· {m.tag}</span>}
             </div>
-            <h2 class="mt-5 text-balance text-[40px] font-semibold leading-[0.98] tracking-[-0.05em] text-fg md:text-[56px]">{cover.data.title}</h2>
-            <p class="mt-5 text-[18px] leading-[1.55] text-body">{cover.data.description}</p>
-            <div class="mt-8 border-t border-line pt-4 font-mono text-[12px] uppercase tracking-[0.06em] text-muted lg:mt-auto">
+            <h2 class="h-section mt-4">{cover.data.title}</h2>
+            <p class="mt-4 text-[17px] leading-relaxed text-muted">{cover.data.description}</p>
+            <div class="mt-6 text-sm text-muted">
               {cover.data.author} · <time datetime={cover.data.pubDate.toISOString()}>{formatDate(cover.data.pubDate)}</time> · {m.minutes} min
             </div>
             <span class="mt-5 inline-flex items-center gap-2 text-[15px] font-medium text-fg">Read the story<Icon name="arrowRight" size={15} class="transition-transform group-hover:translate-x-1" /></span>
@@ -54,7 +47,7 @@ const meta = (p: (typeof posts)[number]) => ({
   })()}
 
   {rest.length > 0 && (
-    <section class="container-page mt-20 md:mt-28" aria-label="More stories">
+    <section class="page-section" aria-label="More stories">
       <div class="flex items-center gap-4 font-mono text-[11.5px] uppercase tracking-[0.08em] text-fg"><span>More stories</span><span class="h-px flex-1 bg-line"></span></div>
       <div class="mt-8 grid gap-x-10 gap-y-14 md:grid-cols-2 lg:grid-cols-3">
         {rest.map((p) => {
@@ -73,23 +66,23 @@ const meta = (p: (typeof posts)[number]) => ({
   )}
 
   <!-- The back pages: where to talk to us and follow along. -->
-  <section class="container-page mt-20 md:mt-28" aria-label="Also from opendesk">
-    <div class="grid border-t-[3px] border-double border-fg md:grid-cols-3 md:divide-x md:divide-line">
+  <section class="page-section" aria-label="Also from opendesk">
+    <div class="grid border-t border-line md:grid-cols-3 md:divide-x md:divide-line">
       <div class="py-8 md:pr-8">
         <div class="font-mono text-[11.5px] uppercase tracking-[0.08em] text-fg">Talk to us</div>
-        <p class="mt-6 text-[22px] font-semibold leading-[1.2] tracking-[-0.03em] text-fg">Questions, ideas and what you are building, with the team and other people running opendesk.</p>
+        <p class="mt-4 text-[15px] leading-relaxed text-muted">Questions, ideas and what you are building, with the team and other people running opendesk.</p>
         <a href={LINKS.discord} class="link-arrow mt-5"><Icon name="discord" size={14} />Join the Discord<Icon name="arrowRight" size={14} /></a>
       </div>
       <div class="border-t border-line py-8 md:border-t-0 md:px-8">
         <div class="font-mono text-[11.5px] uppercase tracking-[0.08em] text-fg">Read the source</div>
-        <p class="mt-6 text-[22px] font-semibold leading-[1.2] tracking-[-0.03em] text-fg">opendesk is built in public. The code behind every post is there to read and run.</p>
+        <p class="mt-4 text-[15px] leading-relaxed text-muted">opendesk is built in public. The code behind every post is there to read and run.</p>
         <a href={LINKS.github} class="link-arrow mt-5"><Icon name="github" size={14} />opendesk on GitHub<Icon name="arrowRight" size={14} /></a>
       </div>
       <div class="border-t border-line py-8 md:border-t-0 md:pl-8">
         <div class="font-mono text-[11.5px] uppercase tracking-[0.08em] text-fg">Subscribe</div>
-        <p class="mt-6 text-[15px] leading-relaxed text-muted">New posts in your reader as they are published. No account, no email list.</p>
+        <p class="mt-4 text-[15px] leading-relaxed text-muted">New posts in your reader as they are published. No account, no email list.</p>
         <a href="/blog/rss.xml" class="btn btn-primary mt-5"><Icon name="rss" size={14} />RSS feed</a>
-        <div class="mt-8 border-t border-line pt-5 text-[14px] text-muted">Running a support team? <a href={LINKS.signup} class="text-fg underline decoration-line-strong underline-offset-4 hover:decoration-fg">Start free</a> or <a href={LINKS.selfHostQuickstart} class="text-fg underline decoration-line-strong underline-offset-4 hover:decoration-fg">self-host it</a>.</div>
+        <div class="mt-4 text-[14px] text-muted">Running a support team? <a href={LINKS.signup} class="text-fg underline decoration-line-strong underline-offset-4 hover:decoration-fg">Start free</a> or <a href={LINKS.selfHostQuickstart} class="text-fg underline decoration-line-strong underline-offset-4 hover:decoration-fg">self-host it</a>.</div>
       </div>
     </div>
   </section>

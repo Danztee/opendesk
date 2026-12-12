@@ -54,9 +54,9 @@ const byFeature: [string, number, number][] = [
 const spent = arriving.reduce((s, c) => s + c.cost, 0);
 const end = { used: USED + spent, remaining: MONTHLY - USED - spent + PURCHASED };
 ---
-<div class="relative h-full overflow-hidden rounded-[22px] ring-1 ring-line" data-live data-usage data-monthly={MONTHLY} data-used={USED} data-purchased={PURCHASED}>
+<div class="relative h-full overflow-hidden rounded-2xl ring-1 ring-line" data-live data-usage data-monthly={MONTHLY} data-used={USED} data-purchased={PURCHASED}>
   <Backdrop name="autumn-hills" sizes="(min-width: 1024px) 60vw, 100vw" class="absolute inset-0 h-full w-full" style="object-position:50% 60%" />
-  <div class="relative grid h-full content-center gap-3 p-3 sm:p-6 md:grid-cols-2 md:p-8 lg:p-10" data-seq data-hold="5200" role="img" aria-label="An AI balance in US dollars going down as Ollie answers a chat, triages, summarizes and looks up an order. A failed draft costs nothing.">
+  <div class="relative grid h-full content-center gap-3 p-3 sm:p-6 md:grid-cols-2 md:p-8 xl:p-6" data-seq data-hold="5200" role="img" aria-label="An AI balance in US dollars going down as Ollie answers a chat, triages, summarizes and looks up an order. A failed draft costs nothing.">
     <!-- The balance, as in Settings > Plan and billing. -->
     <div class="flex flex-col rounded-[16px] bg-bg text-left shadow-[0_30px_60px_-30px_rgb(80_30_20/0.45)] ring-1 ring-line" aria-hidden="true">
       <div class="border-b border-line px-5 py-4">
@@ -64,7 +64,7 @@ const end = { used: USED + spent, remaining: MONTHLY - USED - spent + PURCHASED 
         <div class="mt-0.5 text-[12px] leading-[17px] text-muted">The monthly allowance resets each period; AI usage you add is spent after it and never expires.</div>
       </div>
       <div class="flex-1 px-5 py-5">
-        <div class="flex items-center gap-3">
+        <div class="flex flex-wrap items-center gap-2">
           <span class="flex size-9 items-center justify-center rounded-[9px] bg-[color-mix(in_oklab,var(--c-violet)_12%,transparent)] text-[var(--c-violet)]"><Icon name="sparkles" size={17} /></span>
           <span class="text-[30px] font-semibold leading-none tracking-[-0.03em] tabular-nums text-fg" data-cr-remaining>{usd(end.remaining, true)}</span>
           <span class="text-[12.5px] text-muted">remaining</span>

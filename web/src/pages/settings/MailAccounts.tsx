@@ -22,7 +22,7 @@ import type { MailAccount } from "@/lib/api/types";
 import { errorMessage } from "@/lib/api/client";
 import { useCanAct, useCollab, useSettingsAccounts } from "@/lib/collab/hooks";
 import { relLong } from "@/lib/format";
-import { useSession } from "@/lib/session";
+import { atLeast, useRole, useSession } from "@/lib/session";
 
 const stateOf: Record<MailAccount["status"], ItemState> = { active: "active", syncing: "pending", error: "failing", paused: "paused" };
 const oauthErrors = ["oauth_state", "access_denied", "provider_error", "account_conflict", "collab_required", "forbidden", "internal"] as const;
@@ -66,6 +66,8 @@ export default function MailAccounts() {
   const collab = useCollab();
   const canAct = useCanAct();
   const me = useSession((s) => s.user?.id);
+  // Plan and billing is for owners and admins: they're the ones who can upgrade.
+  const canUpgrade = atLeast(useRole(), "admin");
   const { data, isLoading } = useSettingsAccounts();
   // First run for a shared inbox lands here with the Connect dialog open (?connect=1).
   const [connect, setConnect] = useState(search.connect === "1");
@@ -97,9 +99,9 @@ export default function MailAccounts() {
             title={t("accounts.upsell.title")}
             description={collab.status?.reason === "disabled" ? t("accounts.upsell.disabled") : t("accounts.upsell.description")}
             action={
-              collab.status?.reason === "plan" ? (
+              collab.status?.reason === "plan" && canUpgrade ? (
                 <Button variant="primary" onClick={() => void navigate({ to: "/settings/billing", search: {} })}>
-                  {t("accounts.upsell.title")}
+                  {t("accounts.upsell.upgrade")}
                 </Button>
               ) : undefined
             }

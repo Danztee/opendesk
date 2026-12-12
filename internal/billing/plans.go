@@ -18,10 +18,10 @@ import (
 // registerPlansAPI adds switching a subscription between the paid plans.
 func (s *svc) registerPlansAPI(api huma.API) {
 	huma.Register(api, huma.Operation{OperationID: "change-billing-plan", Method: http.MethodPost, Path: "/v1/billing/change-plan",
-		Summary: "Switch the subscription between Pro and Collab", Tags: []string{"Billing"}},
+		Summary: "Switch the subscription between Pro and Premium", Tags: []string{"Billing"}},
 		func(ctx context.Context, in *struct {
 			Body struct {
-				Plan string `json:"plan" enum:"pro,collab" doc:"collab only when the plan is offered to the workspace"`
+				Plan string `json:"plan" enum:"pro,premium"`
 			}
 		}) (*struct{ Body Billing }, error) {
 			if !s.enabled() {
@@ -50,14 +50,14 @@ func (s *svc) changePlan(ctx context.Context, wid uuid.UUID, target string) (Bil
 		return Billing{}, httpx.Wrap(err)
 	}
 	var cur struct {
-		plan, status, interval, access string
-		subID                          *string
-		changes                        int
+		plan, status, interval string
+		subID                  *string
+		changes                int
 	}
-	if err := s.d.DB.Pool.QueryRow(ctx, `SELECT plan, status, interval, collab_access, stripe_subscription_id,
+	if err := s.d.DB.Pool.QueryRow(ctx, `SELECT plan, status, interval, stripe_subscription_id,
 			(SELECT count(*) FROM audit_logs WHERE workspace_id = $1 AND action = 'billing.plan_changed')
 		FROM subscriptions WHERE workspace_id = $1`, wid).
-		Scan(&cur.plan, &cur.status, &cur.interval, &cur.access, &cur.subID, &cur.changes); err != nil {
+		Scan(&cur.plan, &cur.status, &cur.interval, &cur.subID, &cur.changes); err != nil {
 		return Billing{}, httpx.Wrap(err)
 	}
 	from := paidPlan(cur.plan, cur.status)
@@ -67,12 +67,9 @@ func (s *svc) changePlan(ctx context.Context, wid uuid.UUID, target string) (Bil
 	if from == target {
 		return Billing{}, httpx.E(409, "already_on_plan", "This workspace is already on this plan.")
 	}
-	if target == plan.Collab && !collabOpen(cur.access) {
-		return Billing{}, errPlanUnavailable()
-	}
 	price := s.planPrice(target, cur.interval)
 	if price == "" {
-		if target == plan.Collab && !s.collabPriced() {
+		if target == plan.Premium && !s.premiumPriced() {
 			return Billing{}, errPlanNotPriced()
 		}
 		return Billing{}, httpx.E(422, "interval_unavailable", "This plan is not available with "+cur.interval+"ly billing.")

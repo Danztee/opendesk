@@ -73,6 +73,25 @@
     "error": "Algo salió mal. Inténtalo de nuevo.",
     "offline": "No se puede conectar con el servidor. Revisa tu conexión."
   },
+  "chat_verify": {
+    "page_title": "Confirma tu dirección de correo electrónico",
+    "title": "Confirma tu dirección de correo electrónico",
+    "body": "Confirma que esta dirección es tuya para que {{brand}} sepa que el chat es realmente tuyo.",
+    "button": "Confirmar correo electrónico",
+    "not_you": "¿No eres tú? Cierra esta página y no cambiará nada.",
+    "done_title": "Tu dirección de correo electrónico está confirmada",
+    "already_title": "Tu dirección de correo electrónico ya está confirmada",
+    "done_body": "{{brand}} ya sabe que el chat de {{email}} es tuyo. Puedes cerrar esta página y seguir chateando.",
+    "invalid_title": "Este enlace no es válido",
+    "invalid_body": "Puede que haya caducado o que ya se haya usado. Pide un nuevo correo en el chat.",
+    "error": "Algo salió mal. Inténtalo de nuevo.",
+    "offline": "No se puede conectar con el servidor. Revisa tu conexión.",
+    "email_subject": "Confirma tu correo electrónico para {{brand}}",
+    "email_intro": "Gracias por chatear con {{brand}}. Confirma que esta dirección es tuya para que el equipo sepa que de verdad eres tú.",
+    "email_meanwhile": "Mientras tanto, puedes seguir chateando.",
+    "email_expiry": "El enlace funciona durante {{hours}} horas.",
+    "email_reason": "Recibes este correo porque esta dirección se indicó en el chat de un sitio web de {{brand}}. Si no fuiste tú, ignóralo y no cambiará nada."
+  },
   "footer": {
     "powered_by": "Con la tecnología de",
     "language": "Idioma"
@@ -123,6 +142,7 @@
       "unknown_customer": "No encontramos ningún cliente con ese correo electrónico. Contacta con el equipo que te dio acceso.",
       "blocked": "Esta cuenta no puede iniciar sesión. Contacta con el equipo para obtener ayuda.",
       "relink_required": "Tu cuenta en el proveedor ha cambiado. Pide al equipo que permita un nuevo inicio de sesión y vuelve a intentarlo.",
+      "transient_name_id": "El proveedor de inicio de sesión envía un identificador distinto cada vez, así que no podemos reconocerte. Contacta con el equipo para obtener ayuda.",
       "identity_revoked": "Este inicio de sesión se eliminó. Contacta con el equipo para obtener ayuda.",
       "access_denied": "Se canceló el inicio de sesión.",
       "provider_unavailable": "No pudimos conectar con el proveedor de inicio de sesión. Inténtalo de nuevo.",

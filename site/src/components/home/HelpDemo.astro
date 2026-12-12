@@ -1,0 +1,57 @@
+---
+import Icon from '../Icon.astro';
+
+const articles = [
+  ['Working offline', 'Open a notebook’s menu and turn on Available offline. Changes sync when you reconnect to Wi-Fi.'],
+  ['Export a notebook to PDF', 'Choose Export from the notebook menu, then select PDF. You can save the whole notebook or just the current page.'],
+  ['Change your billing email', 'Open Settings, then Billing. Under Invoice details, enter the new address and save your changes.'],
+  ['Change a delivery address', 'Open Orders and choose Edit address before the order ships. If it has shipped, contact the carrier.'],
+  ['Invite a teammate', 'Open Workspace settings and select Members. Choose Invite, enter their email and pick a role.'],
+  ['Cancel a duplicate order', 'Open Orders and select the extra order. Choose Cancel order before it ships to get a full refund.'],
+];
+---
+<div class="help relative isolate flex h-full flex-col justify-end px-[6%] pt-8">
+  <div class="mx-auto flex h-full w-full max-w-[414px] flex-col overflow-hidden rounded-t-xl bg-raised shadow-window">
+    <div class="border-b border-line px-5 pt-5 pb-4">
+      <div class="flex items-center gap-2 text-[13px] font-medium text-body">
+        <img src="/demo/margin.svg" alt="" width="22" height="22" class="rounded-md" /> Margin Help Center
+      </div>
+      <div class="mt-4 text-[24px] font-semibold tracking-[-0.04em]">How can we help?</div>
+      <label class="mt-3 flex items-center gap-2 rounded-lg border border-line-strong px-3 shadow-xs focus-within:ring-2 focus-within:ring-info/40">
+        <Icon name="search" class="shrink-0 text-muted" size={16} />
+        <input aria-label="Search sample help articles" type="search" placeholder="Search for answers…" class="min-w-0 flex-1 bg-transparent py-2.5 text-[16px] focus-visible:outline-none md:text-[14px]" />
+      </label>
+    </div>
+    <div data-results class="overflow-y-auto px-5" aria-label="Sample help articles">
+      {articles.map(([title, body]) => (
+        <details name="help-articles" class="group border-b border-line-soft">
+          <summary class="flex cursor-pointer list-none items-center gap-2.5 py-3.5 text-[13px] font-medium hover:text-info"><Icon name="fileText" size={15} class="shrink-0 text-muted" />{title}<Icon name="chevronDown" class="ml-auto shrink-0 text-muted group-open:rotate-180" size={14} /></summary>
+          <p class="pb-4 pl-[25px] text-[13px] leading-relaxed text-body">{body}</p>
+        </details>
+      ))}
+      <p class="py-4 text-sm text-muted" role="status" hidden>No matches. Try “offline” or “billing”.</p>
+    </div>
+  </div>
+</div>
+<script>
+  const search = document.querySelector<HTMLInputElement>('.help input')!;
+  const results = document.querySelector<HTMLElement>('[data-results]')!;
+  const articles = [...results.querySelectorAll('details')];
+  for (const article of articles) {
+    article.addEventListener('toggle', () => {
+      if (!article.open) return;
+      const bottom = article.getBoundingClientRect().bottom - results.getBoundingClientRect().bottom;
+      if (bottom > 0) results.scrollTop += bottom;
+    });
+  }
+  search.addEventListener('input', () => {
+    const words = search.value.toLowerCase().trim().split(/\s+/);
+    for (const article of articles) {
+      article.open = false;
+      const text = article.textContent.toLowerCase();
+      article.hidden = !words.every((word) => text.includes(word));
+    }
+    results.querySelector<HTMLElement>('[role=status]')!.hidden = articles.some((a) => !a.hidden);
+    results.scrollTop = 0;
+  });
+</script>

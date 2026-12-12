@@ -199,7 +199,7 @@ func (w *world) billed(allowance int64) {
 }
 
 func (w *world) allow(allowance int64) {
-	mustExec(w.t, w.d, `UPDATE subscriptions SET plan = 'collab', status = 'active', seats = 1, collab_storage_override = $2
+	mustExec(w.t, w.d, `UPDATE subscriptions SET plan = 'premium', status = 'active', seats = 1, collab_storage_override = $2
 		WHERE workspace_id = $1`, w.wid, allowance)
 }
 

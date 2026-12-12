@@ -17,8 +17,8 @@ interface Props {
 const { painting = 'big-cloud', class: className = '' } = Astro.props;
 const mark = 'M11 4h12a7 7 0 0 1 7 7v12a7 7 0 0 1-7 7h-12a7 7 0 0 1-7-7v-12a7 7 0 0 1 7-7Z M47 4a13 13 0 1 1 0 26a13 13 0 1 1 0-26Z M11 34h12a7 7 0 0 1 7 7v12a7 7 0 0 1-7 7h-12a7 7 0 0 1-7-7v-12a7 7 0 0 1 7-7Z M41 34h12a7 7 0 0 1 7 7v12a7 7 0 0 1-7 7h-12a7 7 0 0 1-7-7v-12a7 7 0 0 1 7-7Z';
 ---
-<div class={`relative isolate overflow-hidden rounded-[22px] md:rounded-[28px] ${className}`}>
-  <Backdrop name={painting} priority sizes="(min-width: 1024px) 50vw, 100vw" class="absolute inset-0 -z-10 h-full w-full" style="object-position:50% 30%" />
+<div class={`relative isolate overflow-hidden rounded-2xl ${className}`}>
+  <Backdrop name={painting} priority sizes="(min-width: 1024px) 50vw, 100vw" class="absolute inset-0 -z-10 h-full w-full dark:brightness-65" style="object-position:50% 30%" />
   <div class="flex h-full items-center px-3 py-8 sm:px-8 md:py-12">
     <Stage w={560} h={560} tone="none" label={`A question to ${EMAIL} arriving in the opendesk inbox, and the team answering it.`}>
       <div class="float-card left-[20px] top-[20px] flex h-[520px] w-[520px] flex-col text-left !rounded-[14px]" data-seq data-hold="5200">

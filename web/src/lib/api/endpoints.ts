@@ -1,6 +1,6 @@
 // Typed wrappers for every endpoint in contracts/api.md.
 
-import { download, http, stream, streamEvents, type StreamHandlers } from "./client";
+import { download, downloadPost, http, stream, streamEvents, type StreamHandlers } from "./client";
 import type * as T from "./types";
 import { creatingTicket } from "../ownTickets";
 import { uiLanguage } from "@/i18n";
@@ -17,6 +17,8 @@ export type TicketListQuery = ListQuery & {
   team_id?: string;
   /** The same values as team_id: tickets of none of them. */
   team_not?: string;
+  /** With team_id: also the tickets assigned to the leads and members of the teams it names. */
+  team_members?: boolean;
   mailbox_id?: string;
   /** Mailbox ids, comma separated: tickets whose reply address is none of them. */
   mailbox_not?: string;
@@ -132,11 +134,24 @@ export type CreateTicketBody = {
   tags?: string[];
   fields?: T.FieldValues;
   status?: T.TicketStatus;
+  /** An email reply: more people it goes to, after the contact. */
+  to?: ({ contact_id: string } | { email: string })[];
   /** An email reply's copies. */
   cc?: string[];
   bcc?: string[];
   /** Files on the first message (POST /v1/attachments). */
   attachment_ids?: string[];
+};
+
+/** PUT /v1/tickets/{id}/reply-draft: the reply as it is being written. */
+export type ReplyDraftBody = {
+  body_html: string;
+  attachment_ids: string[];
+  to?: string[];
+  cc?: string[];
+  bcc?: string[];
+  mailbox_id?: string;
+  from_account?: { account_id: string; email?: string; reply_to?: string };
 };
 
 export type SendMessageBody = {
@@ -156,6 +171,45 @@ export type SendMessageBody = {
   from_account?: { account_id: string; email?: string; reply_to?: string };
   /** Saved replies used in this message: their actions apply to the ticket once it is added. */
   saved_reply_ids?: string[];
+};
+
+/** The credentials an admin pastes to connect a WhatsApp number (contracts/whatsapp.md). */
+export type WhatsAppCredentialsBody = {
+  phone_number_id: string;
+  waba_id: string;
+  access_token: string;
+  app_secret: string;
+  /** One is generated when empty; update keeps the connection's. */
+  verify_token?: string;
+  /** The Graph API version; the server's default when empty. */
+  api_version?: string;
+};
+
+export type WhatsAppConnectBody = {
+  /** The number's verified name when empty. */
+  name?: string;
+  /** The brand its tickets belong to; the workspace's default brand when empty. */
+  brand_id?: string;
+  credentials: WhatsAppCredentialsBody;
+};
+
+export type WhatsAppUpdateBody = {
+  name?: string;
+  /** Replacement credentials for the same phone number. */
+  credentials?: WhatsAppCredentialsBody;
+};
+
+/** Sends an approved template, also outside the 24 hour window (contracts/whatsapp.md "Templates"). */
+export type WhatsAppTemplateSendBody = {
+  template_id: string;
+  /** One value per `{{1}}` or `{{name}}` placeholder of the body, keyed by it. */
+  params?: Record<string, string>;
+  /** The value (not the approved text) of a text header's one placeholder. */
+  header_text?: string;
+  /** An uploaded attachment for an image, video or document header: its opendesk attachment id. */
+  header_media_id?: string;
+  /** URL button values, keyed by the button's index. */
+  button_urls?: Record<string, string>;
 };
 
 /** Starts a third-party thread (contracts/api.md "Threads"). */
@@ -202,7 +256,15 @@ export type TeamBody = Partial<
 export type BrandBody = Partial<Pick<T.Brand, "name" | "slug" | "color" | "locale">> & {
   help_center?: Partial<Pick<T.Brand["help_center"], "enabled" | "title">>;
   /** Omit the secret to keep the saved one (same issuer and client id). */
-  portal_auth?: { mode: T.PortalAuthMode; issuer?: string; client_id?: string; client_secret?: string; create_contacts?: boolean };
+  portal_auth?: {
+    mode: T.PortalAuthMode;
+    protocol?: T.PortalSsoProtocol;
+    issuer?: string;
+    client_id?: string;
+    client_secret?: string;
+    create_contacts?: boolean;
+    saml?: Pick<T.PortalSamlSettings, "idp_entity_id" | "idp_sso_url" | "idp_certificates"> & { email_attribute?: string; name_attribute?: string };
+  };
 };
 export type WidgetBody = { brand_id?: string; name?: string; team_id?: string | null; bot_id?: string | null; settings?: Partial<T.WidgetSettings> };
 export type RoutingRuleBody = Partial<Pick<T.RoutingRule, "name" | "enabled" | "match" | "conditions" | "team_id" | "skill_ids">>;
@@ -262,6 +324,10 @@ export const api = {
     totpEnable: (code: string) =>
       http.post<{ recovery_codes: string[] }>("/v1/auth/totp/enable", { code }, { workspace: false }),
     totpDisable: (code: string) => http.post<void>("/v1/auth/totp/disable", { code }, { workspace: false }),
+  },
+  signatureImages: {
+    /** PNG, JPEG, GIF or WebP, at most 5 MB: a public, stable URL for an <img> in a signature. */
+    upload: (file: File | Blob) => http.create<T.SignatureImage>("/v1/signature-images", imageForm(file)),
   },
   me: {
     get: () => http.get<T.Me>("/v1/me", { workspace: false }),
@@ -356,7 +422,7 @@ export const api = {
     dismiss: () => http.post<void>("/v1/onboarding/dismiss"),
   },
   invitations: {
-    list: () => http.get<T.Page<T.Invitation>>("/v1/invitations"),
+    list: (q?: ListQuery) => http.get<T.Page<T.Invitation>>("/v1/invitations", { query: q }),
     create: (b: { email: string; role: T.Role }) => http.create<T.Invitation>("/v1/invitations", b),
     revoke: (id: string) => http.del(`/v1/invitations/${id}`),
     link: (id: string) => http.post<{ url: string; expires_at: string }>(`/v1/invitations/${id}/link`),
@@ -478,6 +544,29 @@ export const api = {
     rotateWebhook: (id: string) => http.post<T.PhoneConnection>(`/v1/phone/connections/${id}/rotate-webhook`),
     disconnect: (id: string) => http.del(`/v1/phone/connections/${id}`),
     lines: () => http.get<{ data: T.PhoneLine[] }>("/v1/phone/lines"),
+    /** A call's recording, for a provider that only serves it to the connection (the audio, not a link). */
+    recording: (callId: string) => download(`/v1/phone/calls/${callId}/recording`),
+  },
+  /** Settings > WhatsApp: numbers connected through Meta's Cloud API (contracts/whatsapp.md). */
+  whatsapp: {
+    connections: () => http.get<{ data: T.WhatsAppConnection[] }>("/v1/whatsapp/connections"),
+    connect: (b: WhatsAppConnectBody) => http.create<T.WhatsAppConnection>("/v1/whatsapp/connections", b),
+    update: (id: string, b: WhatsAppUpdateBody) => http.patch<T.WhatsAppConnection>(`/v1/whatsapp/connections/${id}`, b),
+    /** Checks the credentials at Meta and records the outcome on the connection. */
+    test: (id: string) => http.post<T.WhatsAppConnection>(`/v1/whatsapp/connections/${id}/test`),
+    /** Points the Meta app's webhook at this connection. */
+    subscribe: (id: string) => http.post<T.WhatsAppConnection>(`/v1/whatsapp/connections/${id}/subscribe`),
+    disconnect: (id: string) => http.del(`/v1/whatsapp/connections/${id}`),
+    /** Synced templates; every connection's when none is named. */
+    templates: (connectionId?: string) =>
+      http.get<{ data: T.WhatsAppTemplate[] }>("/v1/whatsapp/templates", { query: connectionId ? { connection_id: connectionId } : undefined }),
+    /** Pulls the templates an admin approved at Meta; every connection's when none is named. */
+    syncTemplates: (connectionId?: string) =>
+      http.post<{ data: T.WhatsAppTemplate[]; synced: number }>("/v1/whatsapp/templates/sync", connectionId ? { connection_id: connectionId } : {}),
+    /** The connection a WhatsApp ticket's replies go out from and its 24 hour window. */
+    ticket: (ticketId: string) => http.get<T.WhatsAppTicketState>(`/v1/tickets/${ticketId}/whatsapp`),
+    /** Sends a template on the ticket's WhatsApp conversation, in the window or outside it. */
+    sendTemplate: (ticketId: string, b: WhatsAppTemplateSendBody) => http.create<T.Message>(`/v1/tickets/${ticketId}/whatsapp-template`, b),
   },
   ticketPanels: {
     list: () => http.get<{ data: T.TicketPanel[] }>("/v1/ticket-panels"),
@@ -614,6 +703,8 @@ export const api = {
     /** Admin: removes a deleted message's text, files and original email for good. */
     purgeMessage: (id: string, messageId: string) => http.post<T.Message>(`/v1/tickets/${id}/messages/${messageId}/purge`),
     activities: (id: string) => http.get<T.Page<T.Activity>>(`/v1/tickets/${id}/activities`),
+    /** The customer's other tickets, from any of their addresses: newest first, at most 50, with how many in all. */
+    customerTickets: (id: string) => http.get<{ data: T.CustomerPastTicket[]; total: number }>(`/v1/tickets/${encodeURIComponent(id)}/customer-tickets`),
     /** A teammate is writing a reply: the chat's visitor sees them typing. */
     typing: (id: string, opts?: { workspace?: string }) => http.post<void>(`/v1/tickets/${id}/typing`, undefined, opts),
     /** The ticket's shared draft (contracts/api.md "Drafts"): staged for the team, sent by whoever picks it up. */
@@ -624,8 +715,12 @@ export const api = {
     /** My own unsent reply on the ticket, saved as I type (contracts/api.md "Reply drafts"). */
     replyDraft: {
       get: (id: string) => http.get<{ draft: T.ReplyDraft | null }>(`/v1/tickets/${id}/reply-draft`),
-      save: (id: string, b: { body_html: string; attachment_ids: string[] }) => http.put<{ draft: T.ReplyDraft | null }>(`/v1/tickets/${id}/reply-draft`, b),
+      save: (id: string, b: ReplyDraftBody) => http.put<{ draft: T.ReplyDraft | null }>(`/v1/tickets/${id}/reply-draft`, b),
       discard: (id: string) => http.del(`/v1/tickets/${id}/reply-draft`),
+      schedule: (id: string, send_at: string, reply?: SendMessageBody) =>
+        http.post<{ draft: T.ReplyDraft | null }>(`/v1/tickets/${id}/reply-draft/schedule`, { send_at, reply }),
+      unschedule: (id: string) => http.del<{ draft: T.ReplyDraft | null }>(`/v1/tickets/${id}/reply-draft/schedule`),
+      sendScheduled: (id: string) => http.create<T.Message>(`/v1/tickets/${id}/reply-draft/send`, {}),
     },
     threads: (id: string) => http.get<{ data: T.Thread[] }>(`/v1/tickets/${id}/threads`),
     startThread: (id: string, b: StartThreadBody) => http.create<{ thread: T.Thread; message: T.Message }>(`/v1/tickets/${id}/threads`, b),
@@ -641,6 +736,9 @@ export const api = {
     links: (id: string) => http.get<{ data: T.TicketLink[] }>(`/v1/tickets/${id}/links`),
     /** Wiki pages the caller can see that mention the ticket, newest edit first. */
     wiki: (id: string) => http.get<{ data: T.WikiNode[] }>(`/v1/tickets/${encodeURIComponent(id)}/wiki`),
+    /** Presses an action of an http panel's answer; the URL's own words come back, and the panel as it is now. */
+    panelAction: (id: string, panelId: string, b: { action: string; inputs?: Record<string, string> }) =>
+      http.post<T.PanelActionResult>(`/v1/tickets/${id}/panels/${panelId}/actions`, { ...b, locale: uiLanguage() }),
     /**
      * What a ticket panel's product knows about the ticket's contact; `refresh` asks it again. An
      * http panel's URL is told the app's language, so it can answer in it.
@@ -652,6 +750,9 @@ export const api = {
   },
   messages: {
     original: (id: string) => http.get<{ full_html: string }>(`/v1/messages/${id}/original`),
+    /** The raw email a message arrived as; the download is the whole message as an .eml file. */
+    source: (id: string) => http.get<T.MailSource>(`/v1/messages/${id}/source`),
+    sourceFile: (id: string) => download(`/v1/messages/${id}/source.eml`),
   },
   contacts: {
     ...crud<T.Contact, Partial<Pick<T.Contact, "name" | "email" | "phone" | "notes" | "external_id" | "blocked" | "custom">> & { company_id?: string | null } & LabelWrites>("/v1/contacts"),
@@ -661,10 +762,27 @@ export const api = {
     merge: (id: string, into: string) => http.post<T.Contact>(`/v1/contacts/${id}/merge`, { into }),
     bulk: (b: DirectoryBulkTarget<ContactBulkQuery> & ({ delete: true } | { patch: DirectoryBulkPatch & { company_id?: string | null } })) =>
       http.post<BulkResult>("/v1/contacts/bulk", b),
+    /** A CSV file of the people named by id (at most 1000) or by the People list's filters. */
+    exportCsv: (target: { ids: string[] } | { query: ContactBulkQuery }) => downloadPost("/v1/contacts/export", target),
+    /** Contact imports (contracts/imports.md "Contacts"): upload a file, map its columns, then follow the run. */
+    importUpload: (file: File) => {
+      const fd = new FormData();
+      fd.append("file", file);
+      return http.create<T.ContactImportUpload>("/v1/contacts/import/upload", fd);
+    },
+    importStart: (b: { upload_id: string; mapping: T.ContactImportMapping; match_on: T.ContactImportMatch; on_match: T.ContactImportOnMatch }) =>
+      http.create<T.ContactImport>("/v1/contacts/imports", b),
+    importGet: (id: string) => http.get<T.ContactImport>(`/v1/contacts/imports/${id}`),
+    importCancel: (id: string) => http.post<T.ContactImport>(`/v1/contacts/imports/${id}/cancel`),
     /** Extra addresses (contracts/api.md "Contact emails"); each answers with the contact. */
     addEmail: (id: string, email: string) => http.post<T.Contact>(`/v1/contacts/${id}/emails`, { email }),
     removeEmail: (id: string, email: string) => http.del<T.Contact>(`/v1/contacts/${id}/emails/${encodeURIComponent(email)}`),
     makePrimaryEmail: (id: string, email: string) => http.post<T.Contact>(`/v1/contacts/${id}/emails/${encodeURIComponent(email)}/make-primary`),
+    /** Who a message to many customers would reach: by ids, or by the list's filters (at most 1000). */
+    messagePreview: (target: DirectoryBulkTarget<ContactBulkQuery>) => http.post<T.NoticePreview>("/v1/contacts/message/preview", target),
+    /** Sends one message to many customers, one ticket each (422 no_recipients, unknown_label; 409 message_in_progress; 429). */
+    sendMessage: (b: DirectoryBulkTarget<ContactBulkQuery> & { mailbox_id: string; subject: string; body_html: string; label: string; status?: T.ContactMessage["status"] }) =>
+      http.post<T.ContactMessage>("/v1/contacts/message", b),
     /** Customer portal access (contracts/customer-portal.md "Invitations"). */
     portal: (id: string) => http.get<T.PortalAccess>(`/v1/contacts/${id}/portal`),
     /** Emails a one-time link to choose a portal password, valid 7 days (422 no_email, contact_blocked, help_center_off, brand_required, password_sign_in_off; 429). */
@@ -826,6 +944,10 @@ export const api = {
     connectOptions: () => http.get<T.MailboxConnectOptions>("/v1/mailboxes/connect-options"),
     detect: (email: string) => http.post<T.MailDetection>("/v1/mailboxes/detect", { email }),
   },
+  contactMessages: {
+    list: () => http.get<{ data: T.ContactMessage[] }>("/v1/contact-messages"),
+    cancel: (id: string) => http.post<T.ContactMessage>(`/v1/contact-messages/${id}/cancel`, {}),
+  },
   billing: {
     get: () => http.get<T.Billing>("/v1/billing"),
     checkout: (interval: "month" | "year", plan?: T.PaidPlan) => http.post<{ url: string }>("/v1/billing/checkout", plan ? { interval, plan } : { interval }),
@@ -846,7 +968,7 @@ export const api = {
     /** Streams `delta` text; resolves with the full draft at `done`. */
     draft: (ticketId: string, b: { instructions?: string; tone?: string }, h?: StreamHandlers) =>
       stream<T.AIDraft>(`/v1/tickets/${ticketId}/ai/draft`, b, h),
-    summary: (ticketId: string) => http.post<T.AISummary>(`/v1/tickets/${ticketId}/ai/summary`, {}),
+    summary: (ticketId: string, language: string) => http.post<T.AISummary>(`/v1/tickets/${ticketId}/ai/summary`, { language }),
     ask: (ticketId: string, question: string, h?: StreamHandlers) => stream<T.AIAnswer>(`/v1/tickets/${ticketId}/ai/ask`, { question }, h),
     triage: (ticketId: string, apply: boolean) => http.post<T.Triage>(`/v1/tickets/${ticketId}/ai/triage`, { apply }),
     /** Ollie's pending suggested reply on an email ticket, sent or discarded by a teammate. */
@@ -861,6 +983,8 @@ export const api = {
     translate: (b: { html?: string; text?: string; target: string }) => http.post<T.TranslateResult>("/v1/ai/translate", b),
     kbDraft: (b: { ticket_ids?: string[]; topic?: string }) => http.post<T.KBArticleDraft>("/v1/kb/articles/ai/draft", b),
     search: (q: string) => http.get<T.SearchResults>("/v1/ai/search", { query: { q } }),
+    /** A few sentences on doing something in opendesk, from the app places and docs the app's own search found. */
+    appHelp: (b: T.AppHelpInput) => http.post<{ answer: string }>("/v1/ai/app-help", b),
     /** The models a workspace may choose from, with the instance defaults. */
     models: () => http.get<T.AIModels>("/v1/ai/models"),
     /** The workspace's provider: the instance's (charged to the AI balance) or its own key. */
@@ -996,7 +1120,10 @@ export const api = {
         http.post<{ threads: T.MailThread[] }>("/v1/collab/threads/actions", b),
       share: (id: string, shares: T.MailAudience) => http.put<T.MailThreadDetail>(`/v1/collab/threads/${id}/shares`, { shares }),
       assign: (id: string, user_ids: string[]) => http.put<T.MailThreadDetail>(`/v1/collab/threads/${id}/assignees`, { user_ids }),
-      comment: (id: string, b: { body_html: string; mentions?: string[] }) => http.create<T.MailComment>(`/v1/collab/threads/${id}/comments`, b),
+      comment: (id: string, b: { body_html: string; mentions?: string[]; reply_to?: string }) => http.create<T.MailComment>(`/v1/collab/threads/${id}/comments`, b),
+      /** In or out of your Mentions box (contracts/collab.md "Mentions"). */
+      follow: (id: string) => http.put<void>(`/v1/collab/threads/${id}/follow`),
+      unfollow: (id: string) => http.del(`/v1/collab/threads/${id}/follow`),
     },
     comments: {
       update: (id: string, body_html: string) => http.patch<T.MailComment>(`/v1/collab/comments/${id}`, { body_html }),
@@ -1022,17 +1149,29 @@ export const api = {
       removeRule: (id: string, ruleId: string) => http.del(`/v1/collab/accounts/${id}/category-rules/${ruleId}`),
     },
     /** Sent through the provider within the request (502 send_failed, nothing stored). */
-    send: (b: CollabSendBody) => http.create<T.MailMessage>("/v1/collab/messages", b),
+    send: (b: CollabSendBody, query?: CollabSendQuery) => http.create<T.MailMessage>("/v1/collab/messages", b, { query }),
+    /** Your follow-up texts and follow-ups (contracts/collab.md "Follow-ups"). */
+    followUps: {
+      settings: () => http.get<T.MailFollowUpSettings>("/v1/collab/follow-up-settings"),
+      saveSettings: (b: T.MailFollowUpSettingsBody) => http.put<T.MailFollowUpSettings>("/v1/collab/follow-up-settings", b),
+      list: () => http.get<{ follow_ups: T.MailFollowUp[] }>("/v1/collab/follow-ups"),
+      /** 409 follow_up_ended once it went out or ended. */
+      cancel: (id: string) => http.del(`/v1/collab/follow-ups/${id}`),
+    },
     /** Read from the message's source at the provider (502 provider_error). */
     messageDetails: (id: string) => http.get<T.MailMessageDetails>(`/v1/collab/messages/${id}/details`),
+    messageSource: (id: string) => http.get<T.MailSource>(`/v1/collab/messages/${id}/source`),
+    messageSourceFile: (id: string) => download(`/v1/collab/messages/${id}/source.eml`),
     /** Drafts, kept at the provider (contracts/collab.md "Drafts"). */
     drafts: {
       create: (b: CollabSendBody) => http.create<T.MailMessage>("/v1/collab/drafts", b),
       /** Saves again under the same id; 404 when it is no longer a draft. */
       update: (id: string, b: CollabDraftBody) => http.put<T.MailMessage>(`/v1/collab/drafts/${id}`, b),
       remove: (id: string) => http.del(`/v1/collab/drafts/${id}`),
-      /** With a body the draft is saved with it first. */
-      send: (id: string, b?: CollabDraftBody) => http.post<T.MailMessage>(`/v1/collab/drafts/${id}/send`, b),
+      /** With a body the draft is saved with it first. `opts` pins the account and workspace a
+       * held send started in (components/collab/outbox.ts), and lets it outlive the page. */
+      send: (id: string, b?: CollabDraftBody, opts?: { keepalive?: boolean; as?: string; workspace?: string; query?: CollabSendQuery }) =>
+        http.post<T.MailMessage>(`/v1/collab/drafts/${id}/send`, b, opts),
     },
     /** A person's feedback on an AI draft, for the key that wrote it (contracts/collab.md "AI draft outcomes"). */
     aiDraftFeedback: (id: string, b: T.AIDraftFeedbackBody) => http.put<void>(`/v1/collab/ai-drafts/${id}/feedback`, b),
@@ -1045,6 +1184,9 @@ export const api = {
     csat: (token: string) =>
       http.post<T.CsatSurvey>("/v1/public/csat/survey", { token }, pub),
     submitCsat: (token: string, b: { score: number; comment?: string }) => http.post<void>("/v1/public/csat/rating", { token, ...b }, pub),
+    /** A chat visitor's verification link (contracts/api.md "Contact verification"): reading it changes nothing. */
+    chatVerification: (token: string) => http.post<T.ChatVerificationPage>("/v1/public/chat-verification", { token }, pub),
+    confirmChatVerification: (token: string) => http.post<T.ChatVerificationPage>("/v1/public/chat-verification/confirm", { token }, pub),
   },
 };
 
@@ -1150,6 +1292,16 @@ export type CollabDraftBody = {
   keep_attachments?: string[];
   /** One of the account's usable addresses; left out keeps the draft's. */
   from_email?: string;
+};
+
+/** What a send asks of its conversation besides sending (contracts/collab.md "Snooze", "Follow-ups"). */
+export type CollabSendQuery = {
+  /** Send and snooze: RFC3339, a shared account with Handling on. */
+  snooze_until?: string;
+  /** Send my follow-up text this many hours later when nobody has written since. */
+  follow_up_hours?: number;
+  /** IANA time zone the follow-up skips weekends in. */
+  time_zone?: string;
 };
 
 export type CollabSendBody = {

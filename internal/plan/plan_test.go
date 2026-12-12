@@ -1,6 +1,9 @@
 package plan
 
-import "testing"
+import (
+	"testing"
+	"time"
+)
 
 // TestOverrides: an override replaces the plan's limit, 0 lifts it, nil keeps it.
 func TestOverrides(t *testing.T) {
@@ -16,7 +19,7 @@ func TestOverrides(t *testing.T) {
 		t.Fatalf("no overrides: %+v", e)
 	}
 	var unlimited, more int64 = 0, 500 << 30
-	e = Entitlements{Plan: Collab, CollabStorageBytes: CollabStorageBytesPerSeat}
+	e = Entitlements{Plan: Premium, CollabStorageBytes: PremiumCollabStorageBytesPerSeat}
 	Overrides{CollabStorageBytes: &more}.apply(&e)
 	if e.CollabStorageBytes != more {
 		t.Fatalf("collab storage raised: %+v", e)
@@ -27,21 +30,52 @@ func TestOverrides(t *testing.T) {
 	}
 }
 
-// TestImportLimits: a paid plan's import file limits grow with its seats; self-hosted has none.
-func TestImportLimits(t *testing.T) {
-	var e Entitlements
-	e.paidImports(3)
-	if e.ImportFilesPerMessage != PaidImportFilesPerMessage || e.ImportMessageBytes != PaidImportMessageBytes ||
-		e.ImportBytes != 3*PaidImportBytesPerSeat {
-		t.Fatalf("paid: %+v", e)
-	}
-	e.paidImports(0)
-	if e.ImportBytes != PaidImportBytesPerSeat {
-		t.Fatalf("no seats: %+v", e)
+// TestPlanLimits: each plan's limits grow with its seats, Collab is on the paid plans
+// alone, and self-hosted has no limits.
+func TestPlanLimits(t *testing.T) {
+	for _, c := range []struct {
+		plan             string
+		ai               Micro
+		imports, storage int64
+		mailboxes        int
+		collab           bool
+	}{
+		{Free, FreeMonthlyUSD, FreeImportBytes, 0, FreeMaxMailboxes, false},
+		{Pro, 3 * ProUSDPerSeat, 3 * ProImportBytesPerSeat, 3 * ProCollabStorageBytesPerSeat, 0, true},
+		{Premium, 3 * PremiumUSDPerSeat, 3 * PremiumImportBytesPerSeat, 3 * PremiumCollabStorageBytesPerSeat, 0, true},
+	} {
+		e := Entitlements{Plan: c.plan}
+		e.limits(3)
+		if e.MonthlyUSD != c.ai || e.ImportBytes != c.imports || e.CollabStorageBytes != c.storage ||
+			e.MaxMailboxes != c.mailboxes || e.Collab != c.collab {
+			t.Fatalf("%s: %+v", c.plan, e)
+		}
 	}
 	var none *Service
 	self, err := none.Entitlements(t.Context(), nil, [16]byte{})
-	if err != nil || self.ImportFilesPerMessage != 0 || self.ImportMessageBytes != 0 || self.ImportBytes != 0 {
+	if err != nil || !self.Collab || self.ImportFilesPerMessage != 0 || self.ImportMessageBytes != 0 || self.ImportBytes != 0 {
 		t.Fatalf("self-hosted: %+v %v", self, err)
+	}
+}
+
+// TestComplimentaryActive: a complimentary paid plan is in effect until it ends.
+func TestComplimentaryActive(t *testing.T) {
+	now := time.Now()
+	past, future := now.Add(-time.Minute), now.Add(time.Hour)
+	for _, c := range []struct {
+		c    Complimentary
+		want bool
+	}{
+		{Complimentary{Plan: Premium}, true},
+		{Complimentary{Plan: Pro, Until: &future}, true},
+		{Complimentary{Plan: Premium, Until: &past}, false},
+		{Complimentary{Plan: Free}, false},
+	} {
+		if got := c.c.Active(now); got != c.want {
+			t.Fatalf("%+v: %v", c.c, got)
+		}
+	}
+	if rank(Premium) <= rank(Pro) || rank(Pro) <= rank(Free) {
+		t.Fatal("plans out of order")
 	}
 }

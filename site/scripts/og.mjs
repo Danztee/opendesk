@@ -77,7 +77,7 @@ const social = join(site, '../brand/social');
 for (const name of ['avatar', 'avatar-light']) {
   await sharp(join(social, `${name}.svg`)).resize(1024, 1024).jpeg({ quality: 92, chromaSubsampling: '4:4:4' }).toFile(join(social, `${name}.jpg`));
 }
-await paintedAvatar(join(site, 'src/assets/backdrops/roadside.webp'), join(social, 'avatar-painted.jpg'));
+await paintedAvatar(join(site, 'src/assets/backdrops/green-valley.webp'), join(social, 'avatar-painted.jpg'));
 console.log('[og] brand/social/avatar.jpg, avatar-light.jpg, avatar-painted.jpg');
 
 // The mark on a frosted tile over a painting, like the covers on the blog.

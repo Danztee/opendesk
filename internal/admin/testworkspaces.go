@@ -61,12 +61,9 @@ const (
 	seedTimeout = 30 * time.Minute
 )
 
-// A "pro" test workspace has no Stripe subscription: unlimited mailboxes and members and
-// a monthly AI allowance through the limit overrides, and an AI grant on top.
-var (
-	testProMonthlyAI = plan.FromUSD(20)
-	testProAIGrant   = plan.FromUSD(50)
-)
+// A "pro" or "premium" test workspace has the plan as a complimentary plan until its
+// deletion day, and an AI grant on top.
+var testAIGrant = plan.FromUSD(50)
 
 // AdminSampleCounts is what sample data added (internal/sample Counts).
 type AdminSampleCounts struct {
@@ -144,7 +141,7 @@ type AdminTestWorkspace struct {
 	Owner         *AdminTestOwner       `json:"owner"`
 	CreatedBy     *InstanceAdminGrantor `json:"created_by"`
 	Reason        string                `json:"reason"`
-	Plan          string                `json:"plan" enum:"free,pro,collab"`
+	Plan          string                `json:"plan" enum:"free,pro,premium"`
 	TestExpiresAt *time.Time            `json:"test_expires_at"`
 	SampleData    AdminSampleData       `json:"sample_data"`
 	Members       int                   `json:"members"`
@@ -302,8 +299,8 @@ func CreateTestWorkspace(ctx context.Context, d *deps.Deps, in TestWorkspaceInpu
 	if in.Plan == "" {
 		in.Plan = plan.Free
 	}
-	if in.Plan != plan.Free && in.Plan != plan.Pro && in.Plan != plan.Collab {
-		return out, httpx.Validation("plan must be free, pro or collab.")
+	if in.Plan != plan.Free && !plan.PaidPlan(in.Plan) {
+		return out, httpx.Validation("plan must be free, pro or premium.")
 	}
 	if in.PasswordDays == 0 {
 		in.PasswordDays = DefaultPasswordDays
@@ -449,19 +446,14 @@ func applyTestPlan(ctx context.Context, d *deps.Deps, tx pgx.Tx, wid uuid.UUID, 
 	if !d.Cfg.BillingEnabled() {
 		return nil
 	}
-	switch p {
-	case plan.Pro:
-		unlimited := 0
-		monthly := testProMonthlyAI
-		if err := plan.SetOverrides(ctx, tx, wid, plan.Overrides{MaxMailboxes: &unlimited, MaxMembers: &unlimited, MonthlyUSD: &monthly}); err != nil {
-			return err
-		}
-		_, err := plan.Grant(ctx, tx, wid, testProAIGrant, "admin", "admin:test:"+wid.String())
-		return err
-	case plan.Collab:
-		return plan.SetCollabAccess(ctx, tx, wid, plan.CollabAccess{Access: plan.CollabComplimentary, Until: until, Note: "Test workspace"})
+	if !plan.PaidPlan(p) {
+		return nil
 	}
-	return nil
+	if err := plan.SetComplimentary(ctx, tx, wid, &plan.Complimentary{Plan: p, Until: until, Note: "Test workspace"}); err != nil {
+		return err
+	}
+	_, err := plan.Grant(ctx, tx, wid, testAIGrant, "admin", "admin:test:"+wid.String())
+	return err
 }
 
 // passwordAlphabet is what generated passwords are made of: letters and digits without
@@ -787,7 +779,7 @@ func (s *svc) registerTestWorkspaces(api huma.API) {
 					Name   string `json:"name,omitempty" maxLength:"200" doc:"A new test account's name"`
 				} `json:"owner"`
 				PasswordDays    *int           `json:"password_days,omitempty" doc:"How long a new account's password works, 1..2 days (default 1)"`
-				Plan            string         `json:"plan" enum:"free,pro,collab"`
+				Plan            string         `json:"plan" enum:"free,pro,premium"`
 				Sample          *SampleRequest `json:"sample,omitempty"`
 				DeleteAfterDays nullableDays   `json:"delete_after_days,omitempty" doc:"Deleted after 1..365 days (default 30); null keeps it"`
 				Reason          string         `json:"reason" minLength:"1" maxLength:"500"`
@@ -896,8 +888,8 @@ func (s *svc) registerTestWorkspaces(api huma.API) {
 					if _, err := tx.Exec(ctx, `UPDATE workspaces SET test_expires_at = $2, updated_at = now() WHERE id = $1`, wid, expires); err != nil {
 						return err
 					}
-					if testPlan == plan.Collab {
-						if err := applyTestPlan(ctx, s.d, tx, wid, plan.Collab, expires); err != nil {
+					if plan.PaidPlan(testPlan) && s.d.Cfg.BillingEnabled() {
+						if err := plan.SetComplimentary(ctx, tx, wid, &plan.Complimentary{Plan: testPlan, Until: expires, Note: "Test workspace"}); err != nil {
 							return err
 						}
 					}

@@ -80,7 +80,20 @@ type Audience struct {
 	Everyone bool        `json:"everyone"`
 	TeamIDs  []uuid.UUID `json:"team_ids"`
 	UserIDs  []uuid.UUID `json:"user_ids"`
+	// Invited is, on an account, people invited to the workspace who get it when they
+	// accept (GH#447): pending invitations by id; the email is filled in on the way out.
+	Invited []Invitee `json:"invited,omitempty"`
 }
+
+// Invitee is a pending invitation an account is shared with. Email is filled in on the
+// way out and ignored on the way in.
+type Invitee struct {
+	ID    uuid.UUID `json:"id"`
+	Email string    `json:"email,omitempty"`
+}
+
+// maxInvited bounds the pending invitations one account is shared with.
+const maxInvited = 50
 
 // Empty reports an audience of nobody.
 func (a Audience) Empty() bool { return !a.Everyone && len(a.TeamIDs) == 0 && len(a.UserIDs) == 0 }
@@ -263,6 +276,8 @@ type ThreadAIDraft struct {
 	Snippet string `json:"snippet"`
 	// To is who it goes to.
 	To []Address `json:"to"`
+	// RecordID is its AI draft record, which feedback on it names; null when none was kept.
+	RecordID *uuid.UUID `json:"record_id"`
 }
 
 type MailMessage struct {
@@ -315,13 +330,28 @@ type MailAttachment struct {
 }
 
 type MailComment struct {
-	ID        uuid.UUID       `json:"id"`
-	ThreadID  uuid.UUID       `json:"thread_id"`
-	Author    *domain.UserRef `json:"author"`
-	BodyHTML  string          `json:"body_html"`
-	Mentions  []uuid.UUID     `json:"mentions"`
-	CreatedAt time.Time       `json:"created_at"`
-	UpdatedAt time.Time       `json:"updated_at"`
+	ID       uuid.UUID       `json:"id"`
+	ThreadID uuid.UUID       `json:"thread_id"`
+	Author   *domain.UserRef `json:"author"`
+	BodyHTML string          `json:"body_html"`
+	Mentions []uuid.UUID     `json:"mentions"`
+	// ReplyTo is the comment it replies to (contracts/collab.md "Replies"); Parent quotes it.
+	ReplyTo *uuid.UUID    `json:"reply_to"`
+	Parent  *CommentQuote `json:"parent"`
+	// ParentDeleted: it replied to a comment that has since been deleted.
+	ParentDeleted bool      `json:"parent_deleted"`
+	CreatedAt     time.Time `json:"created_at"`
+	UpdatedAt     time.Time `json:"updated_at"`
+	// AINoteBy is, for a note an AI key added, the key's name then, shown as its author ("AI notes").
+	AINoteBy *string `json:"ai_note_by"`
+}
+
+// CommentQuote is what a reply shows of the comment it answers: who wrote it and its first line.
+type CommentQuote struct {
+	Author  *domain.UserRef `json:"author"`
+	Excerpt string          `json:"excerpt"`
+	// AINoteBy names the key when the comment is an AI note ("AI notes").
+	AINoteBy *string `json:"ai_note_by"`
 }
 
 // ThreadAccount is the account a conversation belongs to, as its detail shows it.
@@ -349,6 +379,29 @@ type MailThreadDetail struct {
 	// Ticket is the ticket the conversation answered or was answered from, when the caller
 	// sees it ("Answering tickets").
 	Ticket *ThreadTicket `json:"ticket"`
+	// AISkips are the AI keys that looked at the conversation in the queue and handed it
+	// back with skip since its last message, with their reason ("AI queue").
+	AISkips []AISkip `json:"ai_skips"`
+	// UnusedAIDrafts are the conversation's AI drafts that were discarded, replaced or
+	// abandoned and are gone, so feedback on them stays reachable ("AI draft outcomes").
+	UnusedAIDrafts []UnusedAIDraft `json:"unused_ai_drafts"`
+	// Following: the caller follows it, so it is in their Mentions box ("Mentions").
+	Following bool `json:"following"`
+	// FollowUp is its next follow-up, whoever scheduled it; null for none ("Follow-ups").
+	FollowUp *ThreadFollowUp `json:"follow_up"`
+}
+
+// AISkip is an AI key skipping a conversation: "<client> looked at this and did not draft: <reason>".
+type AISkip struct {
+	Client string    `json:"client"`
+	Reason string    `json:"reason"`
+	At     time.Time `json:"at"`
+}
+
+// UnusedAIDraft is an AI draft a person did not use, with when that was known.
+type UnusedAIDraft struct {
+	AIDraftRef
+	OutcomeAt time.Time `json:"outcome_at"`
 }
 
 // ThreadTicket names a conversation's ticket.
@@ -368,8 +421,11 @@ type CollabStatus struct {
 	Enabled   bool            `json:"enabled"`
 	Reason    *string         `json:"reason" enum:"plan,disabled,workspace_disabled"`
 	Providers CollabProviders `json:"providers"`
-	Accounts  int             `json:"accounts"`
-	Storage   CollabStorage   `json:"storage"`
+	// GoogleClientID is the OAuth client a Google Workspace admin trusts so the domain's
+	// accounts can connect (contracts/collab.md "Google Workspace").
+	GoogleClientID *string       `json:"google_client_id"`
+	Accounts       int           `json:"accounts"`
+	Storage        CollabStorage `json:"storage"`
 }
 
 // CollabStorage is the workspace's Collab storage (contracts/collab.md "Storage").
@@ -419,6 +475,9 @@ type SidebarPrefs struct {
 	// ShowWaitingChats shows the red row on top of the ticket inbox while visitors wait in live
 	// chat with nobody on it. Off until the member turns it on; the ticket lists keep their own notice.
 	ShowWaitingChats *bool `json:"show_waiting_chats" required:"false" doc:"Default false. Left out: the saved value stays"`
+	// MailList is where Mail's list goes while a conversation is open on a wide screen: beside
+	// it, or hidden so the conversation takes the full width. The list button and [ switch it.
+	MailList *string `json:"mail_list" required:"false" enum:"beside,hidden" doc:"Default beside. Left out: the saved value stays"`
 }
 
 // SidebarSection is one of the member's own sidebar sections.

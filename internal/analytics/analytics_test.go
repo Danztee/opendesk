@@ -91,8 +91,8 @@ func TestCaptureAllowsKnownEvents(t *testing.T) {
 		},
 		{
 			name: "plan change", event: "subscription_plan_changed",
-			properties: map[string]any{"from": "pro", "to": "collab", "interval": "year", "seats": 4},
-			want:       posthog.Properties{"from": "pro", "to": "collab", "interval": "year", "seats": 4},
+			properties: map[string]any{"from": "pro", "to": "premium", "interval": "year", "seats": 4},
+			want:       posthog.Properties{"from": "pro", "to": "premium", "interval": "year", "seats": 4},
 		},
 		{
 			name: "subscription start", event: "subscription_started",
@@ -231,7 +231,7 @@ func TestCallSiteShapesKeepEveryProperty(t *testing.T) {
 		{"api_key_created", map[string]any{"scope_count": 3, "expires": true}},
 		{"webhook_created", map[string]any{"all_events": false, "event_count": 2}},
 		{"ai_feature_used", map[string]any{"feature": "draft_reply", "own_key": false}},
-		{"subscription_started", map[string]any{"plan": "collab", "interval": "year", "seats": 4}},
+		{"subscription_started", map[string]any{"plan": "premium", "interval": "year", "seats": 4}},
 		{"collab_sync_failed", map[string]any{"provider": "google", "kind": "rate_limited", "endpoint": "messages.get",
 			"code": "rateLimitExceeded", "status": 429, "failures": 2, "wait_seconds": 900, "shown": true, "hint": "rate_limit",
 			"refused_reads": 2, "answered_reads": 0}},

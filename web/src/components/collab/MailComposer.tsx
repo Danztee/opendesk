@@ -8,13 +8,14 @@
 // From picks the address it goes out from (the account's own or an alias, lib/collab/identities),
 // and the signature follows it.
 
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { Loader2, Paperclip, Send, Trash2, X } from "lucide-react";
+import { AlarmClock, Loader2, Paperclip, Send, Trash2, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { create } from "zustand";
 import { api, type CollabDraftBody, type CollabSendBody } from "@/lib/api/endpoints";
+import { sendQuery } from "@/lib/collab/sendQuery";
 import { isApiError } from "@/lib/api/client";
 import type { Attachment, MailAccount, MailAddress, MailAttachment, MailIdentity, MailMessage, MailThreadDetail } from "@/lib/api/types";
 import { defaultIdentity, findIdentity, fromLabel, identitySignature, sendableIdentities } from "@/lib/collab/identities";
@@ -23,9 +24,11 @@ import { sanitizeHtml } from "@/lib/sanitize";
 import { forwardHeader, replyRecipients, replySubject, type ComposeMode } from "@/lib/collab/recipients";
 import { bytes, fullDate } from "@/lib/format";
 import { cn } from "@/lib/cn";
-import { qk } from "@/lib/queries";
+import { q, qk } from "@/lib/queries";
 import { RichEditor, type RichEditorHandle } from "@/components/editor/RichEditor";
 import { replaceSignature, SignatureBlock, signatureBlockHtml, withoutSignature } from "@/components/editor/signature";
+import { SuggestionPopup } from "@/components/tickets/detail/suggestions";
+import { SnoozeMenu } from "@/components/tickets/detail/SnoozeMenu";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/confirm";
 import { Select } from "@/components/ui/select";
@@ -33,6 +36,9 @@ import { Switch } from "@/components/ui/switch";
 import { toast } from "@/components/ui/toast";
 import { Tooltip } from "@/components/ui/tooltip";
 import { AccountDot } from "./bits";
+import { FollowUpMenu } from "./FollowUps";
+import { MailSavedReplyButton, useMailSavedReplies } from "./MailSavedReplies";
+import { holdSend, reopenDraft, undoSendSeconds } from "./outbox";
 import { RecipientField } from "./RecipientField";
 
 type Upload = { key: string; file: File; status: "uploading" | "done" | "error"; attachment?: Attachment; preview?: string };
@@ -52,6 +58,8 @@ export type ComposerDraft = {
   kept?: MailAttachment[];
   /** The account's address it goes out from; the account's default when not set. */
   from?: string;
+  /** Follow up this many hours after it goes out when nobody has written since; 0 or unset: no follow-up. */
+  followUpHours?: number;
 };
 
 // Inline drafts survive moving between conversations (memory only).
@@ -98,7 +106,8 @@ type SaveState = "idle" | "saving" | "saved" | "error";
 const SAVE_AFTER_MS = 2000;
 
 /** An account the composer sends from, with its addresses. */
-export type ComposerAccount = Pick<MailAccount, "id" | "email" | "name" | "color" | "signature_html" | "display_name"> & { identities?: MailIdentity[]; default_from?: string };
+export type ComposerAccount = Pick<MailAccount, "id" | "email" | "name" | "color" | "signature_html" | "display_name"> &
+  Partial<Pick<MailAccount, "visibility" | "handling_enabled">> & { identities?: MailIdentity[]; default_from?: string };
 
 export type MailComposerProps = {
   variant: "inline" | "floating";
@@ -113,8 +122,10 @@ export type MailComposerProps = {
   /** People to suggest first: the conversation's participants. */
   suggestions?: MailAddress[];
   autoFocus?: boolean;
+  /** Sent, or saved and handed to the outbox to send once the undo window ends: the composer closes. */
   onSent?: (m: MailMessage) => void;
-  onDiscard?: () => void;
+  /** removed settles true once the stored draft is deleted, false when that failed. */
+  onDiscard?: (removed: Promise<boolean>) => void;
   /** The draft it is saved as, each time that changes (the conversation hides it while it is open here). */
   onDraftId?: (id: string | null) => void;
 };
@@ -135,11 +146,6 @@ export function MailComposer({ variant, threadId, accounts, accountId, onAccount
   const navigate = useNavigate();
   const accountIdRef = useRef(accountId);
   accountIdRef.current = accountId;
-  // The signature block's settings button opens the account's settings (its signature and its addresses').
-  const extensions = useMemo(
-    () => [SignatureBlock.configure({ onSettings: () => void navigate({ to: "/settings/mail-accounts/$accountId", params: { accountId: accountIdRef.current } }) })],
-    [navigate],
-  );
   // The address it goes out from, and the signature that comes with it.
   const identity = account ? (findIdentity(account, draft.from) ?? defaultIdentity(account)) : undefined;
   const fromEmail = identity?.email;
@@ -162,6 +168,8 @@ export function MailComposer({ variant, threadId, accounts, accountId, onAccount
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const inflight = useRef<Promise<void> | null>(null);
   const again = useRef(false);
+  // The draft as last saved: what a held send sends, and what Undo opens again.
+  const lastSaved = useRef<MailMessage | null>(null);
   const latest = useRef({ draft, uploads, keptFiles, forwardFiles, accountId, message, fromEmail });
   latest.current = { draft, uploads, keptFiles, forwardFiles, accountId, message, fromEmail };
   const onDraftIdRef = useRef(onDraftId);
@@ -224,6 +232,7 @@ export function MailComposer({ variant, threadId, accounts, accountId, onAccount
           return;
         }
         draftIdRef.current = m.id;
+        lastSaved.current = m;
         setKeptFiles(m.attachments.filter((a) => !a.inline));
         setUploads((u) => u.filter((x) => !savedUploads.includes(x.key)));
         setDraftState((d) => {
@@ -260,6 +269,13 @@ export function MailComposer({ variant, threadId, accounts, accountId, onAccount
     setDraft(patch);
     changed();
   };
+  const savedReplies = useMailSavedReplies(changed);
+  const replyExtension = savedReplies.extension;
+  // The signature block's settings button opens the account's settings (its signature and its addresses').
+  const extensions = useMemo(
+    () => [SignatureBlock.configure({ onSettings: () => void navigate({ to: "/settings/mail-accounts/$accountId", params: { accountId: accountIdRef.current } }) }), replyExtension],
+    [navigate, replyExtension],
+  );
 
   // Closing (or moving to another conversation) saves what is not saved yet.
   useEffect(
@@ -336,11 +352,23 @@ export function MailComposer({ variant, threadId, accounts, accountId, onAccount
 
   const recipients = draft.to.length + draft.cc.length + draft.bcc.length;
   const busy = uploads.some((u) => u.status === "uploading");
+  const { data: workspace } = useQuery(q.workspace());
+  const { data: followUpSettings } = useQuery(q.mailFollowUpSettings());
+  const followUpsReady = !!followUpSettings?.configured;
+  const snoozeUnavailable = account?.visibility === "shared" && account.handling_enabled
+    ? undefined
+    : t(account?.visibility === "private" ? "action.snoozeNeedsSharing" : "action.snoozeNeedsHandling");
+  // Saving it to hold: a second Send meanwhile does nothing, and the editor is read-only so
+  // nothing is written that the saved draft would leave out.
+  const holding = useRef(false);
+  const [saving, setSaving] = useState(false);
 
   const send = useMutation({
     // With a draft, the draft is sent (saved with what the composer shows first).
-    mutationFn: (v: { draftId: string | null; body: CollabSendBody; draftBody: CollabDraftBody }) =>
-      v.draftId ? api.collab.drafts.send(v.draftId, v.draftBody) : api.collab.send(v.body),
+    mutationFn: (v: { draftId: string | null; body: CollabSendBody; draftBody: CollabDraftBody; snoozeUntil?: string; followUpHours?: number }) => {
+      const query = sendQuery(v.snoozeUntil, v.followUpHours);
+      return v.draftId ? api.collab.drafts.send(v.draftId, v.draftBody, query ? { query } : undefined) : api.collab.send(v.body, query);
+    },
     onSuccess: (m, v) => {
       // The conversation shows it at once; collab.changed brings the rest.
       qc.setQueryData<MailThreadDetail>(qk.mailThread(m.thread_id), (old) => {
@@ -349,6 +377,14 @@ export function MailComposer({ variant, threadId, accounts, accountId, onAccount
         return messages.some((x) => x.id === m.id) ? { ...old, messages } : { ...old, messages: [...messages, m], thread: { ...old.thread, message_count: messages.length + 1, last_message_at: m.sent_at } };
       });
       void qc.invalidateQueries({ queryKey: qk.mailThreadLists });
+      if (v.snoozeUntil) {
+        void qc.invalidateQueries({ queryKey: qk.mailThread(m.thread_id) });
+        void qc.invalidateQueries({ queryKey: qk.mailCounts });
+      }
+      if (v.followUpHours) {
+        void qc.invalidateQueries({ queryKey: qk.mailThread(m.thread_id) });
+        void qc.invalidateQueries({ queryKey: qk.mailFollowUps });
+      }
       if (threadId) useDrafts.setState((s) => {
         const next = { ...s };
         delete next[threadId];
@@ -365,19 +401,69 @@ export function MailComposer({ variant, threadId, accounts, accountId, onAccount
     },
   });
 
-  const submit = async () => {
-    if (send.isPending) return;
+  const submit = async (snoozeUntil?: string) => {
+    if (send.isPending || holding.current) return;
+    if (snoozeUntil && snoozeUnavailable) return;
     if (busy) return toast.error(t("composer.waitUploads"));
     if (!recipients) return toast.error(t("composer.needRecipient"));
     if (recipients > 100) return toast.error(t("composer.tooMany"));
+    // Nothing written but the signature: asked first, as Gmail does. Send sits where Reply
+    // was clicked, so a double click must not mail a blank reply.
+    const html = editor.current?.editor?.getHTML() ?? draft.html;
+    if (isBlankHtml(withoutSignature(html)) && !uploads.length && !keptFiles.length) {
+      confirm.show(t("composer.emptyConfirm"), () => void sendNow(snoozeUntil), { title: t("composer.emptyTitle"), confirmLabel: t("composer.sendAnyway") });
+      return;
+    }
+    await sendNow(snoozeUntil);
+  };
+
+  const sendNow = async (snoozeUntil?: string) => {
+    if (send.isPending || holding.current) return;
+    holding.current = true;
+    // Asked for only when the member's follow-up text is set (the menu offers it then).
+    const followUpHours = followUpsReady && draft.followUpHours ? draft.followUpHours : undefined;
     // A save on its way finishes first, so the draft it makes is the one sent.
     if (timer.current) clearTimeout(timer.current);
     timer.current = null;
     if (inflight.current) await inflight.current;
+    // With an undo window, what is written is saved as the draft (files and all) and the
+    // outbox sends that draft when the window ends; Undo opens it again. A save that fails
+    // sends straight away for plain Send, as before. Send and snooze leaves the draft open
+    // on a save failure so a reminder never bypasses the undo window.
+    const seconds = undoSendSeconds(workspace?.settings);
+    if (seconds > 0) {
+      setSaving(true);
+      lastSaved.current = null;
+      await saveNow();
+      const saved = lastSaved.current as MailMessage | null;
+      if (saved && draftIdRef.current === saved.id) {
+        gone.current = true;
+        const inline = variant === "inline";
+        holdSend({ draftId: saved.id, from: fromEmail || account?.email || "", snoozeUntil, followUpHours, reopen: () => reopenDraft(saved, inline) }, seconds);
+        if (threadId) useDrafts.setState((s) => {
+          const next = { ...s };
+          delete next[threadId];
+          return next;
+        }, true);
+        uploads.forEach((u) => u.preview && URL.revokeObjectURL(u.preview));
+        setUploads([]);
+        onSent?.(saved);
+        return;
+      }
+      setSaving(false);
+      if (snoozeUntil) {
+        holding.current = false;
+        toast.error(t("composer.saveFailed"));
+        return;
+      }
+    }
+    holding.current = false;
     gone.current = true;
     const content = contentOf(latest.current);
     send.mutate({
       draftId: draftIdRef.current,
+      snoozeUntil,
+      followUpHours,
       body: {
         account_id: accountId,
         mode: draft.mode,
@@ -401,14 +487,21 @@ export function MailComposer({ variant, threadId, accounts, accountId, onAccount
           return next;
         }, true);
       const id = draftIdRef.current;
+      let removed = Promise.resolve(true);
       if (id) {
         qc.setQueriesData<MailThreadDetail>({ queryKey: qk.of("collab", "thread") }, (old) => (old ? { ...old, messages: old.messages.filter((x) => x.id !== id) } : old));
-        api.collab.drafts.remove(id).then(
-          () => void qc.invalidateQueries({ queryKey: qk.mailThreadLists }),
-          (e) => toast.error(e, t("composer.discardFailed")),
+        removed = api.collab.drafts.remove(id).then(
+          () => {
+            void qc.invalidateQueries({ queryKey: qk.mailThreadLists });
+            return true;
+          },
+          (e) => {
+            toast.error(e, t("composer.discardFailed"));
+            return false;
+          },
         );
       }
-      onDiscard?.();
+      onDiscard?.(removed);
     };
     const dirty = !!draftIdRef.current || !isBlankHtml(withoutSignature(draft.html)) || uploads.length > 0;
     if (!dirty) return clear();
@@ -542,12 +635,56 @@ export function MailComposer({ variant, threadId, accounts, accountId, onAccount
         placeholder={draft.mode === "new" ? t("composer.newPlaceholder") : t("composer.placeholder")}
         ariaLabel={draft.mode === "new" ? t("composer.newPlaceholder") : t("composer.placeholder")}
         onSubmit={() => void submit()}
+        editable={!saving && !send.isPending}
         extensions={extensions}
         className={variant === "floating" ? "min-h-[200px] flex-1" : undefined}
         contentClassName={cn("text-[13px]", variant === "floating" ? "min-h-[180px]" : "min-h-[96px] max-h-[360px]")}
         toolbar="compact"
+        toolbarFolded="responsive"
+        // Send first and on the left, as Gmail and Outlook put it: where the eye lands when
+        // the writing is done.
+        toolbarStart={
+          <>
+            <Tooltip content={busy ? t("composer.waitUploads") : t("composer.send")} shortcut="mod enter">
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => void submit()}
+                disabled={busy || !recipients || saving || send.isPending}
+                icon={send.isPending || saving ? <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" /> : <Send className="size-3.5" />}
+                className="px-3"
+              >
+                {send.isPending || saving ? t("composer.sending") : t("composer.send")}
+              </Button>
+            </Tooltip>
+            <SnoozeMenu
+              onSnooze={(at) => void submit(at.toISOString())}
+              heading={t("composer.sendAndSnoozeUntil")}
+              submitLabel={t("composer.send")}
+              unavailable={snoozeUnavailable}
+              trigger={
+                <Tooltip content={snoozeUnavailable ?? t("composer.sendAndSnooze")}>
+                  <Button
+                    type="button" variant="ghost" size="sm" square
+                    aria-label={t("composer.sendAndSnooze")}
+                    aria-disabled={!!snoozeUnavailable}
+                    disabled={!snoozeUnavailable && (busy || !recipients || saving || send.isPending)}
+                    icon={<AlarmClock className={cn("size-3.5", snoozeUnavailable && "opacity-40")} />}
+                  />
+                </Tooltip>
+              }
+            />
+            <FollowUpMenu hours={draft.followUpHours ?? 0} onChange={(h) => setDraft({ followUpHours: h })} disabled={saving || send.isPending} />
+          </>
+        }
         toolbarEnd={
           <>
+            {saveState !== "idle" && (
+              <span aria-live="polite" className={cn("mr-1 whitespace-nowrap text-[11px]", saveState === "error" ? "text-tone-red" : "text-fg-4")}>
+                {saveState === "saving" ? t("composer.saving") : saveState === "saved" ? t("composer.saved") : t("composer.saveFailed")}
+              </span>
+            )}
+            <MailSavedReplyButton saved={savedReplies} getEditor={() => editor.current?.editor} onInsert={changed} disabled={saving || send.isPending} />
             <input ref={fileInput} type="file" multiple hidden onChange={(e) => e.target.files && upload(e.target.files)} />
             <Tooltip content={t("composer.attach")}>
               <button
@@ -571,25 +708,10 @@ export function MailComposer({ variant, threadId, accounts, accountId, onAccount
                 </button>
               </Tooltip>
             )}
-            {saveState !== "idle" && (
-              <span aria-live="polite" className={cn("mr-1 whitespace-nowrap text-[11px]", saveState === "error" ? "text-tone-red" : "text-fg-4")}>
-                {saveState === "saving" ? t("composer.saving") : saveState === "saved" ? t("composer.saved") : t("composer.saveFailed")}
-              </span>
-            )}
-            <Tooltip content={busy ? t("composer.waitUploads") : t("composer.send")} shortcut="mod enter">
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={() => void submit()}
-                disabled={busy || !recipients}
-                icon={send.isPending ? <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" /> : <Send className="size-3.5" />}
-              >
-                {send.isPending ? t("composer.sending") : t("composer.send")}
-              </Button>
-            </Tooltip>
           </>
         }
       />
+      <SuggestionPopup store={savedReplies.store} />
       {(uploads.length > 0 || keptFiles.length > 0 || draft.mode === "forward") && (
         <div className="flex flex-wrap items-center gap-1.5 border-t border-line-soft px-3 py-2">
           {draft.mode === "forward" && !draft.draftId && message && message.attachments.some((a) => !a.inline) && (

@@ -41,29 +41,23 @@ const jsonLd = [{
 ---
 <Layout cta={{ painting: 'pampas' }} title={post.data.title} description={post.data.description} ogType="article" article={{ published: post.data.pubDate, modified: post.data.updatedDate, tags: post.data.tags }} jsonLd={jsonLd}>
   <article>
-    <header class="container-page pt-8 md:pt-12">
-      <div class="flex items-center gap-4 border-b border-fg pb-3 font-mono text-[11.5px] uppercase tracking-[0.08em] text-muted">
-        <a href="/blog/" class="inline-flex items-center gap-1.5 text-fg hover:underline hover:underline-offset-4"><Icon name="arrowRight" size={12} class="rotate-180" />Notes from the desk</a>
-        <span class="ml-auto">{post.data.tags.join(' · ')}</span>
-      </div>
-      <h1 class="mt-10 max-w-[18ch] text-balance text-[44px] font-semibold leading-[0.96] tracking-[-0.055em] text-fg sm:text-[72px] lg:text-[104px] md:mt-16">{post.data.title}</h1>
-      <div class="mt-10 grid gap-6 border-t border-line pt-6 md:grid-cols-12">
-        <p class="text-[20px] leading-[1.5] tracking-[-0.01em] text-body md:col-span-8 md:text-[24px]">{post.data.description}</p>
-        <dl class="grid grid-cols-3 gap-4 font-mono text-[11.5px] uppercase tracking-[0.06em] md:col-span-4 md:grid-cols-1 md:gap-3 md:border-l md:border-line md:pl-6">
-          <div><dt class="text-subtle">By</dt><dd class="mt-0.5 text-fg">{post.data.author}</dd></div>
-          <div><dt class="text-subtle">Published</dt><dd class="mt-0.5 text-fg"><time datetime={post.data.pubDate.toISOString()}>{formatDate(post.data.pubDate)}</time></dd></div>
-          <div><dt class="text-subtle">Reading</dt><dd class="mt-0.5 text-fg">{minutes} min</dd></div>
-          {post.data.updatedDate && <div><dt class="text-subtle">Updated</dt><dd class="mt-0.5 text-fg"><time datetime={post.data.updatedDate.toISOString()}>{formatDate(post.data.updatedDate)}</time></dd></div>}
-        </dl>
+    <header class="page-width pt-10 text-center md:pt-14">
+      <a href="/blog/" class="inline-flex items-center gap-2 text-sm text-muted hover:text-fg"><Icon name="arrowRight" size={14} class="rotate-180" />Notes from the desk</a>
+      <h1 class="page-title mx-auto mt-6 max-w-[24ch]">{post.data.title}</h1>
+      <p class="lede mx-auto mt-5 max-w-[56ch] text-balance">{post.data.description}</p>
+      <div class="mt-6 flex flex-wrap justify-center gap-x-4 gap-y-2 text-sm text-muted">
+        <span class="font-medium text-fg">{post.data.author}</span>
+        <time datetime={post.data.pubDate.toISOString()}>{formatDate(post.data.pubDate)}</time>
+        <span>{minutes} min read</span>
+        {post.data.updatedDate && <span>Updated {formatDate(post.data.updatedDate)}</span>}
+        {post.data.tags.map(tag => <span class="rounded bg-surface px-2 text-[13px]">{tag}</span>)}
       </div>
     </header>
-
-    <!-- The cover. -->
-    <div class="px-2 pt-10 md:px-3 md:pt-14">
-      <PaintedThumb painting={postPainting(post.id)} sizes="100vw" bare priority class="mx-auto h-[260px] max-w-[1440px] rounded-[22px] sm:h-[400px] md:h-[560px] md:rounded-[28px]" />
+    <div class="page-width mt-10">
+      <PaintedThumb painting={postPainting(post.id)} sizes="(min-width: 1280px) 1160px, 100vw" bare priority class="h-[clamp(180px,26vw,360px)] rounded-2xl" />
     </div>
 
-    <div class="container-page max-w-[760px] pt-14 md:pt-20">
+    <div class="page-width max-w-[700px] pt-10 md:pt-14">
       <div class="prose-od post-prose"><Content /></div>
 
       <!-- The end mark, then the end card. -->
@@ -89,7 +83,7 @@ const jsonLd = [{
   </article>
 
   <!-- Keep reading. -->
-  <section class="container-page mt-20 pb-4 md:mt-28" aria-label="Keep reading">
+  <section class="page-section pb-4" aria-label="Keep reading">
     <div class="flex items-center gap-4 font-mono text-[11.5px] uppercase tracking-[0.08em] text-fg"><span>Keep reading</span><span class="h-px flex-1 bg-line"></span></div>
     <div class={`mt-8 grid gap-x-10 gap-y-10 ${['md:grid-cols-2', 'md:grid-cols-3', 'md:grid-cols-2 lg:grid-cols-4'][others.length]}`}>
       {others.map((p) => (
@@ -119,9 +113,8 @@ const jsonLd = [{
 </Layout>
 
 <style>
-  .post-prose { font-size: 18.5px; line-height: 1.75; }
-  .post-prose :global(> p:first-child) { font-size: 22px; line-height: 1.6; color: var(--fg); letter-spacing: -0.012em; }
-  .post-prose :global(> p:first-child)::first-letter { float: left; margin: 0.06em 0.1em 0 0; font-size: 3.4em; font-weight: 600; line-height: 0.85; letter-spacing: -0.04em; }
+  .post-prose { font-size: clamp(16px, 1.4vw, 18px); line-height: 1.75; }
+  .post-prose :global(> p:first-child) { font-size: clamp(18px, 1.6vw, 21px); line-height: 1.6; color: var(--fg); letter-spacing: -0.012em; }
   .post-prose :global(h2) { font-size: 30px; font-weight: 600; letter-spacing: -0.04em; }
 </style>
 

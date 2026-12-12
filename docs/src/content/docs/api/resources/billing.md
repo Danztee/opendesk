@@ -8,7 +8,8 @@ description: Plans, seats, AI usage in US dollars, AI top-ups, auto-recharge and
 | Method | Path | Who | Description |
 | --- | --- | --- | --- |
 | `GET` | `/v1/billing` | member | The workspace's plan, limits, usage and AI balance |
-| `POST` | `/v1/billing/checkout` | owner, admin | `{ interval: "month" \| "year" }` → `{ url }` to Stripe Checkout |
+| `POST` | `/v1/billing/checkout` | owner, admin | `{ interval: "month" \| "year", plan?: "pro" \| "premium" }` (default `pro`) → `{ url }` to Stripe Checkout |
+| `POST` | `/v1/billing/change-plan` | owner, admin | `{ plan: "pro" \| "premium" }` → the billing object: moves the subscription to the other plan, same seats and interval, prorated. `409 no_subscription`, `409 already_on_plan` |
 | `POST` | `/v1/billing/portal` | owner, admin | `{ url }` to the Stripe customer portal |
 | `POST` | `/v1/billing/top-up` | owner, admin | `{ amount_usd: 5..5000 }` → `TopUpResult`: adds AI usage now, charged to the saved payment method. See [AI top-ups](#ai-top-ups) |
 | `POST` | `/v1/billing/top-up/checkout` | owner, admin | `{ amount_usd: 5..5000 }` → `{ url }` to a one-time Checkout for AI usage |
@@ -25,7 +26,7 @@ Every amount ending in `_usd`, or named `usd`, is US dollars, a number with up t
 
 ```ts
 interface Billing {
-  plan: "free" | "pro" | "self_hosted";
+  plan: "free" | "pro" | "premium" | "self_hosted";   // paid or complimentary
   billing_enabled: boolean;
   status: "none" | "trialing" | "active" | "past_due" | "unpaid" | "canceled" | "incomplete" | "incomplete_expired" | "paused";
   interval: "month" | "year";
@@ -37,13 +38,19 @@ interface Billing {
   usage: { mailboxes: number; members: number };
   ai: {
     unlimited: boolean;       // self-hosted: no allowance, nothing refused
-    monthly_usd: number;      // the monthly allowance: $0.50 on Free, $10 per paid seat on Pro
+    monthly_usd: number;      // the monthly allowance: $0.50 on Free, $10 per paid seat on Pro, $15 on Premium
     used_usd: number;         // used of the allowance this period
     purchased_usd: number;    // AI usage added and not yet spent; it never expires and is spent after the allowance
     remaining_usd: number;    // what is left of the allowance, plus purchased_usd
     period_end: string;       // the allowance resets at the start of each calendar month, UTC
   };
-  prices: { pro_month: Price | null; pro_year: Price | null; ai_top_up: Price | null };
+  prices: {
+    pro_month: Price | null; pro_year: Price | null; ai_top_up: Price | null;
+    premium_month: Price | null; premium_year: Price | null;   // null when the instance offers no Premium price
+  };
+  subscription_plan: "pro" | "premium" | null;  // what a paid subscription pays for; plan is the higher of it and complimentary
+  collab_enabled: boolean;  // the workspace has Collab now: Pro or Premium, or billing off
+  complimentary: { plan: "pro" | "premium"; until: string | null } | null;  // a complimentary plan in effect; until null: until changed
   auto_recharge: AutoRecharge | null;   // null when billing is off
   payment_method: PaymentMethod | null; // what top-ups and auto-recharge charge; null when none is saved
 }
@@ -80,7 +87,9 @@ interface AutoRecharge {
 
 ## Plans and limits
 
-- Every feature is on every plan. Plans differ only in limits.
+- Every feature is on every plan. Plans differ only in limits, except Collab, which Pro and Premium have and Free does not (`402 collab_required`).
+- Premium is Pro with a larger AI allowance and more Collab mail and import storage.
+- Without a Premium price on the instance, checkout or a change to Premium returns `422 plan_unavailable`.
 - Seats are members with the owner, admin or agent role. **Viewers are free.**
 - When a limit is reached, creating another mailbox or member returns `402 plan_limit`, with the limit named in `detail`. Nothing existing is removed.
 

@@ -10,11 +10,11 @@ import (
 )
 
 // supported are the web app's SUPPORTED locales (web/src/i18n/index.ts), in its order.
-var supported = []string{"en", "es", "fr", "de", "pt", "it", "nl", "pl", "ja", "zh-CN", "ko", "tr", "az", "ar"}
+var supported = []string{"en", "es", "fr", "de", "pt", "it", "nl", "pl", "cs", "ja", "zh-CN", "ko", "tr", "az", "ar"}
 
 // localeNames are the native names language pickers show.
 var localeNames = map[string]string{"en": "English", "es": "Español", "fr": "Français", "de": "Deutsch", "pt": "Português",
-	"it": "Italiano", "nl": "Nederlands", "pl": "Polski", "ja": "日本語", "zh-CN": "简体中文", "ko": "한국어", "tr": "Türkçe", "az": "Azərbaycan dili", "ar": "العربية"}
+	"it": "Italiano", "nl": "Nederlands", "pl": "Polski", "cs": "Čeština", "ja": "日本語", "zh-CN": "简体中文", "ko": "한국어", "tr": "Türkçe", "az": "Azərbaycan dili", "ar": "العربية"}
 
 // catalog is one locale's public.json, flattened to dotted keys.
 type catalog map[string]string
@@ -73,6 +73,19 @@ func matchLocale(tag string) string {
 	}
 	return ""
 }
+
+// MatchLocale is the supported locale a BCP 47 tag speaks, or "".
+func MatchLocale(tag string) string { return matchLocale(tag) }
+
+// T is key of the customer-facing catalogs in locale (a supported one, else English), with
+// {{name}} replaced by args in pairs, for words the API writes to customers outside the help
+// center, such as a chat visitor's verification email.
+func T(locale, key string, args ...any) string {
+	return translator{lang: matchLocale(locale)}.T(key, args...)
+}
+
+// RTL reports whether a locale is written right to left.
+func RTL(locale string) bool { return dir(locale) == "rtl" }
 
 // translator speaks one locale, falling back to English for a missing key.
 type translator struct{ lang string }
@@ -149,6 +162,14 @@ func pluralCategory(lang string, n int) string {
 			return "few"
 		}
 		return "many"
+	case "cs":
+		switch {
+		case n == 1:
+			return "one"
+		case n >= 2 && n <= 4:
+			return "few"
+		}
+		return "other"
 	case "ar":
 		switch {
 		case n == 0:

@@ -57,7 +57,7 @@ export function registerTestWorkspaces() {
     const reason = (s(ctx, "reason") ?? "").trim();
     if (!reason || reason.length > 500) throw invalid("Give a reason of 1 to 500 characters.");
     const plan = (s(ctx, "plan") ?? "free") as TestPlan;
-    if (!["free", "pro", "collab"].includes(plan)) throw invalid("plan must be free, pro or collab.");
+    if (!["free", "pro", "premium"].includes(plan)) throw invalid("plan must be free, pro or premium.");
     const passwordDays = has(ctx, "password_days") ? days(ctx.body.password_days, 2, "password_days") : 1;
     const deleteAfter = !has(ctx, "delete_after_days") ? 30 : ctx.body.delete_after_days === null ? null : days(ctx.body.delete_after_days, 365, "delete_after_days");
     const sample = has(ctx, "sample") && ctx.body.sample !== null ? sampleRequest(ctx.body.sample) : null;
@@ -116,7 +116,7 @@ export function registerTestWorkspaces() {
       suspended_reason: "",
       sub: { plan: "free", status: "none", interval: "month", seats: 1, current_period_end: null, cancel_at_period_end: false, stripe_customer_id: null, stripe_subscription_id: null },
       limits: { max_mailboxes: null, max_members: null, monthly_ai_usd: null, collab_storage_gb: null },
-      collab: { access: "none", until: null, note: "" },
+      complimentary: null,
       collab_accounts: 0,
       counts: { tickets: 0, open_tickets: 0, contacts: 0, kb_articles: 0, api_keys: 0, webhooks: 0, brands: 1 },
       pending_invitations: 0,
@@ -134,10 +134,10 @@ export function registerTestWorkspaces() {
     db.workspaces.push(w);
     db.members.push({ workspace_id: w.id, user_id: owner.id, role: "owner", created_at: nowIso() });
     // The plan without Stripe (billing is on in the mock).
-    if (plan === "pro") {
-      w.limits = { max_mailboxes: 0, max_members: 0, monthly_ai_usd: 20, collab_storage_gb: null };
+    if (plan !== "free") {
+      w.complimentary = { plan, until: expires, note: "Test workspace" };
       w.ai.purchased_usd = 50;
-    } else if (plan === "collab") w.collab = { access: "complimentary", until: expires, note: "Test workspace" };
+    }
     if (sample) startBatch(w, sample.size, sample.kinds);
 
     auditWorkspace(w, "workspace.test_created", "workspace", w.id, { plan, test_expires_at: expires });
@@ -169,7 +169,7 @@ export function registerTestWorkspaces() {
       t.expires_at = deleteAfter === null ? null : new Date(Date.now() + deleteAfter * DAY).toISOString();
       data.delete_after_days = deleteAfter;
       data.test_expires_at = t.expires_at;
-      if (t.plan === "collab") w.collab = { access: "complimentary", until: t.expires_at, note: "Test workspace" };
+      if (t.plan !== "free") w.complimentary = { plan: t.plan, until: t.expires_at, note: "Test workspace" };
     }
     let password: string | null = null;
     const ownerM = membersOf(w.id).find((m) => m.role === "owner");

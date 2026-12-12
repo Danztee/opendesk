@@ -5,14 +5,14 @@
 import { WidgetApi, WidgetError, type Fetcher } from "./api";
 import { isAiAnswer, keyBot } from "./ai";
 import { pageUrl, readBotRef, resolveConfig } from "./config";
-import { t } from "./i18n";
+import { current, t } from "./i18n";
 import { dropLive, liveMessage, reduceLive } from "./live";
 import { plainText } from "./markdown";
 import { Live, type SocketFactory } from "./realtime";
 import { chime } from "./sound";
 import { load, save } from "./storage";
 import { Store } from "./store";
-import type { AIAction, Attachment, Envelope, LiveEvent, Message, Rating, SessionIdentity, UiMessage, WidgetConfig } from "./types";
+import type { AIAction, Attachment, Envelope, LiveEvent, Message, Rating, SessionIdentity, TicketFields, UiMessage, WidgetConfig } from "./types";
 
 export type Env = {
   base: string;
@@ -23,7 +23,7 @@ export type Env = {
   persist?: boolean;
   store?: Store;
 };
-export type EventName = "message" | "open" | "close";
+export type EventName = "message" | "open" | "close" | "conversation";
 type Listener = (payload?: unknown) => void;
 
 export const NEW = "__new";
@@ -41,7 +41,9 @@ export class Controller {
   readonly store: Store;
   private live: Live | null = null;
   private identity: SessionIdentity = {};
-  private listeners: Record<EventName, Set<Listener>> = { message: new Set(), open: new Set(), close: new Set() };
+  /** The host page's ticket fields (`opendesk("ticket")`), sent with each chat the visitor starts and each message they send. */
+  private ticketFields: TicketFields = {};
+  private listeners: Record<EventName, Set<Listener>> = { message: new Set(), open: new Set(), close: new Set(), conversation: new Set() };
   private typingTimers: Record<string, ReturnType<typeof setTimeout>> = {};
   private sweepTimer: ReturnType<typeof setInterval> | null = null;
   private storageKey: string;
@@ -159,6 +161,33 @@ export class Controller {
     } catch (e) {
       this.set({ error: e instanceof Error ? e.message : t("unavailable") });
     }
+  }
+
+  /**
+   * `opendesk("ticket", { fields })`: the page's context for the visitor's chats, merged with
+   * what it set before (null clears a field). A chat the visitor starts carries it from the
+   * start, and each message they send brings their ticket up to date, so the ticket shows the
+   * page as it was when they last wrote. Only keys starting with `widget_` are set; the console
+   * says what is skipped here, and the server skips a field the workspace does not have.
+   */
+  ticket(arg: unknown) {
+    const fields = arg && typeof arg === "object" ? (arg as { fields?: unknown }).fields : undefined;
+    if (!fields || typeof fields !== "object" || Array.isArray(fields)) {
+      warn(`opendesk("ticket") takes { fields: { widget_order: "A-123" } }`);
+      return;
+    }
+    const next = { ...this.ticketFields };
+    for (const [k, v] of Object.entries(fields)) {
+      if (!k.startsWith(FIELD_PREFIX)) warn(`ticket field "${k}" is skipped: only fields whose key starts with ${FIELD_PREFIX} are set from the page`);
+      else if (!isFieldValue(v)) warn(`ticket field "${k}" is skipped: a value is a string, number, boolean, list of strings or null`);
+      else if (!(k in next) && Object.keys(next).length >= MAX_FIELDS) warn(`ticket field "${k}" is skipped: a chat takes at most ${MAX_FIELDS} fields`);
+      else next[k] = v;
+    }
+    this.ticketFields = next;
+  }
+
+  private pageFields(): TicketFields | undefined {
+    return this.s.preview || !Object.keys(this.ticketFields).length ? undefined : this.ticketFields;
   }
 
   /** After a dropped connection, fetch what arrived while we were away. */
@@ -394,7 +423,76 @@ export class Controller {
     const s = await this.session();
     this.remember(s.visitor_token);
     this.set({ session: s });
+    // The address the form took proves nothing yet: a link emailed to it verifies it. The chat
+    // goes on meanwhile, so the queued message does not wait for the email.
+    void this.requestVerification(false);
     await this.flushQueued();
+  }
+
+  /**
+   * Email the visitor a link to verify their address (contracts/api.md "Contact verification").
+   * The API sends one while none still works, so asking again never sends a duplicate;
+   * `resend` asks for another, within its limits.
+   */
+  async requestVerification(resend: boolean) {
+    const { session, verify, preview } = this.s;
+    if (preview || verify.busy || session?.verification?.status !== "unverified") return;
+    this.set((s) => ({ verify: { ...s.verify, busy: true, note: null } }));
+    try {
+      const v = await this.api.verification(resend, current());
+      this.set((s) => ({
+        session: s.session ? { ...s.session, verification: v } : s.session,
+        verify: { ...s.verify, busy: false, note: resend && v.status === "unverified" ? "resent" : null },
+      }));
+      if (resend && v.status === "unverified") this.announce(t("verifyResent"));
+    } catch (e) {
+      const wait = e instanceof WidgetError && e.status === 429;
+      this.set((s) => ({ verify: { ...s.verify, busy: false, note: wait ? "wait" : "failed" } }));
+    }
+  }
+
+  /** The visitor closed the verification notice: it stays closed until the page reloads. */
+  closeVerifyNotice() {
+    this.set((s) => ({ verify: { ...s.verify, closed: true } }));
+  }
+
+  /**
+   * contact.verified: the visitor opened their link, here or on another device. `merged`: the
+   * address was another contact's, so their contact merged into that one and their session
+   * ended with it (the browser that typed the address never reads that contact's conversations).
+   * The widget starts over as a new visitor and says where the chat went.
+   */
+  private async onVerified(contactId: unknown, status: unknown, merged: boolean) {
+    const s = this.s.session;
+    if (!s || contactId !== s.contact.id || status !== "verified") return;
+    if (merged) {
+      const email = s.verification?.email ?? s.contact.email ?? "";
+      this.identity = { ...this.identity, email: undefined, name: undefined };
+      this.api.visitorToken = null;
+      this.remember(null);
+      this.set((st) => ({
+        view: "home",
+        active: null,
+        topic: null,
+        queued: null,
+        conversations: [],
+        messages: {},
+        verify: { ...st.verify, busy: false, note: null, verifiedNow: false, closed: false, merged: email },
+      }));
+      this.announce(`${t("verifiedNow")}. ${t("verifiedMerged", { email })}`);
+      try {
+        await this.startSession();
+      } catch (e) {
+        this.set({ error: e instanceof Error ? e.message : t("unavailable") });
+      }
+      return;
+    }
+    const was = s.verification?.status;
+    this.set((st) => ({
+      session: st.session ? { ...st.session, verification: { status: "verified", email: null, sent_at: null, resend_at: null } } : st.session,
+      verify: { ...st.verify, busy: false, note: null, verifiedNow: was === "unverified" || st.verify.verifiedNow },
+    }));
+    if (was === "unverified") this.announce(t("verifiedNow"));
   }
 
   needsEmail(): boolean {
@@ -456,7 +554,7 @@ export class Controller {
       for (const f of local.localFiles ?? []) uploaded.push(await this.api.upload(f));
       const ids = uploaded.map((a) => a.id);
       if (key === NEW) {
-        const { conversation, message } = await this.api.start(local.body_text, ids.length ? ids : undefined, page, this.s.topic ?? undefined);
+        const { conversation, message } = await this.api.start(local.body_text, ids.length ? ids : undefined, page, this.s.topic ?? undefined, this.pageFields());
         this.set((s) => {
           const rest = { ...s.messages };
           delete rest[NEW];
@@ -469,8 +567,9 @@ export class Controller {
           };
         });
         if (!message) void this.openConversation(conversation.id);
+        this.emit("conversation", { conversation_id: conversation.id });
       } else {
-        const msg = await this.api.send(key, local.body_text, ids.length ? ids : undefined, page);
+        const msg = await this.api.send(key, local.body_text, ids.length ? ids : undefined, page, this.pageFields());
         this.set((s) => ({
           messages: { ...s.messages, [key]: upsert((s.messages[key] ?? []).filter((m) => m.id !== local.id), msg) },
           awaiting: { ...s.awaiting, [key]: Date.now() },
@@ -542,6 +641,11 @@ export class Controller {
   }
 
   onEvent(e: Envelope) {
+    if (e.type === "contact.verified") {
+      const v = e.data.verification as { status?: string } | undefined;
+      void this.onVerified(e.data.contact_id, v?.status, e.data.merged === true);
+      return;
+    }
     // A reply the team took back (deleted, or turned into a note) leaves the conversation.
     if (e.type === "message.withdrawn") {
       const tid = e.data.ticket_id as string | undefined;
@@ -581,6 +685,7 @@ export class Controller {
     void this.api.endSession().catch(() => {});
     this.remember(null);
     this.api.visitorToken = null;
+    this.ticketFields = {};
   }
 
   /** Stop the connection and timers (the preview's destroy). */
@@ -592,6 +697,21 @@ export class Controller {
     if (typeof document !== "undefined") document.removeEventListener("visibilitychange", this.onVisible);
     Object.values(this.typingTimers).forEach(clearTimeout);
   }
+}
+
+/** The key prefix of a field the host page may set (the server's widget.FieldPrefix). */
+const FIELD_PREFIX = "widget_";
+/** The most fields a request takes; more would refuse the visitor's message. */
+const MAX_FIELDS = 50;
+
+function isFieldValue(v: unknown) {
+  return v === null || typeof v === "string" || typeof v === "boolean" || (typeof v === "number" && Number.isFinite(v)) ||
+    (Array.isArray(v) && v.every((x) => typeof x === "string"));
+}
+
+/** A mistake in the host page's own call, for its developer. */
+function warn(text: string) {
+  if (typeof console !== "undefined") console.warn(`opendesk: ${text}`);
 }
 
 function upsert(list: UiMessage[], m: Message): UiMessage[] {

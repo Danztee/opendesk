@@ -1,11 +1,12 @@
 // One conversation in a mail list: unread weight, participants, subject, snippet,
 // time, star, attachment, the account's dot when the list spans accounts, labels,
-// assignees, shared and comment marks. Hover offers archive, trash, read and star (and Done or
-// Needs action with Handling on); a right click opens its menu and the row drags to the sidebar.
+// assignees, shared and comment marks. Hover offers archive, trash, read and star (and Snooze, and
+// Done or Needs action, with Handling on); a right click opens its menu and the row drags to the sidebar.
+// A click before the sender's name selects the row; anywhere else opens it.
 // A waiting AI draft shows under it with Send, Edit and Discard where the list offers them.
 
 import { motion, useReducedMotion } from "motion/react";
-import { Archive, CircleCheck, CircleDot, Mail, MailOpen, MessageSquare, Paperclip, PencilLine, Send, Sparkles, Star, Trash2, Users } from "lucide-react";
+import { AlarmClock, Archive, CircleCheck, CircleDot, Mail, MailOpen, MessageSquare, Paperclip, PencilLine, Send, Sparkles, Star, Trash2, Users } from "lucide-react";
 import { forwardRef, memo, type CSSProperties, type DragEvent, type HTMLAttributes, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { MailCategory, MailFolder, MailThread, MailThreadAction } from "@/lib/api/types";
@@ -14,12 +15,15 @@ import { fullDate, relShort } from "@/lib/format";
 import { categoryTone } from "@/lib/collab/categories";
 import { participantsLine } from "@/lib/collab/recipients";
 import { tone } from "@/lib/tones";
-import { AvatarStack } from "@/components/ui/avatar";
+import { normEmail } from "@/lib/collab/recipients";
+import { Avatar, AvatarStack } from "@/components/ui/avatar";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Tooltip } from "@/components/ui/tooltip";
 import { rowMotion } from "@/components/tickets/motion";
+import { SnoozeMenu } from "@/components/tickets/detail/SnoozeMenu";
 import { AccountDot, LabelPill } from "./bits";
 import { ThreadMenu } from "./ThreadMenu";
+import { useHeldSends } from "./outbox";
 
 export type ThreadRowProps = {
   thread: MailThread;
@@ -31,6 +35,8 @@ export type ThreadRowProps = {
   /** The list spans accounts: show which one each conversation is in. */
   accountColor?: string;
   accountName?: string;
+  /** Teammates' pictures by address (useMemberPictures); the sender's shows in place of their initials. */
+  pictures?: ReadonlyMap<string, string>;
   /** Labels to show as pills (Gmail labels on the conversation, not the folder being viewed). */
   labels: MailFolder[];
   /** The inbox category it is sorted into, when the list is not that category's tab. */
@@ -43,6 +49,8 @@ export type ThreadRowProps = {
   onAction?: (t: MailThread, a: MailThreadAction) => void;
   /** Its account has Handling on: hover offers Done or Needs action. */
   handling?: boolean;
+  /** Snoozing from the hover buttons (with Handling on), as Gmail offers it there. */
+  onSnooze?: (t: MailThread, at: Date) => void;
   /** Dragging the row (or the selection it is in) toward the sidebar; left out, it does not drag. */
   onDragOut?: (t: MailThread, e: DragEvent) => void;
   /** Acting on its waiting AI draft in place (Ready for review); left out where it is not offered. */
@@ -84,7 +92,14 @@ function AIDraftStrip({ t, busy, onDraft }: { t: MailThread; busy?: boolean; onD
     </Tooltip>
   );
   return (
-    <div className="flex items-center gap-2 border-b border-line-soft bg-sunken/40 py-1.5 pl-10 pr-3" onClick={(e) => e.stopPropagation()}>
+    // A click anywhere else on the strip opens the conversation, as on the row above (GH#591).
+    // Its buttons act on the draft only, a disabled one (while busy) included.
+    <div
+      className="flex cursor-pointer items-center gap-2 border-b border-line-soft bg-sunken/40 py-1.5 pl-10 pr-3 transition-colors duration-100 hover:bg-sunken/70"
+      onClick={(e) => {
+        if ((e.target as Element).closest("button")) e.stopPropagation();
+      }}
+    >
       <span className="inline-flex h-[18px] shrink-0 items-center gap-1 rounded-sm bg-tone-violet-soft px-1.5 text-[10.5px] font-medium text-tone-violet">
         <Sparkles className="size-3" />
         {tr("thread.aiDraftBy", { name: d.drafted_by })}
@@ -100,6 +115,19 @@ function AIDraftStrip({ t, busy, onDraft }: { t: MailThread; busy?: boolean; onD
   );
 }
 
+/** A snippet without what mail clients leave in it: link addresses and rules drawn with punctuation. */
+function tidySnippet(text: string): string {
+  return text
+    .replace(/\(\s*https?:\/\/[^)\s]*\s*\)?/g, " ")
+    .replace(/https?:\/\/\S+/g, " ")
+    .replace(/[*_=~\-+]{3,}/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+const quickClass =
+  "flex size-6 items-center justify-center rounded-sm text-fg-3 outline-none transition-colors duration-100 hover:bg-hover hover:text-fg focus-visible:bg-hover focus-visible:text-fg active:scale-95 [&_svg]:size-3.5";
+
 function Quick({ label, shortcut, onClick, children }: { label: string; shortcut?: string; onClick: () => void; children: ReactNode }) {
   return (
     <Tooltip content={label} shortcut={shortcut}>
@@ -110,7 +138,7 @@ function Quick({ label, shortcut, onClick, children }: { label: string; shortcut
           e.stopPropagation();
           onClick();
         }}
-        className="flex size-6 items-center justify-center rounded-sm text-fg-3 outline-none transition-colors duration-100 hover:bg-hover hover:text-fg focus-visible:bg-hover focus-visible:text-fg active:scale-95 [&_svg]:size-3.5"
+        className={quickClass}
       >
         {children}
       </button>
@@ -119,10 +147,12 @@ function Quick({ label, shortcut, onClick, children }: { label: string; shortcut
 }
 
 const Row = forwardRef<HTMLDivElement, ThreadRowProps & TriggerProps>(function ThreadRow(
-  { thread: t, active, focused, selected, selecting, compact, accountColor, accountName, labels, category, ownEmails, onOpen, onToggle, onHover, onAction, handling, onDragOut, onDraft, draftBusy, style, ...trigger },
+  { thread: t, active, focused, selected, selecting, compact, accountColor, accountName, pictures, labels, category, ownEmails, onOpen, onToggle, onHover, onAction, handling, onSnooze, onDragOut, onDraft, draftBusy, style, ...trigger },
   ref,
 ) {
   const { t: tr } = useTranslation("collab");
+  // An AI draft on its way out (Undo send) is not offered again meanwhile.
+  const aiDraftHeld = useHeldSends((s) => !!t.ai_draft && !!s[t.ai_draft.draft_id]);
   const reduced = useReducedMotion();
   const motionProps = rowMotion(reduced);
   const who = participantsLine(t.participants, ownEmails, tr("list.me")) || tr("list.me");
@@ -135,6 +165,7 @@ const Row = forwardRef<HTMLDivElement, ThreadRowProps & TriggerProps>(function T
     <Checkbox
       checked={selected}
       aria-label={tr("list.select", { name: who })}
+      className="group-hover/lead:border-fg-3"
       onClick={(e) => {
         e.stopPropagation();
         if (e.shiftKey) {
@@ -146,11 +177,18 @@ const Row = forwardRef<HTMLDivElement, ThreadRowProps & TriggerProps>(function T
     />
   );
 
-  // The unread dot (or the account's), swapped for a checkbox on hover or while selecting.
-  const lead = (
-    <span className="relative flex size-4 shrink-0 items-center justify-center">
-      <span className={cn("flex transition-opacity duration-100", showCheck ? "opacity-0" : "md:group-hover:opacity-0")}>
-        {t.unread ? <span className="size-2 rounded-full bg-tone-blue-solid" aria-hidden /> : <span className="size-2" />}
+  // The row leads with who wrote: their avatar, the account's colour on its corner, and the
+  // checkbox in its place on hover or while selecting.
+  const sender = t.participants.find((p) => !ownEmails.has(normEmail(p.email))) ?? t.participants[0];
+  const face = (size: "lg" | "xl") => (
+    <span className={cn("relative flex shrink-0 items-center justify-center", size === "xl" ? "size-10" : "size-8")}>
+      <span className={cn("relative flex transition-opacity duration-100", showCheck ? "opacity-0" : "md:group-hover:opacity-0")}>
+        <Avatar name={sender?.name || sender?.email || who} src={sender ? pictures?.get(normEmail(sender.email)) : undefined} size={size} />
+        {accountColor && (
+          <span className="absolute -bottom-0.5 -right-0.5 flex rounded-full ring-2 ring-surface">
+            <AccountDot color={accountColor} className="size-2" title={accountName} />
+          </span>
+        )}
       </span>
       <span
         className={cn(
@@ -160,6 +198,25 @@ const Row = forwardRef<HTMLDivElement, ThreadRowProps & TriggerProps>(function T
       >
         {check}
       </span>
+    </span>
+  );
+  const unreadDot = <span aria-hidden className={cn("size-1.5 shrink-0 rounded-full", t.unread ? "bg-tone-blue-solid" : "bg-transparent")} />;
+  // Everything before the sender's name selects rather than opens (GH#692): the row's edge, the unread
+  // dot, the picture (the checkbox in its place) and the space up to the name. A click just beside the
+  // small checkbox while picking several no longer opens the conversation, Shift extends the range as
+  // on the checkbox, and on a phone, with no hover to show the checkbox, a tap on the picture selects.
+  // The checkbox stays the accessible control; this is a larger target for the pointer.
+  const lead = (className: string, children: ReactNode) => (
+    <span
+      data-row-select=""
+      onMouseDown={(e) => e.shiftKey && e.preventDefault()}
+      onClick={(e) => {
+        e.stopPropagation();
+        onToggle(t, e.shiftKey);
+      }}
+      className={cn("group/lead relative flex shrink-0 self-stretch", className)}
+    >
+      {children}
     </span>
   );
 
@@ -228,9 +285,10 @@ const Row = forwardRef<HTMLDivElement, ThreadRowProps & TriggerProps>(function T
   ) : null;
   const pills = [tab, alias, ...labels.slice(0, compact ? 2 : 3).map((l) => <LabelPill key={l.id} name={l.name} color={l.color} />)];
 
+  const snoozing = !!(onAction && handling && onSnooze);
   const end = (
-    // Room for the hover buttons, so they never cover the marks beside them (a fourth with Handling on).
-    <span className={cn("relative flex shrink-0 items-center justify-end", compact ? "h-4" : "h-6", onAction && handling ? "min-w-[104px]" : compact ? "min-w-[52px]" : "min-w-[72px]")}>
+    // Room for the hover buttons, so they never cover the marks beside them (Done and Snooze with Handling on).
+    <span className={cn("relative flex shrink-0 items-center justify-end", compact ? "h-4" : "h-6", snoozing ? "min-w-[130px]" : onAction && handling ? "min-w-[104px]" : compact ? "min-w-[52px]" : "min-w-[72px]")}>
       <span className={cn("flex items-center gap-2 transition-opacity duration-100", onAction && "md:group-hover:opacity-0 md:group-focus-within:opacity-0")}>
         {!compact && assignees}
         <time
@@ -252,6 +310,21 @@ const Row = forwardRef<HTMLDivElement, ThreadRowProps & TriggerProps>(function T
           <Quick label={t.unread ? tr("action.read") : tr("action.unread")} shortcut={t.unread ? "shift i" : "shift u"} onClick={() => onAction(t, t.unread ? "read" : "unread")}>
             {t.unread ? <MailOpen /> : <Mail />}
           </Quick>
+          {snoozing && (
+            // Clicks in the picker (portalled, but inside the row in React's tree) must not open the conversation.
+            <span className="flex" onClick={(e) => e.stopPropagation()}>
+              <SnoozeMenu
+                onSnooze={(at) => onSnooze!(t, at)}
+                trigger={
+                  <Tooltip content={tr("action.snooze")}>
+                    <button type="button" aria-label={tr("action.snooze")} className={quickClass}>
+                      <AlarmClock />
+                    </button>
+                  </Tooltip>
+                }
+              />
+            </span>
+          )}
           {handling && (
             <Quick label={t.needs_action ? tr("action.done") : tr("action.needsAction")} onClick={() => onAction(t, t.needs_action ? "done" : "needs_action")}>
               {t.needs_action ? <CircleCheck /> : <CircleDot />}
@@ -281,33 +354,34 @@ const Row = forwardRef<HTMLDivElement, ThreadRowProps & TriggerProps>(function T
         <div
           {...drag}
           className={cn(
-            "group relative flex cursor-pointer gap-2.5 border-b border-line-soft py-2.5 pl-3.5 pr-3 transition-colors duration-100",
-            active ? "bg-active" : selected ? "bg-hover" : focused ? "bg-sunken" : "hover:bg-sunken/70",
+            "group relative mx-2 my-px flex cursor-pointer rounded-lg pr-3 transition-colors duration-100",
+            active ? "bg-active" : selected ? "bg-hover" : focused ? "bg-sunken" : "hover:bg-sunken",
           )}
         >
-          {focused && <span aria-hidden className={cn("absolute inset-y-2 left-0 w-0.5 rounded-r-xs", active ? "bg-fg" : "bg-fg-4")} />}
-          <div className="flex w-4 shrink-0 flex-col items-center gap-[7px] pt-0.5">
-            {lead}
-            {star}
-          </div>
-          <div className="min-w-0 flex-1">
+          {/* Its target reaches back over the row's margin to the list's edge. */}
+          {lead(
+            "items-start gap-2.5 py-3 pl-2 pr-2.5 before:absolute before:inset-y-0 before:-left-2 before:w-2 before:content-['']",
+            <>
+              <span className="flex h-8 items-center">{unreadDot}</span>
+              {face("lg")}
+            </>,
+          )}
+          <div className="min-w-0 flex-1 py-3">
             <div className="flex items-center gap-1.5">
-              {accountColor && <AccountDot color={accountColor} className="size-1.5" title={accountName} />}
-              <span className={cn("min-w-0 truncate text-[12.5px]", t.unread ? "font-semibold text-fg" : "text-fg-2")} data-ph-mask>
+              <span className={cn("min-w-0 truncate text-[13px]", t.unread ? "font-semibold text-fg" : "font-medium text-fg-2")} data-ph-mask>
                 {who}
               </span>
               {t.message_count > 1 && <span className="mono shrink-0 text-[10.5px] text-fg-4">{t.message_count}</span>}
               <span className="flex-1" />
+              {t.starred && star}
               {end}
             </div>
-            <div className="mt-0.5 flex min-w-0 items-center gap-1.5">
-              <span className={cn("min-w-0 truncate text-[12.5px]", t.unread ? "font-semibold text-fg" : "text-fg")} data-ph-mask>
-                {subject}
-              </span>
+            <div className={cn("mt-0.5 truncate text-[13px]", t.unread ? "font-medium text-fg" : "text-fg-2")} data-ph-mask>
+              {subject}
             </div>
-            <div className="mt-1 flex min-w-0 items-center gap-1.5">
-              <span className="min-w-0 flex-1 truncate text-xs text-fg-3" data-ph-mask>
-                {t.snippet}
+            <div className="mt-0.5 flex min-w-0 items-center gap-1.5">
+              <span className="min-w-0 flex-1 truncate text-[12.5px] text-fg-4" data-ph-mask>
+                {tidySnippet(t.snippet)}
               </span>
               {pills}
               {marks}
@@ -316,37 +390,45 @@ const Row = forwardRef<HTMLDivElement, ThreadRowProps & TriggerProps>(function T
           </div>
         </div>
       ) : (
+        // Two lines with room to breathe: who and when, then what it is about.
         <div
           {...drag}
           className={cn(
-            "group relative flex h-11 cursor-pointer items-center gap-3 border-b border-line-soft pl-3.5 pr-4 transition-colors duration-100",
-            active ? "bg-active" : selected ? "bg-hover" : focused ? "bg-sunken" : "hover:bg-sunken/70",
+            "group relative flex h-[68px] cursor-pointer items-center rounded-xl pr-4 transition-colors duration-100",
+            active ? "bg-active" : selected ? "bg-hover" : focused ? "bg-sunken" : "hover:bg-sunken",
           )}
         >
-          {focused && <span aria-hidden className={cn("absolute inset-y-2 left-0 w-0.5 rounded-r-xs", active ? "bg-fg" : "bg-fg-4")} />}
-          {lead}
-          {star}
-          <span className="flex w-[200px] shrink-0 items-center gap-1.5">
-            {accountColor && <AccountDot color={accountColor} className="size-1.5" title={accountName} />}
-            <span className={cn("min-w-0 truncate text-[13px]", t.unread ? "font-semibold text-fg" : "text-fg-2")} data-ph-mask>
-              {who}
-            </span>
-            {t.message_count > 1 && <span className="mono shrink-0 text-[10.5px] text-fg-4">{t.message_count}</span>}
-          </span>
-          <span className="flex min-w-0 flex-1 items-center gap-2">
-            {pills}
-            <span className={cn("max-w-[55%] shrink-0 truncate text-[13px]", t.unread ? "font-semibold text-fg" : "text-fg-2")} data-ph-mask>
-              {subject}
-            </span>
-            <span className="min-w-0 flex-1 truncate text-[12.5px] text-fg-4" data-ph-mask>
-              {t.snippet}
-            </span>
-            {marks}
-          </span>
-          {end}
+          {lead(
+            "items-center gap-3.5 pl-2 pr-3.5",
+            <>
+              {unreadDot}
+              {face("xl")}
+            </>,
+          )}
+          <div className="min-w-0 flex-1">
+            <div className="flex h-6 items-center gap-2">
+              <span className={cn("min-w-0 truncate text-[14px] tracking-[-0.01em]", t.unread ? "font-semibold text-fg" : "font-medium text-fg-2")} data-ph-mask>
+                {who}
+              </span>
+              {t.message_count > 1 && <span className="mono shrink-0 text-[10.5px] text-fg-4">{t.message_count}</span>}
+              {pills}
+              <span className="flex-1" />
+              {marks}
+              {star}
+              {end}
+            </div>
+            <div className="flex min-w-0 items-baseline gap-2 pr-10 text-[13.5px] leading-[22px]">
+              <span className={cn("max-w-[60%] shrink-0 truncate", t.unread ? "font-medium text-fg" : "text-fg-2")} data-ph-mask>
+                {subject}
+              </span>
+              <span className="min-w-0 flex-1 truncate text-fg-4" data-ph-mask>
+                {tidySnippet(t.snippet)}
+              </span>
+            </div>
+          </div>
         </div>
       )}
-      {t.ai_draft && onDraft && <AIDraftStrip t={t} busy={draftBusy} onDraft={onDraft} />}
+      {t.ai_draft && onDraft && !aiDraftHeld && <AIDraftStrip t={t} busy={draftBusy} onDraft={onDraft} />}
     </motion.div>
   );
 });

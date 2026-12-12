@@ -106,7 +106,7 @@ function view(ws: WsData, uid: string): PeerSettings {
 }
 
 function requireCollab(ws: WsData) {
-  if (!collabOn(ws)) throw new HttpError(402, "collab_required", "Collab is not on this workspace's plan.");
+  if (!collabOn(ws)) throw new HttpError(402, "collab_required", "Collab is on the Pro and Premium plans. Upgrade to use it.");
 }
 
 const isMode = (v: unknown): v is PeerMode => typeof v === "string" && (PEER_MODES as string[]).includes(v);

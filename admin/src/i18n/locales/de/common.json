@@ -22,7 +22,8 @@
     "copy": "Kopieren",
     "copied": "Kopiert",
     "undo": "Rückgängig",
-    "close": "Schließen"
+    "close": "Schließen",
+    "change": "Ändern"
   },
   "errors": {
     "notFound": "Nicht gefunden",
@@ -78,7 +79,7 @@
   "plan": {
     "free": "Free",
     "pro": "Pro",
-    "collab": "Collab",
+    "premium": "Premium",
     "self_hosted": "Selbst gehostet"
   },
   "subscription": {

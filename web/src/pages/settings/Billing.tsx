@@ -24,8 +24,8 @@ import { PaymentAndInvoices } from "@/components/billing/Invoices";
 import { TopUpPanel } from "@/components/billing/TopUp";
 import { api } from "@/lib/api/endpoints";
 import { Meter } from "@/components/billing/Meter";
-import { balanceBreakdown, formatMoney, formatPrice, hasSubscription, isComplimentary, isSelfHosted, limitState, showCollab, stackDays, yearlySavings } from "@/components/billing/model";
-import { CollabPlan } from "@/components/billing/CollabPlan";
+import { balanceBreakdown, canSubscribe, formatMoney, formatPrice, hasSubscription, isComplimentary, isSelfHosted, limitState, planPrice, showPremium, stackDays, subscriptionPlan, yearlySavings } from "@/components/billing/model";
+import { PremiumPlan } from "@/components/billing/PremiumPlan";
 import { UsageChart, UsageDayTable, UsageLegend, shadeOf } from "@/components/billing/UsageChart";
 import { isApiError } from "@/lib/api/client";
 import type { AutoRechargePatch, Billing, BillingStatus, ReportsRange } from "@/lib/api/types";
@@ -60,8 +60,8 @@ export default function BillingPage() {
           {confirming && <Notice icon={<Spinner className="size-3.5" />} title={t("notice.confirming")} body={t("notice.confirmingBody")} />}
           <Notices b={b} />
           <PlanCard b={b} />
-          {showCollab(b) && <CollabPlan b={b} />}
-          {b.plan === "free" && <Upgrade b={b} />}
+          {canSubscribe(b) && <Upgrade b={b} />}
+          {showPremium(b) && <PremiumPlan b={b} />}
           {b.plan === "free" && <Limits b={b} />}
           <AiBalance b={b} />
           <AutoRechargeSection b={b} />
@@ -103,13 +103,11 @@ function useCheckoutReturn(b: Billing | undefined) {
   // The webhook may land after the customer is back; billing.updated (or a refetch) confirms it.
   useEffect(() => {
     if (!b) return;
-    if (confirming && b.plan === "pro") {
+    // A complimentary plan is no subscription: wait for the one the checkout started.
+    if (confirming && hasSubscription(b)) {
       setConfirming(false);
-      toast.success(t("toast.pro"), { description: t("toast.proBody") });
-    }
-    if (confirming && b.plan === "collab" && hasSubscription(b)) {
-      setConfirming(false);
-      toast.success(t("toast.collab"), { description: t("toast.collabBody") });
+      if (b.plan === "premium") toast.success(t("toast.premium"), { description: t("toast.premiumBody") });
+      else toast.success(t("toast.pro"), { description: t("toast.proBody") });
     }
     if (topUpBase.current !== null && b.ai.purchased_usd > topUpBase.current) {
       topUpBase.current = null;
@@ -257,30 +255,25 @@ function PlanCard({ b }: { b: Billing }) {
   const fmt = useFmt();
   const canManage = useCanManageBilling();
   const portal = usePortal();
-  const pro = b.plan === "pro";
-  const collab = b.plan === "collab";
-  const free = isComplimentary(b);
-  // The subscription's facts: always on Pro (as before), on Collab while it is paid for.
-  const paid = pro || (collab && hasSubscription(b));
-  const price = collab
-    ? ((b.interval === "year" ? b.prices.collab_year : b.prices.collab_month) ?? null)
-    : b.interval === "year"
-      ? b.prices.pro_year
-      : b.prices.pro_month;
-  const summary = pro ? t("plan.proSummary") : collab ? t("plan.collabSummary") : t("plan.freeSummary");
+  const gift = isComplimentary(b) ? b.complimentary : null;
+  const paid = hasSubscription(b);
+  const paying = subscriptionPlan(b);
+  const price = paying ? planPrice(b, paying, b.interval) : null;
+  const summary = b.plan === "premium" ? t("plan.premiumSummary") : b.plan === "pro" ? t("plan.proSummary") : t("plan.freeSummary");
+  const planName = t(`plans.${b.plan}`);
 
   return (
     <Section flush>
       <div className="flex items-start justify-between gap-4 px-5 pb-4 pt-4">
         <div className="flex min-w-0 items-start gap-3.5">
-          <IconTile tone={pro ? "blue" : collab ? "indigo" : "gray"} className="mt-0.5 size-10 rounded-lg [&_svg]:size-[18px]">
+          <IconTile tone={b.plan === "pro" ? "blue" : b.plan === "premium" ? "indigo" : "gray"} className="mt-0.5 size-10 rounded-lg [&_svg]:size-[18px]">
             <CreditCard strokeWidth={1.75} />
           </IconTile>
           <div className="min-w-0">
           <div className="label-caps">{t("plan.current")}</div>
           <div className="mt-1.5 flex items-center gap-2.5">
-            <span className="text-[22px] font-semibold leading-7 tracking-[-0.03em]">{t(`plans.${b.plan}`)}</span>
-            {free && <Badge tone="indigo">{t("collab.free")}</Badge>}
+            <span className="text-[22px] font-semibold leading-7 tracking-[-0.03em]">{planName}</span>
+            {gift && <Badge tone="indigo">{t("plan.complimentary")}</Badge>}
             {paid && b.status !== "none" && (
               <Badge tone={b.cancel_at_period_end ? "neutral" : (statusTone[b.status] ?? "neutral")} dot>
                 {b.cancel_at_period_end && b.current_period_end ? t("status.ending", { date: fmt.date(b.current_period_end) }) : t(`status.${b.status as Exclude<BillingStatus, "none">}`)}
@@ -288,6 +281,15 @@ function PlanCard({ b }: { b: Billing }) {
             )}
           </div>
           <p className="mt-1 text-[12.5px] text-fg-3">{summary}</p>
+          {gift && (
+            <p className="mt-1 text-[12px] leading-[18px] text-fg-4">
+              {!gift.until
+                ? t("plan.complimentaryForever", { plan: planName })
+                : paid
+                  ? t("plan.complimentaryUntilPaid", { plan: planName, date: fmt.date(gift.until) })
+                  : t("plan.complimentaryUntil", { plan: planName, date: fmt.date(gift.until) })}
+            </p>
+          )}
           </div>
         </div>
         {canManage && hasSubscription(b) && (
@@ -336,10 +338,13 @@ function Upgrade({ b }: { b: Billing }) {
   const save = yearlySavings(month, year);
   const price = interval === "year" ? year : month;
   const seats = Math.max(1, b.billed_seats);
+  // On a complimentary plan that ends, subscribing keeps a paid plan afterwards. Upgrade's own
+  // words come first: the settings index reads the first.
+  const keep = !!b.complimentary;
   if (!canManage) return null;
 
   return (
-    <Section title={t("upgrade.title")} description={t("upgrade.description")} flush>
+    <Section title={!keep ? t("upgrade.title") : t("upgrade.keepTitle")} description={!keep ? t("upgrade.description") : t("upgrade.keepDescription")} flush>
       <div className="grid gap-0 sm:grid-cols-[1fr_auto]">
         <div className="px-5 py-4">
           {year && (
@@ -378,14 +383,22 @@ function Upgrade({ b }: { b: Billing }) {
             </p>
           )}
           <div className="mt-4 flex flex-wrap items-center gap-3">
-            <Button variant="primary" size="md" loading={checkout.isPending} onClick={() => checkout.mutate(interval)}>
-              {checkout.isPending ? t("upgrade.redirecting") : interval === "year" ? t("upgrade.ctaYearly") : t("upgrade.cta")}
+            <Button variant={keep ? "secondary" : "primary"} size="md" loading={checkout.isPending} onClick={() => checkout.mutate(interval)}>
+              {checkout.isPending
+                ? t("upgrade.redirecting")
+                : keep
+                  ? interval === "year"
+                    ? t("upgrade.keepCtaYearly")
+                    : t("upgrade.keepCta")
+                  : interval === "year"
+                    ? t("upgrade.ctaYearly")
+                    : t("upgrade.cta")}
             </Button>
             <span className="text-[11.5px] text-fg-4">{t("upgrade.secure")}</span>
           </div>
         </div>
         <ul className="flex flex-col justify-center gap-2.5 border-t border-line-soft bg-sunken/50 px-5 py-4 sm:border-l sm:border-t-0 sm:pr-8">
-          {(["mailboxes", "members", "ai", "same"] as const).map((k) => (
+          {(["mailboxes", "members", "collab", "ai"] as const).map((k) => (
             <li key={k} className="flex items-center gap-2.5 text-[12.5px] text-fg-2">
               <BenefitIcon ai={k === "ai"} />
               {t(`upgrade.benefit.${k}`)}
@@ -530,7 +543,7 @@ function Usage() {
   const { t } = useTranslation("billing");
   const fmt = useFmt();
   const canManage = useCanManageBilling();
-  const [range, setRange] = useState<ReportsRange>(() => presets()[1].range);
+  const [range, setRange] = useState<ReportsRange>(() => presets().find((p) => p.id === "30")!.range);
   const [asTable, setAsTable] = useState(false);
   const { data, isPending, isError, error, refetch } = useQuery({ ...q.billingUsage(range), enabled: canManage, retry: (n, e) => !isApiError(e, "billing_disabled") && n < 2 });
   const stacked = useMemo(() => (data ? stackDays(data, range) : null), [data, range]);

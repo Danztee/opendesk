@@ -14,10 +14,11 @@
  *   window.opendesk = window.opendesk || function () { (opendesk.q = opendesk.q || []).push(arguments) };
  *   opendesk("identify", { user_id, user_hash, email, name }); // user_hash = hex HMAC-SHA256(widget secret, user_id)
  *   opendesk("update", { user_id, user_hash, company: { id }, fields: { widget_plan: "pro" }, phone }); // again, with new values
+ *   opendesk("ticket", { fields: { widget_order: "A-123" } }); // ticket fields of the chats the visitor starts and writes in; null clears
  *   opendesk("open" | "close" | "toggle");
  *   opendesk("locale", "fr");            // force a language (BCP 47)
  *   opendesk("shutdown");                 // forget the visitor and remove the widget
- *   opendesk("on", "message" | "open" | "close", callback);
+ *   opendesk("on", "message" | "open" | "close" | "conversation", callback); // conversation: { conversation_id }, a chat the visitor started
  */
 
 import { render } from "preact";
@@ -56,6 +57,8 @@ function boot() {
       start(key, base, m.mockFetch, m.mockSocket);
       // Lets a proof flow play the team taking back its latest reply.
       window.addEventListener("opendesk-mock:take-back", () => m.mockTakeBack());
+      // And the visitor opening their verification link.
+      window.addEventListener("opendesk-mock:verify", (e) => m.mockVerify((e as CustomEvent).detail === "merged"));
     });
     return;
   }
@@ -116,6 +119,9 @@ function start(key: string, base: string, fetcher: (u: string, i: RequestInit) =
       case "update": // the same call again, with new values, for pages that change without reloading
         void c.identify((args[0] ?? {}) as SessionIdentity);
         break;
+      case "ticket":
+        c.ticket(args[0]);
+        break;
       case "open":
         c.open();
         break;
@@ -138,14 +144,16 @@ function start(key: string, base: string, fetcher: (u: string, i: RequestInit) =
   };
   api.loaded = true;
   window.opendesk = api;
-  // Identify before the first session so a known user never starts anonymous.
-  for (const a of queued) if (a[0] === "identify" || a[0] === "update") api(...(Array.from(a) as [string, ...unknown[]]));
+  // Identify before the first session so a known user never starts anonymous; the page's
+  // ticket fields are there before the visitor can write.
+  const early = (a: ArrayLike<unknown>) => a[0] === "identify" || a[0] === "update" || a[0] === "ticket";
+  for (const a of queued) if (early(a)) api(...(Array.from(a) as [string, ...unknown[]]));
   void c.boot().then(() => {
     const cfg = get().config;
     const fixed = explicit ? null : matchLocale(cfg?.language);
     if (fixed) explicit = fixed;
     if (fixed || (!explicit && cfg?.locale)) void applyLocale(cfg?.locale);
-    for (const a of queued) if (a[0] !== "identify" && a[0] !== "update" && a[0] !== "locale") api(...(Array.from(a) as [string, ...unknown[]]));
+    for (const a of queued) if (!early(a) && a[0] !== "locale") api(...(Array.from(a) as [string, ...unknown[]]));
   });
 }
 

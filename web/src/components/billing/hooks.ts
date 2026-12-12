@@ -38,12 +38,11 @@ function useRedirect<A>(fn: (a: A) => Promise<{ url: string }>) {
   });
 }
 
-export const useCheckout = () => useRedirect((interval: "month" | "year") => api.billing.checkout(interval));
-/** Stripe Checkout for the collab plan (offered to the workspace by an instance admin). */
-export const useCollabCheckout = () => useRedirect((interval: "month" | "year") => api.billing.checkout(interval, "collab"));
+/** Stripe Checkout for a subscription to Pro (the default) or Premium. */
+export const useCheckout = (plan: PaidPlan = "pro") => useRedirect((interval: "month" | "year") => api.billing.checkout(interval, plan));
 export const usePortal = () => useRedirect((_: void) => api.billing.portal());
 
-/** Switches the subscription between Pro and Collab, prorated; the page updates in place. */
+/** Switches the subscription between Pro and Premium, prorated; the page updates in place. */
 export function useChangePlan() {
   const qc = useQueryClient();
   const { t } = useTranslation("billing");

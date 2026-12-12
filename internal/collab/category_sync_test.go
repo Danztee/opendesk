@@ -26,7 +26,7 @@ func TestRecoverCategoryIntentsSkipsUnavailableWorkspaces(t *testing.T) {
 				d := *enabled.d
 				d.Plan = plan.New(true, 1)
 				enabled.s = newService(&d)
-				if err := plan.SetCollabAccess(enabled.ctx, d.DB.Pool, enabled.wid, plan.CollabAccess{Access: plan.CollabComplimentary}); err != nil {
+				if err := plan.SetComplimentary(enabled.ctx, d.DB.Pool, enabled.wid, &plan.Complimentary{Plan: plan.Pro}); err != nil {
 					t.Fatal(err)
 				}
 			case "suspended":

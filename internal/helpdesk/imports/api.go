@@ -26,6 +26,7 @@ import (
 	"github.com/useopendesk/opendesk/internal/db"
 	"github.com/useopendesk/opendesk/internal/domain"
 	"github.com/useopendesk/opendesk/internal/helpdesk/hd"
+	"github.com/useopendesk/opendesk/internal/helpdesk/imports/csvfile"
 	"github.com/useopendesk/opendesk/internal/helpdesk/imports/source"
 	"github.com/useopendesk/opendesk/internal/httpx"
 	"github.com/useopendesk/opendesk/internal/ids"
@@ -63,14 +64,14 @@ func notFound(err error) error {
 
 // importCheckBody names a source and what reads it: credentials, or a CSV upload and its mapping.
 type importCheckBody struct {
-	Source      string            `json:"source" enum:"zendesk,helpscout,freshdesk,intercom,front,csv"`
+	Source      string            `json:"source" enum:"zendesk,helpscout,freshdesk,intercom,front,freescout,csv"`
 	Credentials map[string]string `json:"credentials,omitempty" doc:"The source's fields (contracts/imports.md); never stored by a check"`
 	UploadID    *uuid.UUID        `json:"upload_id,omitempty" doc:"CSV only"`
 	Mapping     *ImportCSVMapping `json:"mapping,omitempty" doc:"CSV only; default the mapping guessed from the headers"`
 }
 
 type importCreateBody struct {
-	Source      string            `json:"source" enum:"zendesk,helpscout,freshdesk,intercom,front,csv"`
+	Source      string            `json:"source" enum:"zendesk,helpscout,freshdesk,intercom,front,freescout,csv"`
 	Credentials map[string]string `json:"credentials,omitempty"`
 	UploadID    *uuid.UUID        `json:"upload_id,omitempty" doc:"CSV only"`
 	Options     *ImportOptions    `json:"options,omitempty"`
@@ -96,7 +97,7 @@ type importUploadForm struct {
 	File huma.FormFile `form:"file" required:"true" doc:"A .csv file, at most 50 MB"`
 }
 
-const maxUploadBody = maxCSVBytes + 1<<20
+const maxUploadBody = csvfile.MaxBytes + 1<<20
 
 func limitBody(api huma.API) func(huma.Context, func(huma.Context)) {
 	return func(ctx huma.Context, next func(huma.Context)) {
@@ -336,7 +337,7 @@ func (s *Service) registerRoutes(api huma.API, _ chi.Router) {
 func (s *Service) build(src string, creds map[string]string) (source.Source, error) {
 	f, ok := s.Factories[src]
 	if !ok {
-		return nil, httpx.Validation("source must be zendesk, helpscout, freshdesk, intercom, front or csv")
+		return nil, httpx.Validation("source must be zendesk, helpscout, freshdesk, intercom, front, freescout or csv")
 	}
 	if len(creds) > 10 {
 		return nil, httpx.Validation("credentials has too many fields")
@@ -355,24 +356,24 @@ func auditData(x row) map[string]any {
 // upload stores a CSV file after reading it once, so a file that cannot be imported is
 // refused before it is kept.
 func (s *Service) upload(ctx context.Context, p *auth.Principal, f huma.FormFile) (ImportCSVUpload, error) {
-	if f.Size > maxCSVBytes {
+	if f.Size > csvfile.MaxBytes {
 		return ImportCSVUpload{}, httpx.E(http.StatusRequestEntityTooLarge, "too_large", "CSV files can be at most 50 MB.")
 	}
 	filename := hd.CleanFilename(f.Filename)
 	if ext := strings.ToLower(filepath.Ext(filename)); ext != ".csv" && ext != ".tsv" && ext != ".txt" {
 		return ImportCSVUpload{}, httpx.E(http.StatusUnprocessableEntity, "file_type_refused", "Upload a .csv file. Spreadsheets can save one with File, then Download or Export, as CSV.")
 	}
-	raw, err := io.ReadAll(io.LimitReader(f.File, maxCSVBytes+1))
+	raw, err := io.ReadAll(io.LimitReader(f.File, csvfile.MaxBytes+1))
 	if err != nil {
 		return ImportCSVUpload{}, err
 	}
-	if len(raw) > maxCSVBytes {
+	if len(raw) > csvfile.MaxBytes {
 		return ImportCSVUpload{}, httpx.E(http.StatusRequestEntityTooLarge, "too_large", "CSV files can be at most 50 MB.")
 	}
 	if len(raw) == 0 {
 		return ImportCSVUpload{}, httpx.Validation("the file is empty")
 	}
-	parsed, err := parseCSV(raw)
+	parsed, err := csvfile.Parse(raw)
 	if err != nil {
 		return ImportCSVUpload{}, httpx.E(http.StatusUnprocessableEntity, "csv_unreadable", err.Error())
 	}
@@ -418,7 +419,7 @@ type upload struct {
 }
 
 // loadUpload reads a workspace's upload and parses it.
-func (s *Service) loadUpload(ctx context.Context, wid, id uuid.UUID) (upload, *csvFile, error) {
+func (s *Service) loadUpload(ctx context.Context, wid, id uuid.UUID) (upload, *csvfile.File, error) {
 	up := upload{id: id}
 	err := s.d.DB.Pool.QueryRow(ctx, `SELECT storage_key, filename, sha256 FROM import_uploads WHERE workspace_id = $1 AND id = $2`, wid, id).
 		Scan(&up.key, &up.filename, &up.sha)
@@ -562,7 +563,7 @@ func (s *Service) create(ctx context.Context, p *auth.Principal, in importCreate
 		if in.UploadID == nil {
 			return Import{}, httpx.Validation("upload_id is required for a CSV file")
 		}
-		var f *csvFile
+		var f *csvfile.File
 		if up, f, err = s.loadUpload(ctx, wid, *in.UploadID); err != nil {
 			return Import{}, err
 		}

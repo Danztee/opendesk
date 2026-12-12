@@ -54,12 +54,18 @@ var (
 		"awaiting": true, "urgent": true, "overdue": true, "open": true}
 )
 
+// The places of Mail's list beside an open conversation (SidebarPrefs.MailList).
+const (
+	MailListBeside = "beside"
+	MailListHidden = "hidden"
+)
+
 // defaultSidebar is the sidebar of a member who never arranged it.
 func defaultSidebar() SidebarPrefs {
 	return SidebarPrefs{Order: slices.Clone(SidebarSectionIDs), Hidden: []string{},
 		Pinned: []SidebarPin{}, ExpandedAccounts: []string{}, MarkReadOnOpen: true, UnifiedInbox: true,
 		Badges: map[string]string{}, MailTabs: defaultMailTabs(), AutoPins: []string{}, Sections: []SidebarSection{},
-		RowOrder: map[string][]string{}, Names: map[string]string{}, Icons: map[string]string{}, ShowWaitingChats: new(bool)}
+		RowOrder: map[string][]string{}, Names: map[string]string{}, Icons: map[string]string{}, ShowWaitingChats: new(bool), MailList: new(MailListBeside)}
 }
 
 // normalized fills missing lists so the shape always has arrays.
@@ -99,6 +105,9 @@ func (p SidebarPrefs) normalized() SidebarPrefs {
 	}
 	if p.ShowWaitingChats == nil {
 		p.ShowWaitingChats = new(bool)
+	}
+	if p.MailList == nil || (*p.MailList != MailListBeside && *p.MailList != MailListHidden) {
+		p.MailList = new(MailListBeside)
 	}
 	for i := range p.Sections {
 		if p.Sections[i].Items == nil {
@@ -216,9 +225,9 @@ func (s *service) registerSidebarRoutes(api huma.API) {
 				return nil, httpx.Wrap(err)
 			}
 			// A client that does not know the numbers, the tabs, the pins added by themselves,
-			// the member's own sections, their row order, names, icons or the waiting chats row
-			// leaves them as saved.
-			if in.Body.Badges == nil || in.Body.MailTabs == nil || in.Body.AutoPins == nil || in.Body.Sections == nil || in.Body.RowOrder == nil || in.Body.Names == nil || in.Body.Icons == nil || in.Body.ShowWaitingChats == nil {
+			// the member's own sections, their row order, names, icons, the waiting chats row or
+			// the mail list's place leaves them as saved.
+			if in.Body.Badges == nil || in.Body.MailTabs == nil || in.Body.AutoPins == nil || in.Body.Sections == nil || in.Body.RowOrder == nil || in.Body.Names == nil || in.Body.Icons == nil || in.Body.ShowWaitingChats == nil || in.Body.MailList == nil {
 				saved, err := s.loadSidebar(ctx, p.WorkspaceID, p.UserID)
 				if err != nil {
 					return nil, httpx.Wrap(err)
@@ -246,6 +255,9 @@ func (s *service) registerSidebarRoutes(api huma.API) {
 				}
 				if in.Body.ShowWaitingChats == nil {
 					in.Body.ShowWaitingChats = saved.ShowWaitingChats
+				}
+				if in.Body.MailList == nil {
+					in.Body.MailList = saved.MailList
 				}
 			}
 			prefs := in.Body.normalized()

@@ -133,6 +133,10 @@ func TestAPISharedAccountVisible(t *testing.T) {
 		map[string]any{"name": "Support", "color": "teal"}, &out); st != 200 || out.Name != "Support" || out.Color != "teal" {
 		t.Fatalf("admin patch: %d %+v", st, out)
 	}
+	// Making a shared account private is its owner's choice alone.
+	if st := doJSON(t, "PATCH", w.api(w.owner).URL+"/v1/collab/accounts/"+everyone.ID.String(), map[string]any{"visibility": "private"}, nil); st != 422 {
+		t.Fatalf("admin makes a teammate's account private: %d, want 422", st)
+	}
 	if st := doJSON(t, "PATCH", w.api(w.agent2).URL+"/v1/collab/accounts/"+byTeam.ID.String(), map[string]any{"name": "X"}, nil); st != 403 {
 		t.Fatalf("audience patch: %d, want 403", st)
 	}
@@ -337,7 +341,8 @@ func TestAPICollabRequired(t *testing.T) {
 	// On: enabled, no reason.
 	w.s = newService(w.d)
 	srv = w.api(w.agent)
-	if st := doJSON(t, "GET", srv.URL+"/v1/collab", nil, &status); st != 200 || !status.Enabled || status.Reason != nil {
+	if st := doJSON(t, "GET", srv.URL+"/v1/collab", nil, &status); st != 200 || !status.Enabled || status.Reason != nil ||
+		status.GoogleClientID == nil || *status.GoogleClientID != "gid" {
 		t.Fatalf("status on: %d %+v", st, status)
 	}
 	// An API key never reaches Collab.
@@ -986,12 +991,56 @@ func TestAPISend(t *testing.T) {
 		t.Fatalf("Message-ID is not at the account's domain:\n%s", raw)
 	}
 	pendingSync(t, st, func() error {
-		_, err := w.s.storeSent(w.ctx, a, nil, SentRef{}, w.agent.UserID, nil)
+		_, err := w.s.storeSent(w.ctx, a, nil, SentRef{}, w.agent.UserID, nil, afterSend{})
 		return err
 	})
 	if st != 200 || m.ThreadID != tid || m.SentBy == nil || m.SentBy.ID != w.agent.UserID {
 		t.Fatalf("stored: %d %+v", st, m)
 	}
+}
+
+func TestAPISendAndSnooze(t *testing.T) {
+	w := newWorld(t)
+	a := w.account(w.agent, ProviderGoogle, VisibilityShared, Audience{Everyone: true})
+	w.folder(a, RoleSent)
+	tid, mid := w.seedThread(a, "Quote", w.folder(a, RoleInbox))
+	fake := &fakeProvider{}
+	w.useFake(fake)
+	srv := w.api(w.agent)
+	until := time.Now().Add(48 * time.Hour).UTC().Truncate(time.Second)
+	path := srv.URL + "/v1/collab/messages?snooze_until="
+	body := map[string]any{"account_id": a.ID, "mode": "reply", "message_id": mid,
+		"to": []string{"frank@example.com"}, "subject": "Re: Quote", "body_html": "<p>Thanks</p>"}
+	if st := doJSON(t, "POST", path+until.Format(time.RFC3339), body, nil); st != 422 || len(fake.sent) != 0 {
+		t.Fatalf("Handling off: status %d, sends %d", st, len(fake.sent))
+	}
+	mustExec(t, w.d, `UPDATE collab_accounts SET handling_enabled = true WHERE id = $1`, a.ID)
+	mustExec(t, w.d, `UPDATE collab_threads SET needs_action = true WHERE id = $1`, tid)
+	for _, invalid := range []string{"tomorrow", until.Add(-72 * time.Hour).Format(time.RFC3339)} {
+		if st := doJSON(t, "POST", path+invalid, body, nil); st != 422 || len(fake.sent) != 0 {
+			t.Fatalf("invalid date: status %d, sends %d", st, len(fake.sent))
+		}
+	}
+	check := func(needs bool, snoozed bool) {
+		t.Helper()
+		var state MailThreadDetail
+		if st := doJSON(t, "GET", srv.URL+"/v1/collab/threads/"+tid.String(), nil, &state); st != 200 ||
+			state.Thread.NeedsAction != needs || (state.Thread.SnoozedUntil != nil) != snoozed ||
+			(snoozed && !state.Thread.SnoozedUntil.Equal(until)) {
+			t.Fatalf("handling: status %d, needs action %t, snoozed until %v", st, state.Thread.NeedsAction, state.Thread.SnoozedUntil)
+		}
+	}
+	fake.err = errors.New("refused")
+	if st := doJSON(t, "POST", path+until.Format(time.RFC3339), body, nil); st != 502 {
+		t.Fatalf("refusal: %d", st)
+	}
+	check(true, false)
+	fake.err = nil
+	var sent MailMessage
+	if st := doJSON(t, "POST", path+until.Format(time.RFC3339), body, &sent); st != 200 || sent.ThreadID != tid {
+		t.Fatalf("send: %d %+v", st, sent)
+	}
+	check(false, true)
 }
 
 func TestAPISendRateLimit(t *testing.T) {
@@ -1094,6 +1143,22 @@ func TestAPISidebar(t *testing.T) {
 	off := false
 	if st := doJSON(t, "PUT", srv.URL+"/v1/collab/sidebar", SidebarPrefs{Order: []string{"inbox"}, ShowWaitingChats: &off}, &prefs); st != 200 || *prefs.ShowWaitingChats {
 		t.Fatalf("waiting chats off: %d %v", st, prefs.ShowWaitingChats)
+	}
+	// The mail list sits beside an open conversation until the member hides it, and a client that
+	// leaves it out keeps it.
+	if prefs.MailList == nil || *prefs.MailList != MailListBeside {
+		t.Fatalf("mail list by default: %v", prefs.MailList)
+	}
+	hidden := MailListHidden
+	if st := doJSON(t, "PUT", srv.URL+"/v1/collab/sidebar", SidebarPrefs{Order: []string{"inbox"}, MailList: &hidden}, &prefs); st != 200 || *prefs.MailList != MailListHidden {
+		t.Fatalf("mail list hidden: %d %v", st, prefs.MailList)
+	}
+	if st := doJSON(t, "PUT", srv.URL+"/v1/collab/sidebar", SidebarPrefs{Order: []string{"inbox"}}, &prefs); st != 200 || *prefs.MailList != MailListHidden {
+		t.Fatalf("mail list left out: %d %v", st, prefs.MailList)
+	}
+	below := "below"
+	if st := doJSON(t, "PUT", srv.URL+"/v1/collab/sidebar", SidebarPrefs{Order: []string{"inbox"}, MailList: &below}, nil); st != 422 {
+		t.Fatalf("mail list unknown place: %d", st)
 	}
 	big := SidebarPrefs{Hidden: make([]string, 0, 450)}
 	for i := range 450 {

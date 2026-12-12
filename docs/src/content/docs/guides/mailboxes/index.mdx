@@ -231,7 +231,7 @@ Open an alias in the mailbox's **Aliases** section to give it:
 
 **From Gmail.** When the mailbox reads its Gmail inbox, the Aliases section lists the account's other send-as addresses. Click **Add** to receive and answer an address's mail here; nothing is added on its own.
 
-**Working an alias as its own inbox.** Click **Open its tickets** on an alias to see only the tickets written to it. Every email in a ticket shows the address it was written to, and the inbox's **Address** filter lists each alias under its mailbox.
+**Working an alias as its own inbox.** Click **Open its tickets** on an alias to see only the tickets written to it. Every email in a ticket shows the address it was written to, an email written to another address (a copy your mail provider forwards from an old address, or one you got in Cc or Bcc) shows that address beside the one that received it, and the inbox's **Address** filter lists each alias under its mailbox.
 
 Further down, every mailbox has its own signature and an optional auto-reply.
 
@@ -252,6 +252,20 @@ Both take [template variables](/guides/email-templates/variables/), such as `{{ 
 - [Ollie](/guides/ollie/) can answer emails to a mailbox too: switch it on in the mailbox's **Ollie** section.
 
 </Callout>
+
+<Fold>
+
+## Mail you send customers from your own addresses
+
+Your shop, billing or booking system may send a customer an order confirmation from one of your addresses, with a copy to a mailbox. That copy opens a ticket about the customer: the contact is the first address in **To**, then **Cc**, that isn't yours, and replies, automation emails, auto-replies and surveys go to them. The message still shows your address as its sender, and nothing automatic answers it. When the customer answers, the reply joins that ticket.
+
+It counts as your own mail when it comes from a mailbox address or an alias, or from another address at the domain of one of your mailboxes (not a public provider like gmail.com) when it passed DMARC and names none of your addresses in **To**. Mail written to your mailbox, like a colleague asking about a customer they copy, keeps the colleague as the contact.
+
+A ticket whose contact is one of your mailbox addresses or aliases, such as one opened by such mail before, moves to the first person from outside who answers it, as long as the conversation was written to them. The timeline says so.
+
+Mail from a system at another domain, like a shop platform or a booking service, isn't recognised as yours, so its copy opens a ticket with that system's address as the contact. When the person it was written to answers, the ticket moves to them, and your replies go to them instead of back to the system. This happens when the copy reached your mailbox as a **Bcc** or a forward (none of your addresses in **To** or **Cc**), or came from a no-reply address. A customer who writes to someone else with your mailbox in **Cc** keeps their ticket when that someone answers.
+
+</Fold>
 
 <Fold>
 

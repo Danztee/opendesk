@@ -607,7 +607,7 @@ function UserPicker({ user, onChange }: { user: AdminUserRow | null; onChange: (
           <span className="mono block truncate text-[11.5px] text-fg-3">{user.email}</span>
         </span>
         <Button variant="ghost" size="xs" onClick={() => onChange(null)}>
-          {t("workspaces:collab.change")}
+          {t("common:actions.change")}
         </Button>
       </div>
     );

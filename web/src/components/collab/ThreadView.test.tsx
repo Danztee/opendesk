@@ -61,21 +61,33 @@ function renderMarkup() {
   );
 }
 
-function alternateReplyButtons() {
+/** The footer's reply buttons, in order: the account's usual reply first. */
+function replyButtons() {
   const html = renderMarkup();
   const doc = new DOMParser().parseFromString(html, "text/html");
   return [...doc.querySelectorAll("footer button[aria-label]")].map((b) => b.getAttribute("aria-label")).filter((name) => name === "Reply" || name === "Reply all");
 }
 
-it("keeps Reply selected by default without opening a composer", () => {
+it("says the conversation is in your Mentions, with a way out, only while you follow it", () => {
+  const doc = (following: boolean) => {
+    detail = { ...detail, following };
+    return new DOMParser().parseFromString(renderMarkup(), "text/html");
+  };
+  const control = (d: Document) => d.querySelector("button[aria-label='Remove from Mentions']");
+  expect(control(doc(true))?.textContent).toBe("In your Mentions");
+  expect(control(doc(false))).toBeNull();
+  expect(doc(false).body.textContent).not.toContain("In your Mentions");
+});
+
+it("offers plain Reply, Forward and Comment buttons, with no mode toggle and no composer", () => {
   const doc = new DOMParser().parseFromString(renderMarkup(), "text/html");
-  const group = doc.querySelector('footer [role="group"]');
-  expect(group?.getAttribute("aria-label")).toBe("Choose whether to reply to the sender or comment for your team");
-  expect(group?.querySelector('button[aria-pressed="true"]')?.textContent).toBe("Reply");
+  const names = [...doc.querySelectorAll("footer button[aria-label]")].map((b) => b.getAttribute("aria-label"));
+  expect(names).toEqual(["Reply all", "Reply", "Forward", "Comment"]);
+  expect(doc.querySelector("footer [aria-pressed]")).toBeNull();
   expect(doc.querySelector('footer [contenteditable="true"]')).toBeNull();
 });
 
-it("switches to an explicitly internal comment mode", async () => {
+it("switches between an internal comment and a reply whose Send comes first", async () => {
   vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
   vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
   vi.stubGlobal("requestAnimationFrame", vi.fn());
@@ -88,37 +100,162 @@ it("switches to an explicitly internal comment mode", async () => {
       <ThreadView threadId={detail.thread.id} onClose={() => undefined} onAction={() => undefined} markReadOnOpen={false} />
     </ConfirmProvider></TooltipProvider></QueryClientProvider>);
   });
-  const comment = [...host.querySelectorAll<HTMLButtonElement>("footer [role='group'] button")].find((button) => button.textContent === "Comment");
+  const switchTo = (name: string) => [...host!.querySelectorAll<HTMLButtonElement>("[role='radiogroup'] [role='radio']")].find((b) => b.textContent === name);
+  const comment = host.querySelector<HTMLButtonElement>("footer button[aria-label='Comment']");
   expect(comment).toBeTruthy();
   await act(async () => comment?.click());
-  expect(comment?.getAttribute("aria-pressed")).toBe("true");
+  expect(host.querySelector("footer [role='radiogroup']")?.getAttribute("aria-label")).toBe("Choose whether to reply to the sender or comment for your team");
+  expect(switchTo("Comment")?.getAttribute("aria-checked")).toBe("true");
   expect(host.textContent).toContain("Only your team sees this. It will not be sent to the sender.");
   expect(host.querySelector('footer [contenteditable="true"]')).not.toBeNull();
-  const reply = host.querySelector<HTMLButtonElement>('footer [role="group"] button[aria-pressed="false"]');
-  await act(async () => reply?.click());
-  expect(reply?.getAttribute("aria-pressed")).toBe("true");
+  // Back to a reply: the account's usual one opens; the reply buttons step aside, the comment entry stays.
+  await act(async () => switchTo("Reply all")?.click());
   expect(host.textContent).not.toContain("Only your team sees this. It will not be sent to the sender.");
+  expect([...host.querySelectorAll("footer button[aria-label]")].map((b) => b.getAttribute("aria-label"))).toEqual(["Comment"]);
+  expect(switchTo("Reply all")?.getAttribute("aria-checked")).toBe("true");
+  // Send is the composer toolbar's first button.
+  const send = [...host.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent === "Send");
+  const toolbar = send?.parentElement?.parentElement;
+  expect(toolbar?.querySelector("button")).toBe(send);
+  expect(toolbar?.querySelectorAll("button").length).toBeGreaterThan(3);
 });
 
-it("uses the account's Reply all default and keeps Reply as the alternative", async () => {
+it("puts the focus back in the open reply when a comment switches back to it", async () => {
+  vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+  vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
+  const frames: FrameRequestCallback[] = [];
+  vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => frames.push(cb));
+  qc.setQueryData(qk.mailThread(detail.thread.id), detail);
+  host = document.createElement("div");
+  document.body.append(host);
+  root = createRoot(host);
+  await act(async () => {
+    root?.render(<QueryClientProvider client={qc}><TooltipProvider><ConfirmProvider>
+      <ThreadView threadId={detail.thread.id} onClose={() => undefined} onAction={() => undefined} markReadOnOpen={false} />
+    </ConfirmProvider></TooltipProvider></QueryClientProvider>);
+  });
+  const switchTo = (name: string) => [...host!.querySelectorAll<HTMLButtonElement>("[role='radiogroup'] [role='radio']")].find((b) => b.textContent === name);
+  await act(async () => host?.querySelector<HTMLButtonElement>("footer button[aria-label='Reply all']")?.click());
+  await act(async () => switchTo("Comment")?.click());
+  const back = host.querySelector<HTMLButtonElement>("footer [role='radio'][aria-checked='false']");
+  back?.focus();
+  frames.length = 0;
+  await act(async () => back?.click());
+  expect(back?.isConnected).toBe(false);
+  await act(async () => frames.splice(0).forEach((cb) => cb(0)));
+  const editor = host.querySelector<HTMLElement>('[contenteditable="true"]');
+  expect(editor).not.toBeNull();
+  expect(document.activeElement).toBe(editor);
+});
+
+it("asks for feedback on the AI draft open in the composer from the bar under it, right of Comment", async () => {
+  vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+  vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
+  vi.stubGlobal("requestAnimationFrame", vi.fn());
+  const received = detail.messages[0];
+  detail = {
+    ...detail,
+    messages: [
+      received,
+      {
+        ...received, id: "ai-draft-message", draft: true, outgoing: true, in_reply_to_id: received.id,
+        from: { name: "", email: account.email }, to: [{ name: "Sender", email: "sender@example.com" }], cc: [],
+        drafted_by_ai: "aidevops", ai_draft: { id: "ai-1", client: "aidevops", outcome: null, has_feedback: false },
+      },
+    ],
+  };
+  qc.setQueryData(qk.mailThread(detail.thread.id), detail);
+  host = document.createElement("div");
+  document.body.append(host);
+  root = createRoot(host);
+  await act(async () => {
+    root?.render(<QueryClientProvider client={qc}><TooltipProvider><ConfirmProvider>
+      <ThreadView threadId={detail.thread.id} onClose={() => undefined} onAction={() => undefined} markReadOnOpen={false} />
+    </ConfirmProvider></TooltipProvider></QueryClientProvider>);
+  });
+  const footerFeedback = () => [...host!.querySelectorAll<HTMLButtonElement>("footer button")].find((b) => b.textContent === "Give feedback");
+  // Waiting: the draft's own row offers it, the bar does not.
+  expect(footerFeedback()).toBeUndefined();
+  const row = [...host.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent?.includes("AI draft by aidevops"));
+  await act(async () => row?.click());
+  // Open in the composer: its row is hidden, the bar under it offers feedback after Comment.
+  expect(host.textContent).not.toContain("AI draft by aidevops");
+  const footerButtons = [...host.querySelectorAll<HTMLButtonElement>("footer button")].map((b) => b.getAttribute("aria-label") ?? b.textContent);
+  expect(footerButtons).toEqual(["Comment", "Give feedback"]);
+  await act(async () => footerFeedback()?.click());
+  expect(document.querySelector("[role=dialog]")?.textContent).toContain("Feedback on this AI draft");
+});
+
+it("keeps an unread conversation unread while its AI draft is reviewed and discarded, and asks for feedback at once", async () => {
+  vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+  vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
+  vi.stubGlobal("requestAnimationFrame", vi.fn());
+  const remove = vi.spyOn(api.collab.drafts, "remove").mockResolvedValue(undefined as never);
+  const received = detail.messages[0];
+  detail = {
+    ...detail,
+    thread: { ...detail.thread, unread: true },
+    messages: [
+      { ...received, unread: true },
+      {
+        ...received, id: "ai-draft-message", draft: true, outgoing: true, unread: false, in_reply_to_id: received.id,
+        from: { name: "", email: account.email }, to: [{ name: "Sender", email: "sender@example.com" }], cc: [],
+        drafted_by_ai: "aidevops", ai_draft: { id: "ai-1", client: "aidevops", outcome: null, has_feedback: false },
+      },
+    ],
+  };
+  qc.setQueryData(qk.mailThread(detail.thread.id), detail);
+  const onAction = vi.fn();
+  host = document.createElement("div");
+  document.body.append(host);
+  root = createRoot(host);
+  await act(async () => {
+    root?.render(<QueryClientProvider client={qc}><TooltipProvider><ConfirmProvider>
+      <ThreadView threadId={detail.thread.id} onClose={() => undefined} onAction={onAction} markReadOnOpen />
+    </ConfirmProvider></TooltipProvider></QueryClientProvider>);
+  });
+  // Opened on the waiting draft: not read.
+  expect(onAction).not.toHaveBeenCalled();
+  const row = [...host.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent?.includes("AI draft by aidevops"));
+  await act(async () => row?.click());
+  await act(async () => host?.querySelector<HTMLButtonElement>("button[aria-label='Discard']")?.click());
+  const confirm = [...document.querySelectorAll<HTMLButtonElement>("[role=alertdialog] button, [role=dialog] button")].find((b) => b.textContent === "Discard");
+  await act(async () => confirm?.click());
+  expect(remove).toHaveBeenCalledWith("ai-draft-message");
+  // Discarded: still unread, and the feedback form is open with "Should not have answered" chosen.
+  expect(onAction).not.toHaveBeenCalled();
+  const dialog = [...document.querySelectorAll("[role=dialog]")].find((d) => d.textContent?.includes("Feedback on this AI draft"));
+  expect(dialog?.textContent).toContain("Should not have answered");
+});
+
+it("uses the account's Reply all default and keeps Reply after it", async () => {
   await api.collab.accounts.update(account.id, { reply_all: true });
   detail.account = (await api.collab.threads.get(detail.thread.id)).account;
-  expect(alternateReplyButtons()).toEqual(["Reply"]);
+  expect(replyButtons()).toEqual(["Reply all", "Reply"]);
 });
 it("uses the live account preference ahead of a stale conversation default", () => {
   qc.setQueryData(qk.mailAccounts, [{ ...account, reply_all: false }]);
-  expect(alternateReplyButtons()).toEqual(["Reply all"]);
+  expect(replyButtons()).toEqual(["Reply", "Reply all"]);
   detail.account.reply_all = false;
   qc.setQueryData(qk.mailAccounts, [{ ...account, reply_all: true }]);
-  expect(alternateReplyButtons()).toEqual(["Reply"]);
+  expect(replyButtons()).toEqual(["Reply all", "Reply"]);
 });
 it("keeps Reply first for disabled preferences and older servers without the field", () => {
   detail.account.reply_all = false;
-  expect(alternateReplyButtons()).toEqual(["Reply all"]);
+  expect(replyButtons()).toEqual(["Reply", "Reply all"]);
   delete detail.account.reply_all;
-  expect(alternateReplyButtons()).toEqual(["Reply all"]);
+  expect(replyButtons()).toEqual(["Reply", "Reply all"]);
 });
 it("offers only Reply when Reply all adds no recipient", () => {
   detail.messages[0].cc = [];
-  expect(alternateReplyButtons()).toEqual([]);
+  expect(replyButtons()).toEqual(["Reply"]);
+});
+
+it("names in the reply field who the reply goes to: the sender, or its recipient when the account wrote last", () => {
+  const field = () => new DOMParser().parseFromString(renderMarkup(), "text/html").querySelector("footer button[aria-label='Reply']")?.textContent ?? "";
+  const first = detail.messages[0];
+  detail.messages = [{ ...first, cc: [], from: { name: "Nora Okafor", email: "nora@example.com" }, to: [{ name: "", email: account.email }], reply_to: [] }];
+  expect(field()).toContain("Reply to Nora Okafor");
+  detail.messages = [{ ...first, cc: [], from: { name: "Maya", email: account.email }, to: [{ name: "Nora Okafor", email: "nora@example.com" }], reply_to: [], outgoing: true }];
+  expect(field()).toContain("Reply to Nora Okafor");
 });

@@ -277,11 +277,24 @@
       "label": "Conversation layout",
       "hint": "The customer's messages on the left, your team's replies and notes on the right, like a chat. Full width on a narrow screen."
     },
+    "textSize": {
+      "label": "Text size",
+      "hint": "Makes everything in opendesk larger and easier to read, on this browser. Your browser's zoom works too.",
+      "default": "Default",
+      "large": "Large",
+      "larger": "Larger"
+    },
     "conversationWidth": {
       "label": "Conversation width",
       "hint": "Limited keeps the messages and the reply box to a width that reads easily on a wide screen. Full width lets them use the whole width of the ticket.",
       "limited": "Limited",
       "full": "Full width"
+    },
+    "mailList": {
+      "label": "Mail layout",
+      "hint": "How an email opens on a wide screen. The list button next to Back switches it any time, and your choice follows you to every browser.",
+      "beside": "List beside the email",
+      "hidden": "Email full width"
     },
     "properties": {
       "label": "Ticket properties",
@@ -402,7 +415,7 @@
     "productMailHint": "Members’ own mail accounts, synced with their inboxes.",
     "productPages": "Pages",
     "productPagesHint": "Your team's own pages, databases and canvases, apart from the wiki.",
-    "mailUnavailable": {"instance_disabled": "Mail is turned off for this instance.", "plan": "Mail is not part of this workspace’s plan."},
+    "mailUnavailable": {"instance_disabled": "Mail is turned off for this instance.", "plan": "Mail is on the Pro and Premium plans. Upgrade to use it."},
     "productKept": "Nothing is deleted",
     "productKeptHint": "Tickets, mail, pages and connections are kept while a product is off. Incoming email, calls and chat messages wait and resume when Tickets is back on.",
     "helpCenter": "Help center",
@@ -445,8 +458,11 @@
     "onlineTime": "Agents' online time",
     "onlineTimeOn": "Records the time each member has opendesk open with their status set to Online, for Reports → Agents. Turn it off where recording it needs your team's consent or a works council's agreement.",
     "onlineTimeOff": "No online time is recorded or shown in Reports. Saving with it off deletes the online time recorded so far.",
+    "teamMembers": "Count a team by its people",
+    "teamMembersOn": "A team's figures in Reports also count the tickets assigned to its leads and members, and Reports → Agents lists them alone, each with all their work. For teams that group people rather than receive routed tickets.",
+    "teamMembersOff": "A team's figures in Reports count the tickets routed to it.",
     "undoSend": "Undo send for email",
-    "undoSendHint": "Email replies wait this long before they go out, so they can be taken back or made a note.",
+    "undoSendHint": "Email replies on tickets and mail sent from mail accounts wait this long before they go out, so they can be taken back (a ticket reply can also become a note).",
     "undoSendChat": "Undo send for chat",
     "undoSendChatHint": "Chat replies wait this long before the customer sees them. Off by default, so chat stays live.",
     "undoOff": "Off",
@@ -699,6 +715,10 @@
       "sla_breached": {
         "label": "SLA breaches",
         "hint": "A ticket assigned to you misses a target"
+      },
+      "scheduled_reply_failed": {
+        "label": "Scheduled replies not sent",
+        "hint": "A reply you scheduled could not go out and is back in your drafts"
       },
       "ai_handoff": {
         "label": "Handoffs to a person",

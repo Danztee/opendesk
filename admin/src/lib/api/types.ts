@@ -61,7 +61,9 @@ export type AdminUser = AdminUserRow & {
   sessions: AdminSession[];
 };
 
-export type Plan = "free" | "pro" | "collab" | "self_hosted";
+export type Plan = "free" | "pro" | "premium" | "self_hosted";
+/** The plans an instance admin can give without a subscription. */
+export type ComplimentaryPlan = "pro" | "premium";
 export type AdminWorkspaceRef = { id: string; name: string; slug: string };
 export type AdminWorkspaceRow = AdminWorkspaceRef & {
   avatar_url: string | null;
@@ -96,7 +98,7 @@ export type AdminMailbox = {
   created_at: string;
 };
 export type AdminSubscription = {
-  plan: "free" | "pro" | "collab";
+  plan: "free" | "pro" | "premium";
   status: string;
   interval: "month" | "year";
   seats: number;
@@ -106,13 +108,18 @@ export type AdminSubscription = {
   stripe_customer_id: string | null;
   stripe_subscription_id: string | null;
 };
-export type CollabAccess = "none" | "offered" | "complimentary";
-/** The workspace's Collab: the instance admin's access and whether it is on (contracts/admin.md "Collab access"). */
-export type AdminCollab = {
-  access: CollabAccess;
-  /** Complimentary access ends then; null = until changed. */
+/** A plan an instance admin gave the workspace without a subscription (contracts/admin.md "Complimentary plan"). */
+export type AdminComplimentary = {
+  plan: ComplimentaryPlan;
+  /** It ends then; null = until changed. */
   until: string | null;
   note: string;
+  /** False once until has passed. */
+  active: boolean;
+};
+export type AdminComplimentaryInput = { plan: "none" | ComplimentaryPlan; until?: string | null; note?: string };
+/** The workspace's Collab: whether it is on and what it stores. */
+export type AdminCollab = {
   /** The workspace has Collab now. */
   enabled: boolean;
   /** Mail accounts its members connected. */
@@ -120,7 +127,6 @@ export type AdminCollab = {
   /** The mail they store (contracts/collab.md "Storage"). */
   storage_used_bytes: number;
 };
-export type AdminCollabInput = { access: CollabAccess; until?: string | null; note?: string };
 
 export type AdminWorkspaceAi = {
   remaining_usd: number;
@@ -162,6 +168,7 @@ export type AdminWorkspace = AdminWorkspaceRow & {
   entitlements: { max_mailboxes: number; max_members: number; monthly_ai_usd: number; unlimited_ai: boolean; collab_storage_gb: number };
   limits: AdminLimits;
   subscription: AdminSubscription | null;
+  complimentary: AdminComplimentary | null;
   collab: AdminCollab;
   ai: AdminWorkspaceAi;
   recent_audit: AuditLog[];
@@ -283,6 +290,7 @@ export const AUDIT_ACTIONS = [
   "workspace.unsuspended",
   "workspace.limits_changed",
   "workspace.ai_granted",
+  "workspace.complimentary_changed",
   "workspace.collab_changed",
   "workspace.deleted",
   "test_workspace.created",
@@ -329,7 +337,7 @@ export type AdminSampleData = {
   seeded_at: string | null;
   error: string;
 };
-export type TestPlan = "free" | "pro" | "collab";
+export type TestPlan = "free" | "pro" | "premium";
 export type AdminTestWorkspace = {
   workspace: AdminWorkspaceRef;
   owner: { id: string; email: string; name: string; test_account: boolean; password_expires_at: string | null } | null;

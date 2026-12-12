@@ -1,4 +1,5 @@
 ---
+import Backdrop from '../components/home/Backdrop.astro';
 import Layout from '../layouts/Layout.astro';
 import Icon from '../components/Icon.astro';
 import SecurityBento from '../components/security/SecurityBento.astro';
@@ -71,37 +72,42 @@ const pillars: [IconName, string, string][] = [
   ['code', 'Open to inspection', 'The code that runs the cloud is public. You, your security team or anyone else can audit it.'],
 ];
 ---
-<Layout cta={{ painting: 'terraces' }} title="Security" description="How opendesk protects your data: Argon2id passwords, two-factor, scoped tokens, workspace isolation, encryption in transit and at rest, audit logs, CASA Tier 1 controls and responsible disclosure.">
+<Layout preload={{ name: 'mist-forest', sizes: '(min-width: 1024px) 570px, 100vw' }} cta={{ painting: 'terraces' }} title="Security" description="How opendesk protects your data: Argon2id passwords, two-factor, scoped tokens, workspace isolation, encryption in transit and at rest, audit logs, CASA Tier 1 controls and responsible disclosure.">
   <!-- The standard: what it is held to, then every rule, numbered. -->
-  <section class="container-page pt-14 md:pt-20">
-    <div class="grid gap-12 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:items-end lg:gap-20">
+  <section class="page-width pt-12 lg:pt-16">
+    <div class="grid items-center gap-8 lg:grid-cols-2 lg:gap-[6%]">
       <div>
         <div class="font-mono text-[11.5px] uppercase tracking-[0.08em] text-muted">Security</div>
-        <h1 class="mt-6 max-w-[12ch] text-[44px] font-semibold leading-[0.98] tracking-[-0.05em] text-fg sm:text-[64px] lg:text-[88px]">Security you can read.</h1>
-        <p class="lede mt-7 max-w-[560px]">opendesk handles your customers’ email, so security is a property of the code, not a page of promises. The code is open, and these are the rules every change follows.</p>
-        <div class="mt-9 flex flex-wrap items-center gap-3">
-          <a href={LINKS.github} class="btn btn-lg btn-primary"><Icon name="github" size={15} />Read the code</a>
-          <a href="#disclosure" class="btn btn-lg btn-ghost"><Icon name="shield" size={15} />Report a vulnerability</a>
+        <h1 class="page-title mt-4 max-w-[14ch]">How we protect your data.</h1>
+        <p class="lede mt-5 max-w-[44ch]">Review how opendesk handles sign-in, separates workspaces and protects customer messages. The same controls apply on Cloud and your own servers.</p>
+        <div class="mt-7 flex flex-wrap items-center gap-3">
+          <a href={LINKS.github} class="btn btn-primary"><Icon name="github" size={15} />Read the code</a>
+          <a href="#disclosure" class="btn btn-ghost"><Icon name="shield" size={15} />Report a vulnerability</a>
         </div>
       </div>
-      <!-- What the code is held to, set like the front page of a standard. -->
-      <dl class="border-t-[3px] border-double border-fg font-mono text-[12px]">
-        {[
-          ['Assessment', 'ADA CASA Tier 1'],
-          ['Standard', 'OWASP ASVS 4.0.3, Level 1'],
-          ['Applies to', 'opendesk Cloud and every self-hosted install'],
-          ['Source', 'Apache-2.0, public on GitHub'],
-          ['Disclosure', EMAIL],
-        ].map(([k, v]) => (
-          <div class="grid grid-cols-[120px_1fr] gap-4 border-b border-line py-3.5">
-            <dt class="uppercase tracking-[0.06em] text-subtle">{k}</dt>
-            <dd class="text-fg">{v}</dd>
-          </div>
-        ))}
-      </dl>
+      <div class="relative isolate overflow-hidden rounded-2xl px-[6%] py-10 sm:py-14">
+        <Backdrop name="mist-forest" priority sizes="(min-width: 1024px) 570px, 100vw" class="absolute inset-0 -z-10 h-full w-full dark:brightness-65" />
+        <div class="rounded-xl bg-raised px-5 shadow-window ring-1 ring-line sm:px-7">
+          <h2 class="flex items-center gap-2 border-b border-line py-5 font-semibold tracking-tight"><Icon name="shield" size={18} />Security overview</h2>
+          <dl class="divide-y divide-line-soft py-2 text-sm">
+            {[
+              ['Assessment', 'ADA CASA Tier 1'],
+              ['Standard', 'OWASP ASVS 4.0.3, Level 1'],
+              ['Applies to', 'opendesk Cloud and every self-hosted install'],
+              ['Source', 'Apache-2.0, public on GitHub'],
+              ['Disclosure', EMAIL],
+            ].map(([k, v]) => (
+              <div class="grid gap-1 py-3 sm:grid-cols-[1fr_2fr] sm:gap-4">
+                <dt class="text-muted">{k}</dt>
+                <dd class="font-medium">{k === 'Disclosure' ? <a href="#disclosure" class="underline underline-offset-4">{v}</a> : v}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </div>
     </div>
 
-    <div class="mt-20 grid border-t border-line md:mt-28 md:grid-cols-3">
+    <div class="mt-12 grid border-t border-line md:grid-cols-3">
       {pillars.map(([icon, t, d], i) => (
         <div class={`py-8 md:py-10 ${i > 0 ? 'border-t border-line md:border-l md:border-t-0 md:pl-10' : ''} ${i < 2 ? 'md:pr-10' : ''}`}>
           <Icon name={icon} size={18} class="text-fg" />
@@ -113,25 +119,25 @@ const pillars: [IconName, string, string][] = [
   </section>
 
   <!-- The controls, at work -->
-  <section id="controls" class="container-page mt-20 scroll-mt-24 md:mt-28">
+  <section id="controls" class="page-section">
     <div class="grid gap-6 border-t border-line pt-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-end">
       <div>
         <div class="font-mono text-[12px] text-subtle">§ 1</div>
-        <h2 class="mt-3 text-[34px] font-semibold leading-[1.02] tracking-[-0.045em] text-fg md:text-[48px]">What the code guarantees.</h2>
+        <h2 class="h-section mt-3">Security in the app.</h2>
       </div>
-      <p class="lede max-w-[520px] lg:pb-1">Each control is a rule every change follows, held by the code that runs both the cloud and every self-hosted install. Here are some of them at work.</p>
+      <p class="lede max-w-[520px] lg:pb-1">See how the controls work in the product, from signing in to managing access.</p>
     </div>
     <SecurityBento />
   </section>
 
   <!-- Every control, written down -->
-  <section id="list" class="container-page mt-28 scroll-mt-24 md:mt-40">
+  <section id="list" class="page-section">
     <div class="grid gap-6 border-t border-line pt-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-end">
       <div>
         <div class="font-mono text-[12px] text-subtle">§ 2</div>
-        <h2 class="mt-3 text-[34px] font-semibold leading-[1.02] tracking-[-0.045em] text-fg md:text-[48px]">Every control, written down.</h2>
+        <h2 class="h-section mt-3">Security controls.</h2>
       </div>
-      <p class="lede max-w-[520px] lg:pb-1">The invariants behind the scenes above, numbered and grouped the way an assessor reads them.</p>
+      <p class="lede max-w-[520px] lg:pb-1">Use these numbered controls to reference individual safeguards in a security review.</p>
     </div>
     <div class="mt-12 md:mt-16">
       {groups.map((g, i) => (
@@ -161,8 +167,8 @@ const pillars: [IconName, string, string][] = [
   </section>
 
   <!-- Responsible disclosure -->
-  <section id="disclosure" class="container-page mb-4 mt-28 scroll-mt-24 md:mt-40">
-    <div class="overflow-hidden rounded-[22px] bg-[#0a0a0a] text-white ring-1 ring-white/10 dark:bg-[#141414]">
+  <section id="disclosure" class="page-section mb-4">
+    <div class="overflow-hidden rounded-2xl bg-[#0a0a0a] text-white ring-1 ring-white/10 dark:bg-[#141414]">
       <div class="grid gap-10 p-7 md:p-12 lg:grid-cols-[1.1fr_1fr] lg:gap-14 lg:p-14">
         <div>
           <div class="flex items-center gap-2 font-mono text-[11.5px] font-medium uppercase tracking-[0.06em] text-white/55"><span class="size-[7px] rounded-full bg-white"></span>Responsible disclosure</div>

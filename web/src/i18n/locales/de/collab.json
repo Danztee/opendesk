@@ -29,6 +29,7 @@
     "all": "Alle E-Mails",
     "shared": "Mit mir geteilt",
     "assigned": "Mir zugewiesen",
+    "mentions": "Erwähnungen",
     "folder": "Ordner"
   },
   "customize": {
@@ -135,6 +136,8 @@
       "sharedHint": "Wenn ein Teammitglied eine Unterhaltung oder ein Konto mit dir teilt, erscheint es hier.",
       "assigned": "Dir ist nichts zugewiesen",
       "assignedHint": "Unterhaltungen, die dir Teammitglieder zuweisen, erscheinen hier.",
+      "mentions": "Keine Erwähnungen",
+      "mentionsHint": "Unterhaltungen, in denen dich jemand aus dem Team erwähnt oder auf deinen Kommentar antwortet, erscheinen hier, bis du sie entfernst.",
       "aiReview": "Keine KI-Entwürfe zu prüfen",
       "aiReviewHint": "Wenn ein KI-Client eine Antwort entwirft, wartet die Unterhaltung hier, bis jemand den Entwurf sendet, bearbeitet oder verwirft.",
       "starred": "Keine markierten Unterhaltungen",
@@ -159,7 +162,22 @@
     "searchImport": "Ältere E-Mails importieren",
     "storageFull": "Neue E-Mails warten beim Anbieter: Der Collab-Speicher des Workspace ist voll.",
     "storageFullAdmin": "Füge Plätze hinzu oder frag nach mehr Speicher, um Platz zu schaffen.",
-    "billing": "Abrechnung"
+    "billing": "Abrechnung",
+    "selecting": "Alle Unterhaltungen werden ausgewählt",
+    "pageSelected_one": "Die {{count}} geladene Unterhaltung ist ausgewählt.",
+    "pageSelected_other": "Alle {{count}} geladenen Unterhaltungen sind ausgewählt.",
+    "selectEvery": "Alle Unterhaltungen in {{scope}} auswählen",
+    "folderSelected_one": "Die {{count}} Unterhaltung in {{scope}} ist ausgewählt.",
+    "folderSelected_other": "Alle {{count}} Unterhaltungen in {{scope}} sind ausgewählt.",
+    "firstSelected_one": "Die erste Unterhaltung ({{count}}) in {{scope}} ist ausgewählt.",
+    "firstSelected_other": "Die ersten {{count}} Unterhaltungen in {{scope}} sind ausgewählt.",
+    "selectEveryMatching": "Alle Unterhaltungen zu deiner Suche auswählen",
+    "folderSelectedMatching_one": "Die {{count}} Unterhaltung zu deiner Suche ist ausgewählt.",
+    "folderSelectedMatching_other": "Alle {{count}} Unterhaltungen zu deiner Suche sind ausgewählt.",
+    "firstSelectedMatching_one": "Die erste Unterhaltung ({{count}}) zu deiner Suche ist ausgewählt.",
+    "firstSelectedMatching_other": "Die ersten {{count}} Unterhaltungen zu deiner Suche sind ausgewählt.",
+    "unreadCount": "{{n}} ungelesen",
+    "nothingUnread": "Nichts ungelesen"
   },
   "action": {
     "archive": "Archivieren",
@@ -185,6 +203,8 @@
     "openAccount": "Kontoeinstellungen",
     "syncAccount": "Konto jetzt synchronisieren",
     "copyLink": "Link kopieren",
+    "follow": "Zu Erwähnungen hinzufügen",
+    "unfollow": "Aus Erwähnungen entfernen",
     "linkCopied": "Link kopiert",
     "movePlaceholder": "In Ordner verschieben",
     "labelPlaceholder": "Labels zuweisen",
@@ -196,11 +216,18 @@
     "createLabel": "Label erstellen",
     "labelCreated": "Label erstellt",
     "snooze": "Zurückstellen",
+    "snoozeNeedsHandling": "Zurückstellen gibt es bei geteilten Konten mit aktivierter Bearbeitung. Aktiviere sie in den Kontoeinstellungen.",
+    "snoozeNeedsSharing": "Zurückstellen gibt es bei geteilten Konten mit aktivierter Bearbeitung. Teile das Konto und aktiviere die Bearbeitung in seinen Einstellungen.",
+    "snoozeGmailNote": "Stelle hier zurück, nicht in Gmail: Hier sehen es alle. Eine in Gmail zurückgestellte E-Mail erscheint hier als archiviert, bis Gmail sie zurückbringt.",
     "assignTo": "Zuweisen an…",
     "shareWith": "Teilen mit…",
     "moveTo": "Verschieben nach…",
     "labelAs": "Label zuweisen…",
-    "newTab": "In neuem Tab öffnen"
+    "newTab": "In neuem Tab öffnen",
+    "copyForAgent": "Für KI-Agent kopieren",
+    "copiedForAgent": "Kopiert. Füge es in deinen KI-Agenten ein.",
+    "copyFailed": "Kopieren fehlgeschlagen. Versuch es noch einmal.",
+    "moveShort": "Verschieben"
   },
   "drop": {
     "otherAccount": "Diese Unterhaltungen liegen in einem anderen Konto.",
@@ -230,6 +257,8 @@
     "starred_one": "Unterhaltung markiert",
     "starred_other": "{{count}} Unterhaltungen markiert",
     "undo": "Rückgängig",
+    "followed": "Zu deinen Erwähnungen hinzugefügt",
+    "unfollowed": "Aus deinen Erwähnungen entfernt",
     "failed": "Das hat nicht geklappt. Nichts wurde geändert.",
     "syncing": "{{name}} wird synchronisiert",
     "sent": "Gesendet von {{email}}",
@@ -243,8 +272,11 @@
     "notFound": "Diese Unterhaltung gibt es nicht mehr",
     "notFoundHint": "Sie wurde entfernt, außerhalb deiner Reichweite verschoben oder ihr Konto wurde getrennt.",
     "back": "Zurück zur Liste",
+    "hideList": "Liste ausblenden",
+    "showList": "Liste einblenden",
     "sharedWith": "Geteilt mit {{who}}",
     "assignedTo": "Zugewiesen an {{who}}",
+    "following": "In deinen Erwähnungen",
     "everyone": "allen",
     "and": "{{a}} und {{b}}",
     "andMore": "{{list}} und {{count}} weitere",
@@ -265,8 +297,6 @@
     "showQuoted": "Zitierten Text anzeigen",
     "hideQuoted": "Zitierten Text ausblenden",
     "download": "{{name}} herunterladen",
-    "preview": "Vorschau von {{name}}",
-    "fullSize": "In voller Größe öffnen",
     "readOnly": "Du kannst diese Unterhaltung lesen. Bearbeiten können sie Agenten und höhere Rollen.",
     "showComments": "Kommentare anzeigen",
     "replyOrComment": "Wähle, ob du dem Absender antwortest oder für dein Team kommentierst",
@@ -277,7 +307,8 @@
     "toAlias": "An {{email}}",
     "toAliasHint": "An diese Adresse geschrieben. Ihre E-Mails anzeigen",
     "onTicket": "Im Ticket #{{number}}",
-    "ticketHint": "Aus einem Ticket beantwortet: {{subject}}. Ticket öffnen"
+    "ticketHint": "Aus einem Ticket beantwortet: {{subject}}. Ticket öffnen",
+    "replyToName": "{{name}} antworten"
   },
   "composer": {
     "to": "An",
@@ -302,6 +333,13 @@
     "removeRecipient": "{{email}} entfernen",
     "invalid": "{{value}} ist keine E-Mail-Adresse",
     "needRecipient": "Füge mindestens einen Empfänger hinzu",
+    "emptyTitle": "Ohne Nachricht senden?",
+    "emptyConfirm": "Über der Signatur steht nichts. Trotzdem senden?",
+    "sendAnyway": "Trotzdem senden",
+    "sendingHeld": "Wird gesendet…",
+    "undo": "Rückgängig",
+    "sendNow": "Jetzt senden",
+    "unsent": "Nicht gesendet. Sie ist wieder da, wo du sie geschrieben hast, als Entwurf gespeichert.",
     "tooMany": "Höchstens 100 Empfänger",
     "replyingTo": "Antwort an {{name}}",
     "forwarding": "Weiterleitung",
@@ -342,8 +380,17 @@
     "deleteTitle": "Kommentar löschen",
     "edited": "bearbeitet",
     "someone": "Ein ehemaliges Teammitglied",
+    "aiNote": "KI-Notiz",
+    "aiNoteVia": "Über einen API-Schlüssel von {{name}} hinzugefügt",
+    "aiSkipped": "{{name}} hat sich das angesehen und keinen Entwurf geschrieben: {{reason}}",
+    "aiSkippedNoReason": "{{name}} hat sich das angesehen und keinen Entwurf geschrieben",
     "empty": "Noch keine Kommentare. Besprich diese Unterhaltung hier mit deinem Team.",
-    "menu": "Kommentaraktionen"
+    "menu": "Kommentaraktionen",
+    "reply": "Antworten",
+    "replyingTo": "Antwort an {{name}}:",
+    "cancelReply": "Antwort abbrechen",
+    "parentDeleted": "Ursprünglicher Kommentar gelöscht",
+    "showParent": "Zum ursprünglichen Kommentar von {{name}}"
   },
   "share": {
     "title": "Unterhaltung teilen",
@@ -387,7 +434,19 @@
     "summaryTeams_other": "{{count}} Teams",
     "summaryPeople_one": "{{count}} Person",
     "summaryPeople_other": "{{count}} Personen",
-    "summaryNobody": "Noch niemand hinzugefügt"
+    "summaryInvited_one": "{{count}} eingeladen",
+    "summaryInvited_other": "{{count}} eingeladen",
+    "summaryNobody": "Noch niemand hinzugefügt",
+    "createTeam": "Team erstellen",
+    "teamCreated": "Team {{name}} erstellt",
+    "teamCreateFailed": "Das Team wurde nicht erstellt",
+    "invite": "Einladen",
+    "inviteHint": "Geben Sie eine E-Mail-Adresse ein, um jemanden einzuladen. Das Konto wird geteilt, sobald die Person beitritt.",
+    "inviteNeedsEmail": "Geben Sie eine E-Mail-Adresse ein, um jemanden einzuladen",
+    "invited": "Einladung an {{email}} gesendet",
+    "alreadyInvited": "{{email}} ist bereits eingeladen und erhält dieses Konto beim Beitritt.",
+    "inviteFailed": "Die Einladung wurde nicht gesendet",
+    "invitedMark": "eingeladen"
   },
   "accounts": {
     "title": "E-Mail-Konten",
@@ -422,18 +481,19 @@
     "connected": "{{email}} ist verbunden. Die E-Mails werden synchronisiert.",
     "error": {
       "oauth_state": "Die Anmeldung ist abgelaufen oder kam aus einem anderen Browser. Versuch es noch einmal.",
-      "access_denied": "Die Anmeldung wurde abgebrochen.",
+      "access_denied": "Die Anmeldung wurde abgebrochen oder von Google blockiert. Bei Google Workspace muss ein Admin opendesk eventuell erst vertrauen: Die Schritte findest du unter Konto verbinden, Google.",
       "provider_error": "Der Anbieter hat die Verbindung abgelehnt. Versuch es gleich noch einmal.",
       "account_conflict": "Jemand in diesem Workspace hat diese Adresse schon verbunden.",
-      "collab_required": "Collab ist nicht im Tarif dieses Workspace enthalten.",
+      "collab_required": "Collab gibt es in den Tarifen Pro und Premium. Upgrade, um es zu nutzen.",
       "forbidden": "Du kannst in diesem Workspace keine Konten verbinden.",
       "internal": "Etwas ist schiefgelaufen. Versuch es gleich noch einmal.",
       "fallback": "Das Konto wurde nicht verbunden."
     },
     "upsell": {
-      "title": "Collab ist nicht in diesem Tarif enthalten",
-      "description": "Verbinde deine eigenen E-Mail-Konten mit dem Collab-Tarif.",
-      "disabled": "Collab ist auf dieser Instanz ausgeschaltet."
+      "title": "Collab gibt es mit Pro und Premium",
+      "description": "Upgrade auf Pro oder Premium, um deine eigenen E-Mail-Konten zu verbinden.",
+      "disabled": "Collab ist auf dieser Instanz ausgeschaltet.",
+      "upgrade": "Upgraden"
     }
   },
   "connect": {
@@ -453,7 +513,7 @@
     "back": "Zurück",
     "openedInBrowser": "Die Anmeldung wurde in deinem Browser geöffnet. Schließ sie dort ab und komm dann zurück.",
     "address": "E-Mail-Adresse",
-    "loginHint": "Optional: die Adresse für die Anmeldung",
+    "loginHint": "Die Adresse für die Anmeldung",
     "name": "Name in der Seitenleiste",
     "namePlaceholder": "Arbeit, Vertrieb, Privat",
     "password": "Passwort",
@@ -479,7 +539,36 @@
     "nothingDeleted": "opendesk löscht nie E-Mails bei deinem Anbieter.",
     "history": "Ältere E-Mails",
     "historyHint": "Die letzten 30 Tage kommen zuerst. Ältere E-Mails folgen im Hintergrund, und du kannst das in den Kontoeinstellungen ändern.",
-    "historyNone": "Nur die letzten 30 Tage"
+    "historyNone": "Nur die letzten 30 Tage",
+    "workspace": {
+      "title": "Google Workspace? Dein Admin vertraut opendesk einmal",
+      "hint": "Wenn Google den Zugriff blockiert, markiert ein Workspace-Admin opendesk für eure Domain als vertrauenswürdig. Danach kann sich jedes Konto der Domain verbinden.",
+      "s1": "Melde dich als Admin bei <b>admin.google.com</b> an.",
+      "open": "Google Admin öffnen",
+      "s2": "Öffne <b>Sicherheit</b>, <b>API-Steuerung</b>, <b>App-Zugriffssteuerung</b> und wähle <b>Neue App konfigurieren</b>.",
+      "s3": "Suche nach dieser Client-ID und wähle die gefundene App.",
+      "noClientId": "Diese Instanz hat ihre Client-ID nicht gemeldet. Frag die Person, die sie betreibt.",
+      "s4": "Wähle als Bereich <b>Alle in deiner Organisation</b> oder die Organisationseinheiten mit den Konten. Wähle beim Zugriff <b>Vertrauenswürdig</b> und dann <b>Fertig</b>."
+    },
+    "personalGmail": "Das ist eine private Gmail-Adresse. Privates Gmail verbindet sich mit einem App-Passwort, ohne Google-Anmeldung.",
+    "methodStep": "Wie soll opendesk sich verbinden?",
+    "method": {
+      "workspace": "Google Workspace",
+      "workspaceHint": "Ein Konto auf der eigenen Domain deiner Firma",
+      "signin": "Mit Google anmelden",
+      "signinHint": "Dein Workspace-Admin markiert opendesk einmal als vertrauenswürdige App, danach meldet sich jedes Konto mit Google an.",
+      "recommended": "Empfohlen",
+      "personal": "Privates Gmail",
+      "personalHint": "Ein Konto mit @gmail.com oder @googlemail.com",
+      "appPassword": "App-Passwort",
+      "appPasswordHint": "Geführt: Bestätigung in zwei Schritten einschalten, ein App-Passwort mit 16 Buchstaben erstellen, verbinden. Klappt auch für ein einzelnes Workspace-Konto."
+    },
+    "appPasswordTitle": "Gmail mit einem App-Passwort",
+    "appPasswordBanner": "Ein App-Passwort verbindet jedes Gmail- oder Workspace-Konto in etwa zwei Minuten, ohne Google-Zustimmungsseite.",
+    "appPasswordConnect": "Konto verbinden",
+    "appPasswordConnectHint": "Deine Adresse und das App-Passwort. Die Gmail-Server sind schon eingetragen.",
+    "appPasswordNote": "Nutze die Adresse, mit der du dich bei Google anmeldest, keinen Alias, und ein App-Passwort desselben Kontos. Wenn du das App-Passwort in deinem Google-Konto löschst, wird das Konto getrennt.",
+    "useAppPassword": "App-Passwort nutzen"
   },
   "detail": {
     "back": "E-Mail-Konten",
@@ -537,6 +626,7 @@
       "hint": "Trenne die Arbeit im geteilten Postfach von gelesenen und ungelesenen E-Mails",
       "enabled": "Zu erledigende Unterhaltungen verfolgen",
       "enabledHint": "Neue eingehende E-Mails sind zu erledigen, bis jemand sie als erledigt markiert. Das ändert nichts an den E-Mails bei deinem Anbieter.",
+      "gmailSnoozeHint": "Stelle E-Mails hier zurück statt in Gmail: Eine in Gmail zurückgestellte E-Mail erscheint hier als archiviert und nicht mehr als zu erledigen, bis Gmail sie zurückbringt.",
       "markInbox": "Mit dem aktuellen Posteingang beginnen",
       "markInboxHint": "Markiert die Unterhaltungen im Posteingang aus den letzten 30 Tagen als zu erledigen, außer denen, auf die du zuletzt geantwortet hast. Sonst sind nur E-Mails zu erledigen, die ab jetzt eintreffen."
     },
@@ -591,6 +681,8 @@
     "assignedAnon": "Dir wurde eine Unterhaltung zugewiesen",
     "mention": "{{who}} hat dich in einem Kommentar erwähnt",
     "mentionAnon": "Du wurdest in einem Kommentar erwähnt",
+    "reply": "{{who}} hat auf deinen Kommentar geantwortet",
+    "replyAnon": "Jemand hat auf deinen Kommentar geantwortet",
     "open": "Öffnen"
   },
   "shortcuts": {
@@ -701,7 +793,8 @@
     "spoofedTitle": "Vorsicht bei dieser Nachricht",
     "spoofedBody": "Sie hat die Prüfungen ihres Absenders nicht bestanden und kommt daher vielleicht nicht wirklich von {{domain}}. Meide ihre Links und Dateien und antworte nicht mit persönlichen Daten.",
     "unverifiedTitle": "Dieser Absender konnte nicht verifiziert werden",
-    "unverifiedBody": "Nichts bestätigt, dass diese Nachricht von {{domain}} kommt. Sei vorsichtig mit ihren Links und Dateien."
+    "unverifiedBody": "Nichts bestätigt, dass diese Nachricht von {{domain}} kommt. Sei vorsichtig mit ihren Links und Dateien.",
+    "showSource": "Quelltext anzeigen"
   },
   "addresses": {
     "title": "Adressen",
@@ -865,6 +958,10 @@
     "settings": "Einstellungen der Kategorien",
     "moved_one": "Unterhaltung nach {{name}} verschoben",
     "moved_other": "{{count}} Unterhaltungen nach {{name}} verschoben",
+    "dropRefused_one": "Ihr Posteingang hat keine Kategorie {{name}}",
+    "dropRefused_other": "Ihre Posteingänge haben keine Kategorie {{name}}",
+    "dropSome_one": "{{count}} Unterhaltung bleibt: Ihr Posteingang hat keine Kategorie {{name}}",
+    "dropSome_other": "{{count}} Unterhaltungen bleiben: Ihre Posteingänge haben keine Kategorie {{name}}",
     "always": "Immer",
     "alwaysHint": "Künftige E-Mails von {{sender}} auch hierher",
     "ruleSaved": "E-Mails von {{sender}} landen jetzt in {{name}}",
@@ -873,12 +970,23 @@
       "body": "E-Mails von Menschen bleiben in Allgemein, während Newsletter, Updates und Werbung eigene Tabs bekommen. Ollie kann Kategorien aus deinen E-Mails vorschlagen.",
       "action": "Kategorien einrichten",
       "dismiss": "Nicht jetzt"
+    },
+    "reorder": {
+      "hint": "Zum Umsortieren ziehen oder {{left}} bzw. {{right}} drücken",
+      "hintDrag": "Zum Umsortieren ziehen",
+      "moved": "{{name}} an Stelle {{position}} von {{count}} verschoben",
+      "failed": "Die neue Reihenfolge der Tabs konnte nicht gespeichert werden"
     }
   },
   "aiFeedback": {
     "from": "Aus KI-Entwurf von {{name}}",
     "asWritten": "unverändert gesendet",
     "edited": "vor dem Senden bearbeitet",
+    "discarded": "verworfen",
+    "replaced": "nicht verwendet: eine andere Antwort wurde gesendet",
+    "abandoned": "nicht verwendet: als erledigt markiert",
+    "discardedToast": "Entwurf von {{name}} verworfen",
+    "why": "Grund angeben",
     "give": "Feedback geben",
     "edit": "Feedback bearbeiten",
     "title": "Feedback zu diesem KI-Entwurf",
@@ -894,6 +1002,8 @@
     },
     "note": "Notiz (optional)",
     "notePlaceholder": "Was sollte es anders machen?",
+    "noteCount": "{{used}}/{{max}} Zeichen",
+    "noteFull": "Limit erreicht: Längerer Text wird abgeschnitten. Die Antwort selbst gehört in Bessere Antwort.",
     "better": "Bessere Antwort (optional)",
     "betterPlaceholder": "Wie Sie geantwortet hätten",
     "privacy": "Nur der KI-Client, der diesen Entwurf geschrieben hat, liest Ihre Notiz und Antwort.",
@@ -965,8 +1075,8 @@
     "add": "Hinzufügen",
     "newSection": "Neuer Bereich",
     "newSectionTitle": "Neuer Bereich",
-    "emptySection": "Zeilen hierher ziehen oder hinzufügen",
-    "emptyFavorites": "Zeilen hierher ziehen, um sie zu Favoriten zu machen",
+    "emptySection": "Zeilen hier ablegen",
+    "emptyFavorites": "Favoriten hier ablegen",
     "spaceSettings": "Space-Einstellungen",
     "editingSpace": "{{name}} bearbeiten",
     "hintTitle": "Gestalte deine Seitenleiste",
@@ -990,9 +1100,7 @@
     "customize": "Anpassen",
     "customizeHint": "Seitenleiste anordnen: ziehen, umbenennen, ausblenden",
     "doneHint": "Anordnen der Seitenleiste beenden",
-    "doneEditing": "Fertig",
-    "layoutsShort": "Layouts",
-    "barHint": "Zum Verschieben ziehen. Zum Umbenennen auf einen Namen klicken. Das Auge blendet aus."
+    "doneEditing": "Fertig"
   },
   "layouts": {
     "title": "Mit einem Layout beginnen",

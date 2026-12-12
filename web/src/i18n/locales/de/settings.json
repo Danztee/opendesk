@@ -277,11 +277,24 @@
       "label": "Gesprächsansicht",
       "hint": "Nachrichten des Kunden links, Antworten und Notizen deines Teams rechts, wie in einem Chat. Volle Breite auf schmalen Bildschirmen."
     },
+    "textSize": {
+      "label": "Textgröße",
+      "hint": "Macht opendesk auf diesem Browser größer und leichter lesbar. Der Zoom des Browsers funktioniert auch.",
+      "default": "Standard",
+      "large": "Groß",
+      "larger": "Sehr groß"
+    },
     "conversationWidth": {
       "label": "Breite der Unterhaltung",
       "hint": "Begrenzt hält Nachrichten und Antwortfeld auf einer Breite, die sich auf großen Bildschirmen gut lesen lässt. Volle Breite lässt sie die ganze Breite des Tickets nutzen.",
       "limited": "Begrenzt",
       "full": "Volle Breite"
+    },
+    "mailList": {
+      "label": "Mail-Layout",
+      "hint": "Wie sich eine E-Mail auf einem breiten Bildschirm öffnet. Die Listen-Schaltfläche neben Zurück wechselt jederzeit, und Ihre Wahl gilt in jedem Browser.",
+      "beside": "Liste neben der E-Mail",
+      "hidden": "E-Mail in voller Breite"
     },
     "properties": {
       "label": "Ticket-Eigenschaften",
@@ -402,7 +415,7 @@
     "productMailHint": "Die eigenen Mailkonten der Mitglieder, mit ihren Postfächern synchronisiert.",
     "productPages": "Seiten",
     "productPagesHint": "Die eigenen Seiten, Datenbanken und Leinwände deines Teams, getrennt vom Wiki.",
-    "mailUnavailable": {"instance_disabled": "Mail ist für diese Instanz ausgeschaltet.", "plan": "Mail gehört nicht zum Tarif dieses Arbeitsbereichs."},
+    "mailUnavailable": {"instance_disabled": "Mail ist für diese Instanz ausgeschaltet.", "plan": "Mail gibt es in den Tarifen Pro und Premium. Upgrade, um es zu nutzen."},
     "productKept": "Nichts wird gelöscht",
     "productKeptHint": "Tickets, Mails, Seiten und Verbindungen bleiben erhalten, solange ein Produkt aus ist. Eingehende E-Mails, Anrufe und Chatnachrichten warten und werden fortgesetzt, sobald Tickets wieder an ist.",
     "helpCenter": "Hilfecenter",
@@ -445,8 +458,11 @@
     "onlineTime": "Online-Zeit der Agents",
     "onlineTimeOn": "Erfasst die Zeit, in der jedes Mitglied opendesk mit dem Status Online geöffnet hat, für Berichte → Agents. Schalte sie aus, wo ihre Erfassung die Zustimmung des Teams oder eine Betriebsvereinbarung braucht.",
     "onlineTimeOff": "Es wird keine Online-Zeit erfasst oder in den Berichten gezeigt. Speichern mit ausgeschalteter Option löscht die bisher erfasste Online-Zeit.",
+    "teamMembers": "Ein Team nach seinen Mitgliedern zählen",
+    "teamMembersOn": "Die Zahlen eines Teams in den Berichten zählen auch die Tickets, die seinen Leads und Mitgliedern zugewiesen sind, und Berichte → Agenten listet nur sie auf, jeweils mit ihrer gesamten Arbeit. Für Teams, die Personen bündeln, statt weitergeleitete Tickets zu erhalten.",
+    "teamMembersOff": "Die Zahlen eines Teams in den Berichten zählen die Tickets, die an das Team weitergeleitet wurden.",
     "undoSend": "Senden rückgängig für E-Mail",
-    "undoSendHint": "E-Mail-Antworten warten so lange, bevor sie rausgehen, damit sie zurückgenommen oder zu einer Notiz gemacht werden können.",
+    "undoSendHint": "E-Mail-Antworten auf Tickets und Mails aus Mail-Konten warten so lange, bevor sie rausgehen, damit sie zurückgenommen werden können (eine Ticket-Antwort auch zu einer Notiz).",
     "undoSendChat": "Senden rückgängig für Chat",
     "undoSendChatHint": "Chat-Antworten warten so lange, bevor der Kunde sie sieht. Standardmäßig aus, damit der Chat live bleibt.",
     "undoOff": "Aus",
@@ -699,6 +715,10 @@
       "sla_breached": {
         "label": "SLA-Überschreitungen",
         "hint": "Ein dir zugewiesenes Ticket verfehlt ein Ziel"
+      },
+      "scheduled_reply_failed": {
+        "label": "Nicht gesendete geplante Antworten",
+        "hint": "Eine Antwort, die du geplant hast, konnte nicht gesendet werden und liegt wieder in deinen Entwürfen"
       },
       "ai_handoff": {
         "label": "Übergaben an eine Person",

@@ -8,7 +8,7 @@ import { humanize } from "@/lib/format";
 import { ROLE_LABEL } from "@/lib/permissions";
 import type { Tone } from "@/lib/tones";
 
-const PLAN_TONE: Record<Plan, Tone> = { free: "gray", pro: "blue", collab: "indigo", self_hosted: "teal" };
+const PLAN_TONE: Record<Plan, Tone> = { free: "gray", pro: "blue", premium: "indigo", self_hosted: "teal" };
 
 export function PlanPill({ plan }: { plan: Plan }) {
   const { t } = useTranslation();

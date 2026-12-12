@@ -1,10 +1,9 @@
 // Workspaces (internal/admin/workspaces.go): the list with its filters, one
-// workspace, suspension, limit overrides, AI grants, Collab access and deletion.
+// workspace, suspension, limit overrides, AI grants, complimentary plans and deletion.
 
-import type { CollabAccess } from "@/lib/api/types";
 import { adminOf, db, membersOf, membershipsOf, userById, workspaceById, type WorkspaceRec } from "../db";
 import { HttpError, conflict, del, get, invalid, newestFirst, notFound, numOrNull, paginate, permit, post, put, ROLE_PERMISSIONS, s, stepUp, type Ctx } from "../router";
-import { audit, auditWorkspace, complimentary, paid, workspaceRow, workspaceView } from "../shapes";
+import { audit, auditWorkspace, complimentaryActive, paid, workspaceRow, workspaceView } from "../shapes";
 import { cents, micro, nowIso, uuid } from "../util";
 
 function find(ctx: Ctx) {
@@ -22,9 +21,9 @@ function matches(w: WorkspaceRec, filter: string): boolean {
     case "paid":
       return isPaid(w);
     case "free":
-      return !isPaid(w) && !complimentary(w);
-    case "collab":
-      return (w.sub.plan === "collab" && isPaid(w)) || w.collab.access === "offered" || w.collab.access === "complimentary";
+      return !isPaid(w) && !complimentaryActive(w);
+    case "complimentary":
+      return complimentaryActive(w);
     case "test":
       return !!w.test;
     default:
@@ -53,7 +52,7 @@ export function registerWorkspaces() {
     permit(ctx, "read");
     const q = (ctx.query.get("q") ?? "").trim().toLowerCase();
     const filter = ctx.query.get("filter") ?? "";
-    if (filter && !["suspended", "paid", "free", "collab", "test"].includes(filter)) throw invalid("filter must be suspended, paid, free, collab or test");
+    if (filter && !["suspended", "paid", "free", "complimentary", "test"].includes(filter)) throw invalid("filter must be suspended, paid, free, complimentary or test");
     const list = db.workspaces
       .filter(
         (w) =>
@@ -136,25 +135,25 @@ export function registerWorkspaces() {
     return workspaceView(w);
   });
 
-  put("/v1/admin/workspaces/:id/collab", (ctx) => {
+  put("/v1/admin/workspaces/:id/complimentary", (ctx) => {
     const a = permit(ctx, "workspaces.limits");
     const w = find(ctx);
-    const access = s(ctx, "access") as CollabAccess | undefined;
-    if (access !== "none" && access !== "offered" && access !== "complimentary") throw invalid("access must be none, offered or complimentary");
+    const plan = s(ctx, "plan");
+    if (plan !== "none" && plan !== "pro" && plan !== "premium") throw invalid("plan must be none, pro or premium");
     const note = (s(ctx, "note") ?? "").trim();
     if (note.length > 200) throw invalid("Keep the note to 200 characters.");
     let until: string | null = null;
     const rawUntil = s(ctx, "until");
     if (rawUntil && rawUntil.trim()) {
-      if (access !== "complimentary") throw invalid("An end date applies to complimentary access only.");
+      if (plan === "none") throw invalid("An end date applies to a complimentary plan only.");
       const t = Date.parse(rawUntil.trim());
       if (Number.isNaN(t) || !/^\d{4}-\d{2}-\d{2}T/.test(rawUntil.trim())) throw invalid("until must be an RFC 3339 time.");
       if (t <= Date.now()) throw invalid("until must be in the future.");
       until = new Date(t).toISOString();
     }
-    w.collab = { access, until: access === "complimentary" ? until : null, note };
-    auditWorkspace(w, "workspace.collab_changed", "workspace", w.id, { access, until: w.collab.until });
-    audit(a, "workspace.collab_changed", "workspace", w.id, { access, until: w.collab.until, note });
+    w.complimentary = plan === "none" ? null : { plan, until, note };
+    auditWorkspace(w, "workspace.complimentary_changed", "workspace", w.id, { plan, until });
+    audit(a, "workspace.complimentary_changed", "workspace", w.id, { plan, until, note: plan === "none" ? "" : note });
     return workspaceView(w);
   });
 

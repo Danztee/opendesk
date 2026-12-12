@@ -1,0 +1,66 @@
+---
+import Backdrop from './Backdrop.astro';
+import Icon from '../Icon.astro';
+import InboxDemo from './InboxDemo.astro';
+import RoutingDemo from './RoutingDemo.astro';
+import HelpDemo from './HelpDemo.astro';
+import VolumeDemo from './VolumeDemo.astro';
+import { LINKS } from '../../lib/site';
+
+const features = [
+  { title: 'Shared inbox', size: 'wide', demo: InboxDemo, art: 'blue-ridges', href: '/features/#inbox', body: 'Filter email and chat by channel. Private notes and live reply indicators keep teammates from answering twice.' },
+  { title: 'Automations', size: 'narrow', demo: RoutingDemo, art: 'golden-forest', href: '/features/#automations', body: 'Route a refund to Billing or a bug to Engineering. Try a different message to see who gets the ticket.' },
+  { title: 'Help center', size: 'narrow', demo: HelpDemo, art: 'lake', href: '/features/#knowledge-base', body: 'Publish an article once. Customers can find it through search or get the same answer from Ollie in chat.' },
+  { title: 'Reports', size: 'wide', demo: VolumeDemo, art: 'terraces', href: '/features/#reports', body: 'Compare incoming tickets with solved ones. Track reply times, missed targets and customer satisfaction by team.' },
+] as const;
+const tools = [
+  ['timer', 'SLA policies', 'Set reply and resolution targets around your team’s working hours.', 'sla-policies'],
+  ['layers', 'Internal wiki', 'Keep playbooks, team pages and linked tickets in the same workspace.', 'wiki'],
+  ['globe', 'Translation', 'Read incoming messages in your language and reply in the customer’s.', 'ai'],
+] as const;
+---
+<section id="product" aria-labelledby="product-heading">
+  <div class="mb-9 flex flex-wrap items-end justify-between gap-5 md:mb-12">
+    <h2 class="h-section max-w-[19ch]" id="product-heading">From the first message to the final reply.</h2>
+    <a class="link-arrow" href="/features/">See all features<Icon name="arrowRight" size={15} /></a>
+  </div>
+  <div class="gallery grid gap-y-10 md:grid-cols-12 md:gap-x-5 md:gap-y-12">
+    {features.map(({ title, href, body, size, art, demo: Demo }) => (
+      <section class:list={[size === 'wide' ? 'md:col-span-7' : 'md:col-span-5']}>
+        <div class:list={['preview', Demo === VolumeDemo && 'report', Demo === HelpDemo && 'help-frame']}>
+          <Backdrop name={art} sizes={size === 'wide' ? '(min-width: 768px) 680px, 100vw' : '(min-width: 768px) 480px, 100vw'} class="absolute inset-0 -z-10 h-full w-full" />
+          <Demo />
+        </div>
+        <div class="mt-5">
+          <h3>
+            <a class="group inline-flex items-center gap-2 text-[22px] font-semibold tracking-[-0.035em]" href={href}>
+              {title}<Icon name="arrowRight" size={17} class="text-subtle transition-transform group-hover:translate-x-1 group-hover:text-fg" />
+            </a>
+          </h3>
+          <p class="mt-1.5 max-w-[53ch] text-[15px] leading-relaxed text-pretty text-muted">{body}</p>
+        </div>
+      </section>
+    ))}
+  </div>
+  <div class="mt-12 grid gap-7 border-t border-line pt-10 md:grid-cols-3 md:gap-[5%]">
+    {tools.map(([icon, title, body, path]) => (
+      <a class="group" href={`${LINKS.docs}/guides/${path}/`}>
+        <h3 class="flex items-center gap-2 text-[16px] font-semibold tracking-[-0.02em]"><Icon name={icon} size={17} />{title}<Icon name="arrowUpRight" size={14} class="text-subtle group-hover:text-fg" /></h3>
+        <p class="mt-2 text-[14px] leading-relaxed text-pretty text-muted">{body}</p>
+      </a>
+    ))}
+  </div>
+</section>
+<style>
+  :global(.dark) .preview :global(picture img) { filter: brightness(.6); }
+  .preview { position: relative; isolation: isolate; height: 412px; border-radius: 16px; overflow: hidden; background: var(--surface-2); }
+  .report {
+    padding: clamp(14px, 2vw, 28px) 5%;
+    height: auto;
+  }
+  @media (min-width: 768px) {
+    .help-frame { height: 100%; }
+    .help-frame :global(.help) { position: absolute; inset: 0; }
+    .gallery > section { display: grid; grid-row: span 2; grid-template-rows: subgrid; row-gap: 0; }
+  }
+</style>

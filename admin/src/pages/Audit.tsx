@@ -22,7 +22,7 @@ export function actionTone(action: string): Tone {
   if (/failed|deleted|revoked|mfa_disabled/.test(action)) return "red";
   if (/suspended|cancelled/.test(action)) return "amber";
   if (/granted|role_changed/.test(action)) return "indigo";
-  if (/unsuspended|retried|limits_changed|ai_granted|collab_changed/.test(action)) return "blue";
+  if (/unsuspended|retried|limits_changed|ai_granted|complimentary_changed|collab_changed/.test(action)) return "blue";
   return "gray";
 }
 

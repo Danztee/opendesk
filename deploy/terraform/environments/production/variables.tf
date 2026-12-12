@@ -257,6 +257,18 @@ variable "collab_google_client_id" {
   default     = ""
 }
 
+variable "collab_google_pubsub_topic" {
+  description = "COLLAB_GOOGLE_PUBSUB_TOPIC: the Pub/Sub topic Gmail pushes Collab accounts' changes to (projects/<project>/topics/<topic>), in the Collab Google project. Empty, Gmail accounts sync on the timer alone."
+  type        = string
+  default     = ""
+}
+
+variable "collab_google_pubsub_service_account" {
+  description = "COLLAB_GOOGLE_PUBSUB_SERVICE_ACCOUNT: the service account the topic's push subscription authenticates as; only its tokens reach /v1/collab/google/push."
+  type        = string
+  default     = ""
+}
+
 variable "collab_microsoft_client_id" {
   description = "COLLAB_MICROSOFT_CLIENT_ID: the Microsoft app Collab mail accounts connect with (Mail.ReadWrite, Mail.Send), when it is not the mailbox app. Its secret is COLLAB_MICROSOFT_CLIENT_SECRET (optional_secrets)."
   type        = string
@@ -329,7 +341,7 @@ variable "optional_secrets" {
     Operator-supplied secrets the tasks should reference, once they have a value
     (GOOGLE_CLIENT_SECRET, GOOGLE_MAILBOX_CLIENT_SECRET, MICROSOFT_CLIENT_SECRET, MICROSOFT_MAILBOX_CLIENT_SECRET, GITHUB_CLIENT_SECRET,
     TURNSTILE_SECRET, POSTHOG_KEY, STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET,
-    STRIPE_PRICE_PRO, STRIPE_PRICE_PRO_YEARLY, STRIPE_PRICE_CREDITS, STRIPE_PRICE_COLLAB, STRIPE_PRICE_COLLAB_YEARLY,
+    STRIPE_PRICE_PRO, STRIPE_PRICE_PRO_YEARLY, STRIPE_PRICE_CREDITS, STRIPE_PRICE_PREMIUM, STRIPE_PRICE_PREMIUM_YEARLY,
     OPENROUTER_API_KEY, ANTHROPIC_API_KEY, VOYAGE_API_KEY, APNS_KEY, CLOUDFLARE_SAAS_TOKEN,
     MCP_SLACK_CLIENT_SECRET, MCP_BOX_CLIENT_SECRET, MCP_GITHUB_CLIENT_SECRET,
     COLLAB_GOOGLE_CLIENT_SECRET, COLLAB_MICROSOFT_CLIENT_SECRET, CREDENTIALS_KEY_PREVIOUS). See modules/secrets.
@@ -341,7 +353,7 @@ variable "optional_secrets" {
     condition = alltrue([for s in var.optional_secrets : contains([
       "GOOGLE_CLIENT_SECRET", "GOOGLE_MAILBOX_CLIENT_SECRET", "MICROSOFT_CLIENT_SECRET", "MICROSOFT_MAILBOX_CLIENT_SECRET", "GITHUB_CLIENT_SECRET", "TURNSTILE_SECRET", "POSTHOG_KEY",
       "STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET", "STRIPE_PRICE_PRO", "STRIPE_PRICE_PRO_YEARLY", "STRIPE_PRICE_CREDITS",
-      "STRIPE_PRICE_COLLAB", "STRIPE_PRICE_COLLAB_YEARLY",
+      "STRIPE_PRICE_PREMIUM", "STRIPE_PRICE_PREMIUM_YEARLY",
       "OPENROUTER_API_KEY", "ANTHROPIC_API_KEY", "VOYAGE_API_KEY", "APNS_KEY", "CLOUDFLARE_SAAS_TOKEN",
       "MCP_SLACK_CLIENT_SECRET", "MCP_BOX_CLIENT_SECRET", "MCP_GITHUB_CLIENT_SECRET",
       "COLLAB_GOOGLE_CLIENT_SECRET", "COLLAB_MICROSOFT_CLIENT_SECRET",

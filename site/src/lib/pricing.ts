@@ -2,14 +2,24 @@
  * Plans and AI usage, from contracts/billing.md. Prices render on /pricing, the
  * home page teaser and the JSON-LD offers; nothing else hard-codes a price.
  *
- * The yearly Pro price is not decided, so the site shows monthly pricing only.
+ * The yearly prices are not decided, so the site shows monthly pricing only.
  */
 import { LINKS } from './site';
 
 export const PRO_PRICE = 18; // USD per seat per month, billed monthly
+export const PREMIUM_PRICE = 25; // USD per seat per month, billed monthly: Pro with more room
 
-// The monthly AI usage allowance, in US dollars (contracts/billing.md, "Plans").
-export const AI_ALLOWANCE = { free: 0.5, perSeat: 10 };
+// The monthly AI usage allowance, in US dollars (contracts/billing.md, "Plans"):
+// per paid seat on Pro and on Premium, pooled across the workspace.
+export const AI_ALLOWANCE = { free: 0.5, perSeat: 10, premiumPerSeat: 15 };
+
+// Collab mail storage per paid seat, pooled, a fair-use bound (contracts/billing.md "Collab").
+// Free has no Collab.
+export const COLLAB_STORAGE_GB = { pro: 10, premium: 50 };
+
+// All imported files in a workspace (contracts/billing.md "Imports"): per workspace on Free,
+// per paid seat, pooled, on Pro and Premium.
+export const IMPORT_STORAGE_GB = { free: 1, pro: 50, premium: 100 };
 
 // An AI top-up: a one-time purchase of any amount of AI usage, dollar for dollar.
 // Top-ups never expire and are spent after the monthly allowance.
@@ -20,7 +30,7 @@ export const AI_TOP_UP = { minUsd: 5, maxUsd: 5000 };
 export const AUTO_RECHARGE = { thresholdUsd: 5, amountUsd: 25, monthlyLimitUsd: 250 };
 
 export type Plan = {
-  id: 'free' | 'pro' | 'self_hosted';
+  id: 'free' | 'pro' | 'premium' | 'self_hosted';
   name: string;
   blurb: string;
   price: string;
@@ -40,18 +50,39 @@ export const PLANS: Plan[] = [
     unit: 'forever',
     note: 'Per workspace',
     cta: { label: 'Start for free', href: LINKS.signup },
-    limits: ['1 mailbox', '1 team member', '$0.50 of AI usage per month', 'Every feature'],
+    limits: ['1 mailbox', '1 team member', '$0.50 of AI usage per month', 'Every helpdesk feature'],
   },
   {
     id: 'pro',
     name: 'Pro',
-    blurb: 'For teams. Everything unlimited, billed for the people who answer customers.',
+    blurb: 'For teams. Everything unlimited, each person’s own mail included, billed for the people who answer customers.',
     price: `$${PRO_PRICE}`,
     unit: 'per user / month',
     note: 'Viewers are free',
     cta: { label: 'Start for free', href: LINKS.signup },
     featured: true,
-    limits: ['Unlimited mailboxes', 'Unlimited team members', '$10 of AI usage per seat per month, pooled', 'Every feature'],
+    limits: [
+      'Unlimited mailboxes and team members',
+      `$${AI_ALLOWANCE.perSeat} of AI usage per seat per month, pooled`,
+      'Collab: your own Google, Microsoft or IMAP mail, private or shared',
+      `${COLLAB_STORAGE_GB.pro} GB of Collab mail and ${IMPORT_STORAGE_GB.pro} GB of imported files per seat, pooled`,
+      'Every helpdesk feature',
+    ],
+  },
+  {
+    id: 'premium',
+    name: 'Premium',
+    blurb: 'Pro with more room: a larger AI allowance and more storage for mail and imports.',
+    price: `$${PREMIUM_PRICE}`,
+    unit: 'per user / month',
+    note: 'Viewers are free',
+    cta: { label: 'Start for free', href: LINKS.signup },
+    limits: [
+      'Everything in Pro',
+      `$${AI_ALLOWANCE.premiumPerSeat} of AI usage per seat per month, pooled`,
+      `${COLLAB_STORAGE_GB.premium} GB of Collab mail per seat, pooled`,
+      `${IMPORT_STORAGE_GB.premium} GB of imported files per seat, pooled`,
+    ],
   },
   {
     id: 'self_hosted',
@@ -61,7 +92,7 @@ export const PLANS: Plan[] = [
     unit: 'free, unlimited',
     note: 'Apache-2.0',
     cta: { label: 'Read the install guide', href: 'https://docs.opendesk.sh/getting-started/quickstart-self-host/' },
-    limits: ['Unlimited mailboxes', 'Unlimited team members', 'Unlimited AI with your own key', 'Every feature'],
+    limits: ['Unlimited mailboxes', 'Unlimited team members', 'Unlimited AI with your own key', 'Every feature, Collab included'],
   },
 ];
 

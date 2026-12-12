@@ -4,7 +4,7 @@ import { authRequest, http, setSession } from "./client";
 import type {
   AdminAuditLog,
   AdminAuthResult,
-  AdminCollabInput,
+  AdminComplimentaryInput,
   AdminHealth,
   AdminJob,
   AdminJobStats,
@@ -70,7 +70,7 @@ export const api = {
     suspend: (wid: string, reason: string) => http.post<AdminWorkspace>(`/v1/admin/workspaces/${id(wid)}/suspend`, { reason }),
     unsuspend: (wid: string) => http.post<AdminWorkspace>(`/v1/admin/workspaces/${id(wid)}/unsuspend`),
     setLimits: (wid: string, limits: AdminLimits) => http.put<AdminWorkspace>(`/v1/admin/workspaces/${id(wid)}/limits`, limits),
-    setCollab: (wid: string, body: AdminCollabInput) => http.put<AdminWorkspace>(`/v1/admin/workspaces/${id(wid)}/collab`, body),
+    setComplimentary: (wid: string, body: AdminComplimentaryInput) => http.put<AdminWorkspace>(`/v1/admin/workspaces/${id(wid)}/complimentary`, body),
     grantAi: (wid: string, amountUsd: number, note: string) => http.post<AdminWorkspace>(`/v1/admin/workspaces/${id(wid)}/ai-grants`, { amount_usd: amountUsd, note }),
     remove: (wid: string, code: string, confirmName: string) => http.del(`/v1/admin/workspaces/${id(wid)}`, { code, confirm_name: confirmName }),
   },

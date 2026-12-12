@@ -37,6 +37,7 @@
     "mailAccounts": "Mail accounts",
     "mailAccount": "Mail account",
     "mailCategories": "Inbox categories",
+    "mailFollowUps": "Mail follow-ups",
     "automation": "Automation",
     "webhook": "Webhook",
     "planAndBilling": "Plan and billing",
@@ -86,6 +87,7 @@
     "myTeams": "My teams",
     "newTicket": "New ticket",
     "phone": "Phone",
+    "whatsapp": "WhatsApp",
     "print": "Print",
     "wikiGraph": "Graph",
     "wikiTags": "Tags",
@@ -101,7 +103,8 @@
     "open": "All open",
     "pending": "Pending",
     "solved": "Solved",
-    "spam": "Spam"
+    "spam": "Spam",
+    "all": "All tickets"
   },
   "groups": {
     "account": "Account",
@@ -139,6 +142,7 @@
     "supportChannels": "Support channels",
     "mailAccounts": "Mail accounts",
     "mailCategories": "Inbox categories",
+    "mailFollowUps": "Mail follow-ups",
     "routing": "Routing",
     "brandsAndWidgets": "Brands and widgets",
     "emailDesign": "Email design",
@@ -156,7 +160,8 @@
     "auditLog": "Audit log",
     "trash": "Trash",
     "phone": "Phone",
-    "pages": "Pages"
+    "pages": "Pages",
+    "whatsapp": "WhatsApp"
   },
   "settingsPage": "Settings page",
   "command": {
@@ -190,9 +195,16 @@
     "aiKnowledge": "AI agent knowledge",
     "aiTools": "AI agent tools",
     "aiPlayground": "AI agent playground",
-    "importHistory": "Import history from Zendesk, Help Scout, Freshdesk, Intercom, Front or CSV",
+    "importHistory": "Import history from Zendesk, Help Scout, FreeScout, Freshdesk, Intercom, Front or CSV",
     "pages": "Pages",
-    "newPage": "New page"
+    "newPage": "New page",
+    "sidebarPlace": "Sidebar",
+    "docs": "Docs",
+    "searchSettings": "Search settings",
+    "settingsNoResults": "No settings match",
+    "settingsNoResultsHelp": "Try other words, or search the docs from the command menu.",
+    "seeAll": "See all tickets for “{{query}}”",
+    "followUp": "Follow-up"
   },
   "shortcuts": {
     "general": "General",

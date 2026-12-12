@@ -19,7 +19,7 @@ Every conversation in opendesk is a **ticket**. Email, live chat, the API and th
 1. **Folders**: Unassigned, My tickets, All open, Pending, Solved and Spam, each with a live count.
 2. **Views**: saved filters your team shares, like Urgent or Billing queue. See [Saved replies and views](/guides/saved-replies-and-views/).
 3. **Ticket list**: the tickets in the folder or view, with search, filter and sort at the top.
-4. **Ticket actions**: **Solve**, **Snooze**, and the **⋯** menu to assign to yourself, merge, copy a link, print or save as PDF, mark as spam or delete.
+4. **Ticket actions**: **Solve**, **Snooze**, and the **⋯** menu to assign to yourself, merge, copy a link, copy the ticket for an AI agent, print or save as PDF, mark as spam or delete.
 5. **Timeline**: the customer's messages, your replies, internal notes and every change, in order.
 6. **Reply box**: write to the customer, or switch to **Note** to write only for your team.
 7. **Details**: status, priority, severity, assignee, team, brand, the address replies go out from, and labels.
@@ -47,6 +47,16 @@ Pick a folder or a view in the sidebar, then click a ticket in the list. Use the
 
 Click **Send**, or press <kbd>mod</kbd> <kbd>enter</kbd>. The arrow next to it sends and sets the status in the same step: **Send and mark pending**, **Send and mark on hold**, or **Send and mark solved** (<kbd>mod</kbd> <kbd>shift</kbd> <kbd>enter</kbd>). An admin can put **Send and solve** on a button of its own next to **Send**, in **Settings**, under **Workspace**, **Statuses and priorities**; with **solved** labelled **Closed** it is **Send and close** (or **Send and mark as** your finish label). On a narrow reply box the formatting buttons fold into one to keep it in view. Each reply then shows its delivery status: pending, sent, failed or bounced.
 
+To send an email reply later, open the arrow beside **Send** and choose **Send later**.
+Pick a date and time in your device's timezone, from a minute to a year ahead, then click
+**Schedule reply**. The banner shows when it will go out. Use **Send now** to send immediately,
+**Change time** to move it, or **Cancel schedule** to keep it as an editable draft. The reply
+gets its timestamp when it is actually sent. If it can no longer be sent, for example because
+the ticket was merged into another, its text and files stay in your draft with the reason, and
+you get a notification.
+
+<Screenshot src="/guides/inbox/scheduled-reply" alt="A scheduled reply with its send time and actions to send now, change time or cancel the schedule" />
+
 Once a send finishes the ticket, or sets a status that takes it out of the list you opened it from, the next ticket of that list opens, as the next button would, with the list's filters and sort; after the last one the list shows again. Undoing the reply brings you back to the ticket, with the reply in the reply box. To stay on the ticket instead, turn off **Open the next ticket after "Send and solve"** in **Settings → Profile → Appearance**. It applies to the browser you set it in.
 
 </Step>
@@ -63,6 +73,7 @@ On an open ticket you see who else is viewing or replying, and on chat tickets t
 
 - <kbd>mod</kbd> is <kbd>⌘</kbd> on macOS and <kbd>Ctrl</kbd> elsewhere. Press <kbd>?</kbd> anywhere for every shortcut, or see [Keyboard shortcuts](/guides/keyboard-shortcuts/).
 - Attachments upload once and are linked to the message when it is sent. Click a file's name to open it in a new tab and check it before sending.
+- Click a picture, PDF or text file on a message to preview it without downloading it. <kbd>←</kbd> and <kbd>→</kbd> move between the message's files, **Download** saves the one you see, and <kbd>Esc</kbd> closes the preview. The same works for mail in Collab. Other files download when clicked.
 - In the reply box, <kbd>mod</kbd> click a link, or use the button beside its address in the link box, to open it in a new tab.
 - A new reply from the customer reopens a solved ticket.
 
@@ -109,6 +120,10 @@ Click **New ticket** and pick how it starts:
 
 Use **Log request** when the customer asked and the ticket should read that way; use **Log internally** for something you noticed yourself.
 
+An email can go to more than one person. The first in **To** is the ticket's customer; **Add someone** puts more people in **To**, and **Add Cc or Bcc** copies others. The first email keeps everyone it went to. Later replies go to the customer unless you change **To** in the reply box. A chat, a logged request and an internal note are for the customer alone.
+
+What you write is kept in this browser until you create the ticket or discard it, so a refresh or closing the tab does not lose it. Files you attach on the full page are the exception: add them again after a refresh. Signing out removes your unsent ticket from the browser.
+
 ## Snooze, merge, spam and delete
 
 **Snooze** hides a ticket until a time you pick: in an hour, in four hours, tomorrow, next week, or a date and time of your own. A snoozed ticket is on hold until then.
@@ -117,13 +132,17 @@ An admin can change the times the menu offers in **Settings → Workspace**, und
 
 <Screenshot src="/guides/inbox/snooze" alt="The Snooze button ringed as 1 and its menu ringed as 2: In 1 hour, In 4 hours, Tomorrow, Next week, or a date" />
 
-The **⋯** menu holds the rest: **Merge into another ticket**, **Copy link**, **Hide ticket history** (or **Show**), **Print or save as PDF**, **Mark as spam** and **Delete ticket**.
+The **⋯** menu holds the rest: **Merge into another ticket**, **Copy link**, **Copy ticket for AI agent**, **Hide ticket history** (or **Show**), **Print or save as PDF**, **Mark as spam** and **Delete ticket**.
 
 **Merge into another ticket** first offers the customer's other tickets, closed ones included, and leaves out those already merged elsewhere; type to search every ticket. Merging into a solved or closed ticket reopens it when the ticket you merge is still open, pending or on hold, so the customer's new message is not left in a finished conversation. Apart from changing its status, this is the only way a closed ticket opens again. If the ticket you pick was itself merged, the merge goes into the ticket it went into, and that is the ticket that opens.
 
 <Screenshot src="/guides/inbox/more-actions" alt="The More actions button ringed as 1 and its menu ringed as 2: Merge into another ticket, Copy link, Mark as spam and Delete ticket" />
 
 **Delete ticket** (here or from the bulk bar) takes the ticket out of every list, view and search. It is not gone: an admin finds it in **Settings → Trash**, with who deleted it and when, and **Restore** brings it back as it was, conversation included. A ticket that was merged into another stays there; its conversation is on the ticket it went into.
+
+## See an email's source
+
+Sometimes you need an email's headers: who really sent it, which servers it passed through, whether it was authenticated. On a message a customer emailed, open the message's **More** menu (the dots) and choose **View source**. opendesk shows the raw message as the mailbox received it, with its headers first. **Copy source** copies it, and **Download .eml** saves the whole message, with its attachments, to open in a mail app. Only agents and above can see it, only for email that arrived at a mailbox (a reply you sent from opendesk, a chat or a portal message has none), and a message that was purged loses its source with it. In a shared inbox, open the details under the sender's name and choose **View source**.
 
 ## Print or save as PDF
 
@@ -153,6 +172,18 @@ Remote images in a customer's email stay hidden in the print view too, unless yo
 
 In the [desktop app](/guides/desktop-app/) the system's print dialog opens. To keep a PDF there, use **PDF → Save as PDF** on macOS, the **Microsoft Print to PDF** printer on Windows, or **Print to File** on Linux.
 
+## Copy for an AI agent
+
+To hand a bug report or a whole conversation to a coding or AI agent, such as Claude Code, Codex or ChatGPT, copy it as a ready prompt and paste it there. Any member can do this, viewers included.
+
+- **One message**: open the **⋯** menu on the message and choose **Copy for AI agent**. An email that quoted earlier mail is copied in full.
+- **The whole ticket**: open the **⋯** menu at the top of the ticket and choose **Copy ticket for AI agent**. Every message comes along oldest first, internal notes and side conversations included and labelled as such, so the agent knows what the customer never saw.
+- **A Mail conversation**: open the **⋯** menu above the conversation and choose **Copy for AI agent**. Its sent and received mail comes along, without drafts or the team's comments.
+
+The prompt is plain Markdown: a line telling the agent to work on what the conversation describes, then the ticket's number, subject, status, address, customer and link, and each message with its sender, recipients, date and text. Pictures in a message become a note like *[image: screenshot.png]*, and files are listed by name, type and size. Links to the files are left out, since they would let anyone with the text open them; the ticket's link opens them in opendesk. A very long message or conversation is shortened, keeping the first message and the newest.
+
+What you paste goes to that agent's provider, so paste only where your team allows customer data.
+
 ## Work on many tickets at once
 
 Hover a ticket and tick its box (or press <kbd>x</kbd>), then tick any others. The bar at the bottom of the list changes them all in one step: assignee, team, status, priority, severity, labels, spam, or delete.
@@ -168,6 +199,10 @@ The **filter** button at the top of the list narrows it by priority, severity, c
 The **sort** button beside it orders the list by last activity, creation date, priority, severity, SLA due or a custom field, newest or oldest first. Each folder, view and team inbox keeps the order you chose for it: open it again from the sidebar or a shortcut and it comes back the same way, until you choose **Last activity**, **Newest first** again. It applies to the browser you set it in; a link that names a sort opens in that one.
 
 Press <kbd>mod</kbd> <kbd>k</kbd>, or click **Search** at the top, to search everything at once: tickets, contacts, articles and settings.
+
+Tickets are found by their number, their subject, any word of their conversation (the start of a word is enough) and their customer. Type an email address, or part of one such as the domain, to find everyone's mail from, to or copied to it: *buyer@example.com*, *example.com* and *example* all find the tickets of buyer@example.com, and those tickets come first. <kbd>enter</kbd> opens the highlighted result, the top one unless you move with the arrow keys. **See all tickets** opens every ticket the search finds, whatever its status, in a list of its own. A ticket that follows up a closed one is marked **Follow-up**.
+
+Settings are searched down to each section and field, by any word in their names and hints, so *time zone*, *2fa* or *sidebar* finds the setting itself. Choose one and its page opens with that setting highlighted. **Search settings**, at the top of the settings menu, does the same. You only see the settings you can change. To find the matching pages of these docs too, ask your question with **Ask AI** (<kbd>tab</kbd>, or the **Ask AI** item under the results).
 
 <Screenshot src="/guides/inbox/search" alt="The command menu searching for fingerprint, with a matching ticket listed" />
 
@@ -198,6 +233,10 @@ A ticket's timeline holds its messages and its activity:
 
 An email reply goes to the customer's address, or to the `Reply-To` their latest email asked for when that address is at their own organisation (`alerts@updates.example.com` asking for answers at `ana@example.com`). To send it somewhere else, click **To** above the reply box and change the addresses; the customer's address and the `Reply-To` they named are one click away. The ticket's contact stays the same.
 
+An email the customer sent to several people lists all of them, its **To** then its **Cc**, under its header. When their latest email named someone your reply would not reach, **Reply all** shows beside **Cc / Bcc**: it adds those people to **Cc**, leaving out your own addresses (forwarding addresses included), the ones the reply already goes to and those in **Bcc**. The sender counts at the address replies to them go to, and an email that failed sender checks adds nobody. Click it again to take out exactly what it added; a **Cc** you typed stays. The next reply starts as a plain reply again.
+
+To fix a typo in an address you already added, in **To**, **Cc** or **Bcc**, in a side conversation's addresses, or in the address a new ticket goes to, click it: it opens as text with the cursor at the end. <kbd>enter</kbd>, <kbd>tab</kbd>, a comma or clicking away puts it back, <kbd>esc</kbd> keeps the old address, and an emptied address is removed. An address that is not valid stays open in red until you fix it.
+
 On a busy ticket, **⋯ → Hide ticket history** keeps the messages and calls only; **Show ticket history** brings the activity back. It applies to the browser you set it in, and the history shows by default.
 
 To read a ticket like a chat, turn on **Conversation layout** in **Settings → Profile → Appearance**: the customer's messages sit on the left, and your team's replies and internal notes, Ollie's and automations' included, on the right. Activity stays full width, and on a narrow screen every message does. It applies to the browser you set it in.
@@ -210,7 +249,7 @@ An email you receive keeps its remote images hidden until you click **Load image
 
 ### Your unsent reply is saved
 
-What you write in the reply box is saved as you go, on the server. Close the tab, refresh, or open the same ticket on another device, and your reply is back in the box with its files. It is yours alone: teammates don't see it, and it is cleared when you send the reply or empty the box. A draft you don't touch for 30 days is removed. A reply a teammate or an AI agent staged for the ticket waits as a separate banner while you have your own text in the box.
+What you write in the reply box is saved as you go, on the server. Close the tab, refresh, or open the same ticket on another device, and your reply is back in the box with its files, who it goes to (To, Cc and Bcc) and the address it goes from. An address that was turned off or removed since is left out, and the reply goes from the ticket's address instead. It is yours alone: teammates don't see it, and it is cleared when you send the reply or empty the box. A draft you don't touch for 30 days is removed. A reply a teammate or an AI agent staged for the ticket waits as a separate banner while you have your own text in the box.
 
 ### Take back, turn into a note or delete
 
@@ -261,6 +300,16 @@ Every customer is a **contact**, matched by email address, or by your own user i
 Beside the search, the **People** and **Companies** lists have a **Label** filter, a **Field** filter for your custom fields and a sort menu. A field with options, people or yes and no filters on the values you tick; any other field on whether it **Has a value** or **Is empty**. People can also be filtered to one **Company** (or **No company**) and to those who are **Blocked** or **Not blocked**, and sorted by name, by when they were added or last updated, or by how many tickets they have; companies by name, age, last update or how many people they have. Each filter shows as a chip you can clear. The filters and sort are in the page's address, so you can share a filtered list.
 
 Tick rows to act on many at once: add or remove a label, set or clear a custom field, set a company (People), or delete. **Select everyone who matches** extends the selection to every record the search and filters find, up to 1000. Deleting a person keeps their tickets, without a customer; deleting a company keeps its people, without a company. A deletion cannot be undone.
+
+### Send a message to many people
+
+To tell several customers the same thing, such as an outage or a change to your terms, tick them in **People** (up to 100), or use **Select everyone who matches** after a search or filter (up to 1000), and choose **Send message**.
+
+Write the subject and message, and choose the address it comes from. The message can use the customer's details, such as their first name: type `{{` to insert them. On the right you see the email as a customer gets it, and **Send test** emails it to you first. The footer says how many customers it reaches, and who it leaves out: people without an email address and blocked people.
+
+Each person gets **their own ticket**, so a reply lands in that person's ticket and nobody sees another customer's address. All of them carry one **Label**, named after the subject until you change it, so you can follow the replies: choose **See replies** once it is sent to see the open tickets with that label. **Tickets start as** is **Solved** unless you change it: most people will not answer, and anyone who does reopens theirs. A solved notice does not ask for a satisfaction rating.
+
+A big send goes out a few at a time, over a few minutes, so it spares your mailbox's sending limits. Before anything goes out, you confirm how many customers it reaches. A strip above your People list shows how far your message got, and **Stop** keeps the rest from going out; the tickets already made stay. One message sends at a time, and a workspace can send 10 in a day.
 
 ### Invite people to the customer portal
 

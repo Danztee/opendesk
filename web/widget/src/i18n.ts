@@ -39,6 +39,16 @@ export const en = {
   saveFailed: "Couldn't save that. Try again.",
   saving: "Saving…",
   continue: "Continue",
+  verifyThanks: "Thanks for your details",
+  verifySent: "We sent an email to {email}. You can keep chatting with us. Open the link in it to confirm the address is yours, so the team knows it's really you.",
+  verifyNotSent: "Your email address isn't confirmed yet",
+  verifySend: "Send confirmation email",
+  verifyResend: "Resend email",
+  verifyResent: "Sent again. Check your inbox and spam folder.",
+  verifyWait: "Wait a moment before asking for another email.",
+  verifyFailed: "Couldn't send the email. Try again.",
+  verifiedNow: "Your email address is confirmed",
+  verifiedMerged: "This chat is now with your other conversations under {email}. The team's replies reach you there by email.",
   dropFiles: "Drop files to attach",
   removeFile: "Remove {name}",
   fileTypeRefused: "{name} can't be sent here. Try another file type.",
@@ -96,7 +106,7 @@ export const en = {
 export type Dict = typeof en;
 export type Key = keyof Dict;
 
-export const SUPPORTED = ["en", "es", "fr", "de", "pt", "it", "nl", "pl", "ja", "zh-CN", "ko", "tr", "az", "ar"] as const;
+export const SUPPORTED = ["en", "es", "fr", "de", "pt", "it", "nl", "pl", "cs", "ja", "zh-CN", "ko", "tr", "az", "ar"] as const;
 export type Locale = (typeof SUPPORTED)[number];
 const RTL = new Set<string>(["ar"]);
 

@@ -383,6 +383,7 @@ type aiDrafter struct {
 	Client   string          // the key's name, for "AI draft by <name>"
 	P        *auth.Principal // for the audit entry
 	Ref      string          // client_ref: the client's own label, kept with the outcome
+	Note     string          // the sanitized AI note stored with the draft ("AI notes")
 }
 
 // insert parses, sanitizes and stores a new message and returns its id. A message that
@@ -550,6 +551,10 @@ func (p *pass) insertMessage(ctx context.Context, tx pgx.Tx, in *newMessage) (uu
 	if !in.State.Draft {
 		// An answer to a ticket reply sent from the account goes to the ticket too ("Answering tickets").
 		if err := p.answeredTicket(ctx, tx, id, threadID, from.Email, append(append([]string{}, refs...), inReplyTo)); err != nil {
+			return uuid.Nil, err
+		}
+		// Any later message ends the conversation's follow-ups ("Follow-ups").
+		if err := p.stopFollowUps(ctx, tx, threadID, id, msgID, sentAt, in, from.Email); err != nil {
 			return uuid.Nil, err
 		}
 		if err := p.sortLater(ctx, tx, threadID, in); err != nil {

@@ -2,7 +2,7 @@
 
 A team moving to opendesk brings its history along: tickets with every reply and internal
 note, the customers who wrote them, their companies, labels and attachments, and the help
-center articles. Sources are **Zendesk**, **Help Scout**, **Freshdesk**, **Intercom** and **Front**, read
+center articles. Sources are **Zendesk**, **Help Scout**, **Freshdesk**, **Intercom**, **Front** and **FreeScout**, read
 through their public APIs, and a **CSV** file for everything else. Same code on the cloud and
 on a self-host; no plan gates it, and imported tickets count toward no limit.
 
@@ -56,13 +56,15 @@ answers `409 import_running`.
    reply or note added here since, stays and is no longer counted as imported), the
    contacts that only it brought and that have no other tickets or messages, the companies
    no contact belongs to any more, its labels that no ticket, contact or company uses, its
-   articles, and its collections that hold no other article. Records it matched but did not
+   articles (an image one holds passes to an article or entry that stays and shows it;
+   contracts/api.md "Article and changelog files"), and its collections that hold no other
+   article. Records it matched but did not
    create (an existing contact, label, company or collection) are left alone.
 
 ## Shapes
 
 ```ts
-type ImportSource = "zendesk" | "helpscout" | "freshdesk" | "intercom" | "front" | "csv";
+type ImportSource = "zendesk" | "helpscout" | "freshdesk" | "intercom" | "front" | "freescout" | "csv";
 type ImportStatus = "running" | "paused" | "completed" | "failed" | "canceled" | "undoing" | "undone";
 
 interface Import {
@@ -139,6 +141,7 @@ Credentials by source (all strings):
 | `freshdesk` | `domain` (`acme`, `acme.freshdesk.com` or its URL), `api_key` (profile picture → Profile settings → View API key). An admin's key also reads the account's name |
 | `intercom` | `token` (Developer Hub → your app → Configure → Authentication → access token), `region` (`us` default, `eu`, `au`) |
 | `front` | `token` (an admin: Settings → Developers → API Tokens → Create API token, Access resources, Shared resources with all shared workspaces, read permission). A sync reads the events feed and walks the inboxes when the token cannot. Articles are not imported |
+| `freescout` | `url` (the HTTPS instance address, including an installation subdirectory if any), `api_key` (Manage → Settings → API & Webhooks; requires the API & Webhooks module and access to the mailboxes and users being imported). Authentication uses `X-FreeScout-API-Key`, never a URL parameter. Articles are not imported |
 
 ## Endpoints
 
@@ -173,17 +176,17 @@ the encoding, a line that cannot be read, more than 500,000 rows, no rows under 
 
 ## What is brought over
 
-| opendesk | Zendesk | Help Scout | Freshdesk | Intercom | Front |
-| --- | --- | --- | --- | --- | --- |
-| ticket | ticket | conversation (email, chat, phone) | ticket | conversation | conversation |
-| reply / note | public / private comment | customer and reply threads / note and forward threads | description and conversations, `private` = note | source and parts / note parts | messages / comments |
-| contact | requester | primary customer | requester | first contact (user or lead) | recipient (contact) |
-| company | requester's organization | none | ticket's company | contact's first company | none |
-| assignee | assignee | assignee | responder | admin assignee | assignee |
-| team | group | mailbox | group | team assignee | inbox |
-| labels | tags | tags | tags | tags | tags |
-| CSAT | satisfaction good 5, bad 1 | rating great 5, okay 3, not good 1 | none | conversation rating 1..5 | none |
-| article, collection | Guide article, section | Docs article, collection (with `docs_key`) | solution article, folder | article, collection | none |
+| opendesk | Zendesk | Help Scout | Freshdesk | Intercom | Front | FreeScout |
+| --- | --- | --- | --- | --- | --- | --- |
+| ticket | ticket | conversation (email, chat, phone) | ticket | conversation | conversation | conversation (email, chat, phone) |
+| reply / note | public / private comment | customer and reply threads / note and forward threads | description and conversations, `private` = note | source and parts / note parts | messages / comments | customer and message threads / note threads |
+| contact | requester | primary customer | requester | first contact (user or lead) | recipient (contact) | customer |
+| company | requester's organization | none | ticket's company | contact's first company | none | customer company when provided |
+| assignee | assignee | assignee | responder | admin assignee | assignee | assignee |
+| team | group | mailbox | group | team assignee | inbox | mailbox |
+| labels | tags | tags | tags | tags | tags | tags |
+| CSAT | satisfaction good 5, bad 1 | rating great 5, okay 3, not good 1 | none | conversation rating 1..5 | none | none |
+| article, collection | Guide article, section | Docs article, collection (with `docs_key`) | solution article, folder | article, collection | none | none |
 
 - Statuses: Zendesk `new`/`open` → open, `pending` → pending, `hold` → on_hold, `solved` → solved,
   `closed` → closed; Help Scout `active` → open, `pending` → pending, `closed` → closed; Freshdesk 2 → open,
@@ -292,6 +295,18 @@ the encoding, a line that cannot be read, more than 500,000 rows, no rows under 
   message; its requester is the first customer row with an email or a name. Rows with neither body nor subject
   are left out and listed as problems (`Row <line>`). Blank rows are skipped.
 
+### FreeScout
+
+FreeScout uses its API & Webhooks module. The importer reads published conversations in all
+statuses, with customer messages, agent replies, internal notes and attachments. Mailboxes
+map to teams and users to agents. Active conversations become open, pending stays pending,
+and closed stays closed. Spam, deleted conversations and draft, hidden and review threads
+are skipped. Notes stay internal. Help center articles are not available through this API.
+
+Listings are read oldest first with numbered pages of 25 conversations, each with its
+threads. `since` uses `createdSince`; sync uses `updatedSince`. The source instance URL
+identifies the account, including a subdirectory installation. Re-importing that account uses the existing import records to avoid duplicates.
+
 ## Security
 
 - Credentials are sealed with `d.Box`, never returned, logged or audited. They are deleted when the
@@ -299,7 +314,7 @@ the encoding, a line that cannot be read, more than 500,000 rows, no rows under 
 - Every request goes to the source's own API host over https (`<sub>.zendesk.com`,
   `api.helpscout.net`, `docsapi.helpscout.net`, `<domain>.freshdesk.com`, `api.intercom.io`,
   `api.eu.intercom.io`, `api.au.intercom.io`, `api2.frontapp.com` and `<company>.api.frontapp.com`,
-  which Front's next-page links use; requests to Front are spaced at most 60 a minute); a next-page link off that host is refused. Attachment
+  which Front's next-page links use, and the FreeScout instance's configured origin and installation path; requests to Front are spaced at most 60 a minute); a next-page link off that host is refused. Attachment
   downloads follow the outbound URL rules (https, public addresses, at most three redirects, each
   re-checked) and send the source's credentials only to its API host.
 - A subdomain or domain is letters, digits and hyphens.
@@ -322,3 +337,55 @@ and articles changed in bulk: refetch lists.
 Notification `import_finished` (to who started it, group `workspace`, admins only): `{import_id, source,
 source_name, account, status: "completed" | "failed" | "needs_credentials", tickets, updated, articles,
 failed, error}`. Canceling and undoing notify no one.
+
+## Contacts (`internal/helpdesk/contacts`)
+
+People come in from a CSV file apart from the history imports above: one row per person, added to
+the directory in a background job (River, `contacts.import`) that checkpoints after every chunk of
+100 rows and resumes after a restart. An agent can start one (`contacts:write`); it never touches
+tickets. Everything it writes goes through the routes' own create and update paths
+(`insertContact`, `patchContact`), so validation, labels, custom fields, events and the audit log
+are the ones of a person added by hand.
+
+| method | path | body → response |
+| --- | --- | --- |
+| POST | `/v1/contacts/import/upload` | multipart `file`, the same files as `/v1/imports/csv` → 201 `{upload_id, filename, rows, columns: [{name, samples}], suggested}`. `suggested` is the mapping guessed from the headers (an export's own headers map themselves). 20 per workspace per hour. The upload lives in `import_uploads`: removed when the import finishes or stops, or after 24 hours |
+| POST | `/v1/contacts/imports` | `{upload_id, mapping, match_on, on_match}` → 201 `ContactImport`. At most two run per workspace (`409 conflict`) |
+| GET | `/v1/contacts/imports` | → `{data: ContactImport[]}`, the latest 20 |
+| GET | `/v1/contacts/imports/{id}` | → `ContactImport` |
+| POST | `/v1/contacts/imports/{id}/cancel` | → `ContactImport`. Stops at the next chunk; what is added stays |
+
+`mapping` names the column of each field: `email`, `name`, `phone`, `company`, `external_id`,
+`notes`, `labels`, and `fields` (a custom field's key to its column). A name or an email is
+needed. `company` is found by name, case-insensitively, and created when there is none; `labels`
+split on commas, semicolons or bars and are created where the person may create labels
+(`hd.CanCreateLabels`). Custom field cells are read by the field's type (numbers, yes or no,
+select options by label or id); a cell that does not fit fails its row.
+
+`match_on` is `email` (a primary or an extra address, case-insensitively) or `external_id`, and
+needs its column mapped. `on_match` says what happens to someone already there: `skip` leaves them
+alone, `fill` sets only what they have empty (labels are always added), `overwrite` sets every
+value the file has (an empty cell changes nothing). A row without the value it is matched by has
+nothing to match and is added.
+
+`ContactImport`: `{id, filename, status: running | done | failed | cancelled, match_on, on_match,
+total, processed, created, updated, skipped, failed, errors: [{line, message}], error, created_at,
+finished_at}`. `errors` holds the first 50 rows that failed, with the line each is on and a message
+that is a typed refusal's own words (never an internal error); `failed` counts them all. A row fails
+alone: it runs in a savepoint, so one that cannot be saved leaves nothing behind.
+
+Event `contact_import.updated`, scoped to the person who started it (`Users`, `user:<uid>`): `{import:
+ContactImport}`, after each chunk and when it ends. It carries rows' messages, so it never reaches
+the rest of the workspace. People it adds publish `contact.created` and `contact.updated` as any
+write does. Audit: `contact.import_started`, `contact.import_done`, `contact.import_failed`,
+`contact.import_cancelled` (counts only, never file content).
+
+### Export
+
+`POST /v1/contacts/export` takes `{ids}` (up to 1000) or `{query}` (the People list's filters; at
+most 50,000 people) and answers `text/csv` as an attachment with a byte order mark so a spreadsheet
+reads it as UTF-8, `Cache-Control: no-store`. Columns: `Name`, `Email`, `Other emails`, `Phone`,
+`Company`, `External ID`, `Notes`, `Labels`, `Blocked`, `Created`, then one for each custom field by
+its name. A cell that would start a formula (`=`, `+`, `-`, `@`, tab or return) is written with a
+leading `'`, and an import takes that one `'` off again, so an export imports as it was. Needs `contacts:read` and an agent role; 30 per workspace per hour; audited as
+`contact.exported` with the count.

@@ -107,7 +107,7 @@ function emptyWorkspace(name: string, createdMs: number): WorkspaceRec {
     suspended_reason: "",
     sub: { plan: "free", status: "none", interval: "month", seats: 1, current_period_end: null, cancel_at_period_end: false, stripe_customer_id: null, stripe_subscription_id: null },
     limits: { max_mailboxes: null, max_members: null, monthly_ai_usd: null, collab_storage_gb: null },
-    collab: { access: "none", until: null, note: "" },
+    complimentary: null,
     collab_accounts: 0,
     counts: { tickets: 0, open_tickets: 0, contacts: 0, kb_articles: 0, api_keys: 0, webhooks: 0, brands: 1 },
     pending_invitations: 0,
@@ -119,7 +119,7 @@ function emptyWorkspace(name: string, createdMs: number): WorkspaceRec {
 }
 
 /** A paid subscription: seats are the billed members, renewing within the interval. */
-function subscribe(w: WorkspaceRec, plan: "pro" | "collab", status: string, interval: "month" | "year" = "month", extra: { cancel?: boolean; trialDays?: number } = {}) {
+function subscribe(w: WorkspaceRec, plan: "pro" | "premium", status: string, interval: "month" | "year" = "month", extra: { cancel?: boolean; trialDays?: number } = {}) {
   const span = interval === "year" ? 365 : 30;
   w.sub = {
     plan,
@@ -275,10 +275,8 @@ function seedNamed() {
     w.mailboxes = def.mailboxes.map((m, i) => mailbox(def.domain, m, createdMs - i * 3 * DAY));
     if (def.sub.plan !== "free") subscribe(w, def.sub.plan, def.sub.status, def.sub.interval, { cancel: def.sub.cancel, trialDays: def.sub.trialDays });
     if (def.limits) w.limits = { ...w.limits, ...def.limits };
-    if (def.collab) {
-      w.collab = { access: def.collab.access, until: def.collab.days ? iso(NOW + def.collab.days * DAY) : null, note: def.collab.note };
-      w.collab_accounts = def.collab.accounts ?? 0;
-    }
+    if (def.complimentary) w.complimentary = { plan: def.complimentary.plan, until: def.complimentary.days ? iso(NOW + def.complimentary.days * DAY) : null, note: def.complimentary.note };
+    w.collab_accounts = def.collabAccounts ?? 0;
     counts(w, def.tickets);
     aiUsage(w, def.ai, def.purchased ?? 0);
     w.last_activity_at = def.sub.status === "canceled" ? ago(38 * DAY) : ago(int(1, 50) * MIN);
@@ -349,7 +347,7 @@ type TestDef = {
   by: OperatorKey | null;
   days: number;
   deleteAfter: number | null;
-  plan: "free" | "pro" | "collab";
+  plan: "free" | "pro" | "premium";
   reason: string;
   owner: { testEmail: string; name: string; passwordFor: number } | { existing: () => UserRec };
   batches: { size: SampleSize; kinds: SampleKind[] }[];
@@ -396,7 +394,7 @@ function seedTestWorkspaces() {
       by: "ava",
       days: 40,
       deleteAfter: null,
-      plan: "collab",
+      plan: "premium",
       reason: "Collab pilot with Northwind's support leads",
       owner: { existing: () => db.users.find((u) => u.id === nwAdmin.user_id)! },
       batches: [
@@ -472,12 +470,9 @@ function seedTestWorkspaces() {
         }
       }
     }
-    if (d.plan === "pro") {
-      w.limits = { max_mailboxes: 0, max_members: 0, monthly_ai_usd: 20, collab_storage_gb: null };
+    if (d.plan !== "free") {
+      w.complimentary = { plan: d.plan, until: expires, note: "Test workspace" };
       aiUsage(w, w.test.sample.counts ? cents(3 + rand() * 6) : 0, 50);
-    } else if (d.plan === "collab") {
-      w.collab = { access: "complimentary", until: expires, note: "Test workspace" };
-      aiUsage(w, cents(4 + rand() * 4), 0);
     }
     w.last_activity_at = ago(int(1, 48) * HOUR);
   }
@@ -622,6 +617,8 @@ function seedAudit() {
   const paperplane = ws("Paperplane")!;
   const fjord = ws("Fjord Analytics")!;
   const copperleaf = ws("Copperleaf")!;
+  const northwind = ws("Northwind Traders")!;
+  const kestrel = ws("Kestrel Robotics")!;
   const vantage = ws("Vantage Legal")!;
   const tidewater = ws("Tidewater Media")!;
   const quick = ws("Quick Gift Rewards")!;
@@ -636,6 +633,7 @@ function seedAudit() {
   const cancelled = db.jobs.find((j) => j.state === "cancelled")!;
   const test = (name: string) => ws(name)!;
 
+  add("ava", "workspace.collab_changed", "workspace", northwind.id, { access: "offered", until: null, note: "Moved from Pro after the March pilot." }, 20 * DAY + 2 * HOUR);
   add("noah", "admin.granted", "admin", ops.hana.id, { role: "support" }, 18 * DAY);
   add("ava", "admin.role_changed", "admin", ops.elena.id, { from: "support", to: "viewer" }, 12 * DAY + 3 * HOUR);
   add("ava", "admin.revoked", "admin", ops.marcus.id, { role: "support" }, 10 * DAY + 5 * HOUR);
@@ -645,18 +643,19 @@ function seedAudit() {
   add("kofi", "workspace.limits_changed", "workspace", paperplane.id, { max_mailboxes: null, max_members: 5, monthly_ai_usd: null }, 14 * DAY + 4 * HOUR);
   add("ava", "workspace.ai_granted", "workspace", fjord.id, { amount_usd: 25, note: "Credit for the triage slowdown on May 30", grant: uuid() }, 13 * DAY + HOUR);
   add("noah", "user.mfa_disabled", "user", priya.id, {}, 11 * DAY + 2 * HOUR);
+  add("hana", "workspace.complimentary_changed", "workspace", kestrel.id, { plan: "pro", until: kestrel.complimentary!.until, note: kestrel.complimentary!.note }, 21 * DAY + 4 * HOUR);
   add("ava", "test_workspace.sample_added", "workspace", test("Northwind pilot").id, { size: "small", kinds: ["team", "collab"], batch: 2 }, 38 * DAY);
   add("hana", "test_workspace.created", "workspace", test("Widget QA").id, { plan: "free", owner_id: membersOf(test("Widget QA").id)[0].user_id, new_account: true, password_days: 14, delete_after_days: 30, test_expires_at: test("Widget QA").test!.expires_at, reason: test("Widget QA").test!.reason }, 25 * DAY);
   add("cli", "test_workspace.created", "workspace", test("Reports preview").id, { plan: "pro", owner_id: ops.hana.id, new_account: false, delete_after_days: 90, test_expires_at: test("Reports preview").test!.expires_at, sample: { size: "small", kinds: ["tickets", "history"] }, reason: test("Reports preview").test!.reason }, 30 * DAY);
   add("kofi", "test_workspace.created", "workspace", test("Acme demo").id, { plan: "pro", owner_id: membersOf(test("Acme demo").id).find((m) => m.role === "owner")!.user_id, new_account: true, password_days: 30, delete_after_days: 30, test_expires_at: test("Acme demo").test!.expires_at, sample: { size: "realistic", kinds: ["tickets", "chat", "kb", "team", "collab", "history"] }, reason: test("Acme demo").test!.reason }, 18 * DAY);
   add("kofi", "workspace.suspended", "workspace", quick.id, { reason: quick.suspended_reason }, 9 * DAY + 2 * HOUR);
   add("kofi", "user.suspended", "user", victor.id, { reason: victor.suspended_reason }, 9 * DAY + HOUR);
-  add("ava", "workspace.collab_changed", "workspace", copperleaf.id, { access: "complimentary", until: copperleaf.collab.until, note: copperleaf.collab.note }, 8 * DAY + 5 * HOUR);
+  add("ava", "workspace.complimentary_changed", "workspace", copperleaf.id, { plan: "premium", until: copperleaf.complimentary!.until, note: copperleaf.complimentary!.note }, 8 * DAY + 5 * HOUR);
   add("noah", "workspace.deleted", "workspace", uuid(), {}, 7 * DAY + 3 * HOUR);
   add("noah", "test_workspace.created", "workspace", test("Load test, large").id, { plan: "free", owner_id: membersOf(test("Load test, large").id)[0].user_id, new_account: true, password_days: 7, delete_after_days: 7, test_expires_at: test("Load test, large").test!.expires_at, sample: { size: "large", kinds: ["tickets", "chat", "kb", "team", "collab", "history"] }, reason: test("Load test, large").test!.reason }, 6 * DAY);
   add("noah", "workspace.suspended", "workspace", lumen.id, { reason: lumen.suspended_reason }, 6 * DAY + 2 * HOUR);
-  add("hana", "workspace.collab_changed", "workspace", tidewater.id, { access: "offered", until: null, note: tidewater.collab.note }, 5 * DAY + 3 * HOUR);
-  add("kofi", "workspace.collab_changed", "workspace", vantage.id, { access: "offered", until: null, note: vantage.collab.note }, 4 * DAY + HOUR);
+  add("hana", "workspace.complimentary_changed", "workspace", tidewater.id, { plan: "pro", until: null, note: tidewater.complimentary!.note }, 5 * DAY + 3 * HOUR);
+  add("kofi", "workspace.complimentary_changed", "workspace", vantage.id, { plan: "premium", until: vantage.complimentary!.until, note: vantage.complimentary!.note }, 4 * DAY + HOUR);
   add("kofi", "job.cancelled", "job", String(cancelled.id), { from: "retryable" }, 3 * DAY);
   add("system", "test_workspace.expired", "workspace", uuid(), { accounts_deleted: 1 }, 3 * DAY - 25 * MIN);
   add("kofi", "user.sessions_revoked", "user", sam.id, { all: true }, 2 * DAY + 4 * HOUR);
@@ -671,13 +670,15 @@ function seedAudit() {
   // The operators' actions show in each workspace's own log too.
   const own = (w: WorkspaceRec, action: string, data: Record<string, unknown>, agoMs: number) =>
     w.audit.unshift({ id: uuid(), actor: { type: "system", user: null, api_key_id: null }, action, entity_type: "workspace", entity_id: w.id, data: { ...data, actor: "instance_admin" }, ip: "", created_at: ago(agoMs) });
+  own(kestrel, "workspace.complimentary_changed", { plan: "pro", until: kestrel.complimentary!.until }, 21 * DAY + 4 * HOUR);
   own(paperplane, "workspace.limits_changed", { max_mailboxes: null, max_members: 5, monthly_ai_usd: null }, 14 * DAY + 4 * HOUR);
   own(fjord, "workspace.ai_granted", { amount_usd: 25 }, 13 * DAY + HOUR);
   own(quick, "workspace.suspended", {}, 9 * DAY + 2 * HOUR);
-  own(copperleaf, "workspace.collab_changed", { access: "complimentary", until: copperleaf.collab.until }, 8 * DAY + 5 * HOUR);
+  own(northwind, "workspace.collab_changed", { access: "offered", until: null }, 20 * DAY + 2 * HOUR);
+  own(copperleaf, "workspace.complimentary_changed", { plan: "premium", until: copperleaf.complimentary!.until }, 8 * DAY + 5 * HOUR);
   own(lumen, "workspace.suspended", {}, 6 * DAY + 2 * HOUR);
-  own(tidewater, "workspace.collab_changed", { access: "offered", until: null }, 5 * DAY + 3 * HOUR);
-  own(vantage, "workspace.collab_changed", { access: "offered", until: null }, 4 * DAY + HOUR);
+  own(tidewater, "workspace.complimentary_changed", { plan: "pro", until: null }, 5 * DAY + 3 * HOUR);
+  own(vantage, "workspace.complimentary_changed", { plan: "premium", until: vantage.complimentary!.until }, 4 * DAY + HOUR);
   own(meridian, "workspace.limits_changed", { max_mailboxes: null, max_members: null, monthly_ai_usd: 150 }, 2 * DAY + HOUR);
   own(halcyon, "workspace.ai_granted", { amount_usd: 10 }, 3 * HOUR);
   for (const w of db.workspaces) w.audit.sort((a, b) => b.created_at.localeCompare(a.created_at));

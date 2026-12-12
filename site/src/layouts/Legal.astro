@@ -5,6 +5,7 @@
  * being read. The table of contents comes from the page's own section list so
  * headings and anchors stay in one place.
  */
+import Backdrop from '../components/home/Backdrop.astro';
 import Layout from './Layout.astro';
 import { EMAIL } from '../lib/site';
 
@@ -24,18 +25,29 @@ const docs = [
 ] as const;
 ---
 <Layout title={title} description={description} cta={{ painting: 'golden-forest' }}>
-  <div class="container-page">
-    <header class="border-b border-line pb-10 pt-14 md:pb-14 md:pt-20">
-      <nav class="flex gap-5 text-[14px]" aria-label="Legal documents">
-        {docs.map(([h, l]) => (
-          <a href={h} aria-current={here === h ? 'page' : undefined} class={`transition-colors ${here === h ? 'text-fg' : 'text-muted hover:text-fg'}`}>{l}</a>
-        ))}
-      </nav>
-      <h1 class="mt-8 text-[40px] font-semibold leading-[1.02] tracking-[-0.045em] text-fg md:text-[56px]">{title}</h1>
-      <p class="mt-4 text-[15px] text-muted">Last updated {updated}. Questions go to <a href={`mailto:${email}`} class="text-fg underline decoration-line-strong underline-offset-4 hover:decoration-fg">{email}</a>.</p>
+  <div class="page-width">
+    <header class="grid items-center gap-8 border-b border-line py-10 md:grid-cols-[3fr_2fr] md:py-14">
+      <div>
+        <nav class="inline-flex gap-1 rounded-lg bg-surface p-1 text-[13px] font-medium" aria-label="Legal documents">
+          {docs.map(([h, l]) => (
+            <a href={h} aria-current={here === h ? 'page' : undefined} class="rounded-md px-3 py-1.5 text-muted hover:text-fg aria-[current]:bg-raised aria-[current]:text-fg aria-[current]:shadow-sm">{l}</a>
+          ))}
+        </nav>
+        <h1 class="page-title mt-6">{title}</h1>
+        <p class="mt-4 text-[15px] text-muted">Last updated {updated}. Questions go to <a href={`mailto:${email}`} class="text-fg underline decoration-line-strong underline-offset-4 hover:decoration-fg">{email}</a>.</p>
+      </div>
+      <div class="relative hidden h-52 overflow-hidden rounded-2xl md:block">
+        <Backdrop name={here === '/privacy/' ? 'still-lake' : 'terraces'} sizes="(min-width: 768px) 460px, 1px" class="absolute inset-0 h-full w-full dark:brightness-65" />
+      </div>
     </header>
 
-    <div class="grid gap-10 pb-24 pt-10 md:pt-14 lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-20">
+    <details class="mt-5 border-b border-line pb-5 lg:hidden" data-contents>
+      <summary class="cursor-pointer text-sm font-medium">On this page</summary>
+      <nav class="mt-3 grid text-sm text-body sm:grid-cols-2" aria-label="On this page">
+        {toc.map(t => <a class="py-2 hover:underline" href={`#${t.id}`}>{t.label}</a>)}
+      </nav>
+    </details>
+    <div class="grid gap-10 py-9 md:py-12 lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-[7%]">
       <aside class="hidden lg:block">
         <nav class="sticky top-24" aria-label="On this page">
           <div class="text-[13px] font-medium text-fg">On this page</div>
@@ -55,11 +67,17 @@ const docs = [
 
 <style>
   .toc-link.is-active { color: var(--fg); border-color: var(--fg); }
-  .legal-prose :global(h2) { padding-top: 1.6em; font-weight: 600; letter-spacing: -0.03em; }
-  .legal-prose :global(h2:first-of-type) { padding-top: 0; }
+  .legal-prose { overflow-wrap: anywhere; }
+  .legal-prose :global(h2) { margin-top: 2em; border-top: 1px solid var(--line); padding-top: 1.25em; font-weight: 600; letter-spacing: -0.03em; }
+  .legal-prose :global(h2:first-of-type) { border: 0; margin-top: 1.5em; padding-top: 0; }
 </style>
 
 <script>
+  const contents = document.querySelector<HTMLDetailsElement>('[data-contents]')!;
+  contents.addEventListener('click', event => {
+    if (event.target instanceof HTMLAnchorElement) contents.open = false;
+  });
+
   // Marks the section being read in the table of contents.
   const links = [...document.querySelectorAll<HTMLAnchorElement>('[data-toc-link]')];
   const heads = links.map((a) => document.getElementById(a.dataset.tocLink ?? '')).filter((h): h is HTMLElement => !!h);

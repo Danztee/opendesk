@@ -1,8 +1,11 @@
 // A conversation: its subject, folders and labels, who it is shared with and
 // assigned to, the actions (each mirrored at the provider), the messages oldest
 // first with the older ones folded, the team's comments, and the reply composer.
-// Writing a comment and the reply buttons are pinned under it, whatever its length.
-// Beside it, who it is with: the people panel (] shows and hides it).
+// Writing a comment and the reply buttons are pinned under it, whatever its length; while a
+// reply is written the reply buttons step aside for it, and the comment entry and count stay,
+// with feedback on the AI draft being written beside them.
+// Beside it, who it is with: the people panel (] shows and hides it). On the other side, the
+// list ([ shows and hides it, so the conversation can take the full width).
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -12,6 +15,7 @@ import {
   ChevronDown,
   ChevronUp,
   Check,
+  ClipboardCopy,
   Folder,
   Forward,
   Inbox,
@@ -20,7 +24,10 @@ import {
   Mail,
   MailOpen,
   MessageSquare,
+  MessageSquarePlus,
+  MessageSquareText,
   MoreHorizontal,
+  PanelLeft,
   PanelRight,
   RefreshCw,
   Reply,
@@ -28,28 +35,32 @@ import {
   Settings,
   ShieldAlert,
   ShieldCheck,
+  Sparkles,
   Star,
   Tag,
   Ticket,
   Trash2,
   UserPlus,
   Users,
+  X,
 } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { api } from "@/lib/api/endpoints";
-import type { MailFolder, MailMessage, MailThreadAction, MailThreadDetail } from "@/lib/api/types";
+import type { AIDraftRef, MailFolder, MailMessage, MailThreadAction, MailThreadDetail } from "@/lib/api/types";
 import { isApiError } from "@/lib/api/client";
 import { patchThreads } from "@/lib/collab/cache";
 import { compose } from "@/lib/collab/compose";
 import { accountCategories, PRIMARY } from "@/lib/collab/categories";
 import { useReadOnOpen } from "@/lib/collab/useReadOnOpen";
 import { useMailAccounts } from "@/lib/collab/hooks";
-import { hasReplyAll, replyTarget, type ComposeMode } from "@/lib/collab/recipients";
+import { useSyncNow } from "@/lib/collab/syncNow";
+import { hasReplyAll, normEmail, replyRecipients, replyTarget, type ComposeMode } from "@/lib/collab/recipients";
 import { identitySignature, ownEmails, replyIdentity } from "@/lib/collab/identities";
 import { cn } from "@/lib/cn";
+import { AI_TONE, tone } from "@/lib/tones";
 import { springs } from "@/lib/motion";
 import { qk, q } from "@/lib/queries";
 import { usePageCrumb } from "@/app/useBreadcrumbs";
@@ -59,16 +70,25 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty";
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@/components/ui/menu";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Segmented } from "@/components/ui/tabs";
 import { toast } from "@/components/ui/toast";
+import { copyText } from "@/components/ui/copy-button";
+import { mailThreadPrompt } from "@/lib/agentPrompt";
+import { Kbd } from "@/components/ui/kbd";
 import { Tooltip } from "@/components/ui/tooltip";
+import { AIDraftFeedbackDialog, UnusedAIDraft } from "./AIDraftFeedback";
 import { AccountDot, LabelPill } from "./bits";
 import { CommentBar, Comments, Count, type CommentBarHandle } from "./Comments";
 import { DraftRow } from "./DraftRow";
+import { FollowUpNotice } from "./FollowUps";
 import { draftFromMessage, MailComposer, startDraft, useForwardBlock } from "./MailComposer";
 import { MailMessageItem } from "./MailMessageItem";
+import { useHeldSends, useUndoneSends } from "./outbox";
 import { PersonPanel } from "./PersonPanel";
+import { useMemberPictures } from "@/lib/collab/pictures";
 import { AssignPicker, LabelsPicker, MovePicker, type MoveTarget } from "./pickers";
 import { ShareDialog } from "./ShareDialog";
+import { SnoozeUnavailable } from "./SnoozeUnavailable";
 import { SnoozeMenu } from "@/components/tickets/detail/SnoozeMenu";
 import { weekdayClock } from "@/lib/format";
 
@@ -77,6 +97,9 @@ export type ThreadViewHandle = { reply: (mode: ComposeMode) => void; comment: ()
 export type ThreadViewProps = {
   threadId: string;
   onClose: () => void;
+  /** Whether the list shows beside the conversation, and the button that hides or shows it ([). */
+  listOpen?: boolean;
+  onToggleList?: () => void;
   onPrev?: () => void;
   onNext?: () => void;
   position?: { index: number; total: number };
@@ -99,9 +122,10 @@ const WIDE = "(min-width: 1280px)";
 
 function readPanel() {
   try {
-    return localStorage.getItem(PANEL_KEY) !== "0";
+    // Away until it is asked for, then as the member left it.
+    return localStorage.getItem(PANEL_KEY) === "1";
   } catch {
-    return true;
+    return false;
   }
 }
 
@@ -117,7 +141,8 @@ function useWide() {
   );
 }
 
-function HeaderButton({ label, shortcut, onClick, children, pressed, active, disabled }: { label: string; shortcut?: string; onClick?: () => void; children: ReactNode; pressed?: boolean; active?: boolean; disabled?: boolean }) {
+function HeaderButton({ label, shortcut, onClick, children, pressed, active, disabled, text }: { label: string; shortcut?: string; onClick?: () => void; children: ReactNode; pressed?: boolean; active?: boolean; disabled?: boolean; /** The everyday actions say their name beside the icon, where the bar has room. */ text?: string }) {
+  const named = !!text;
   return (
     <Tooltip content={label} shortcut={shortcut}>
       <button
@@ -127,12 +152,14 @@ function HeaderButton({ label, shortcut, onClick, children, pressed, active, dis
         disabled={disabled}
         onClick={onClick}
         className={cn(
-          "flex size-7 items-center justify-center rounded-md text-fg-3 outline-none transition-colors hover:bg-hover hover:text-fg focus-visible:shadow-[0_0_0_2px_var(--focus)] disabled:pointer-events-none disabled:opacity-40 data-[state=open]:bg-hover data-[state=open]:text-fg [&_svg]:size-[15px]",
+          "flex h-7 items-center justify-center rounded-md outline-none transition-colors hover:bg-hover hover:text-fg focus-visible:shadow-[0_0_0_2px_var(--focus)] disabled:pointer-events-none disabled:opacity-40 data-[state=open]:bg-hover data-[state=open]:text-fg [&_svg]:size-[15px] [&_svg]:shrink-0",
+          named ? "min-w-7 gap-1.5 px-1.5 text-[12.5px] font-medium text-fg-2 @[44rem]:px-2 [&_svg]:text-fg-3 hover:[&_svg]:text-fg" : "w-7 text-fg-3",
           pressed && "text-tone-amber hover:text-tone-amber",
           active && "bg-hover text-fg",
         )}
       >
         {children}
+        {named && <span className="hidden @[44rem]:inline">{text}</span>}
       </button>
     </Tooltip>
   );
@@ -164,7 +191,7 @@ function folderPills(detail: MailThreadDetail, folders: MailFolder[] | undefined
     .map((f) => ({ id: f.id, name: f.role ? box(f.role) : f.name, color: f.color }));
 }
 
-export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function ThreadView({ threadId, onClose, onPrev, onNext, position, onAction, markReadOnOpen, intent, openDraft, onOpenThread, onShowPerson }, ref) {
+export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function ThreadView({ threadId, onClose, listOpen, onToggleList, onPrev, onNext, position, onAction, markReadOnOpen, intent, openDraft, onOpenThread, onShowPerson }, ref) {
   const { t } = useTranslation("collab");
   const qc = useQueryClient();
   const navigate = useNavigate();
@@ -179,6 +206,11 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
   const [commentThread, setCommentThread] = useState<string | null>(null);
   // The stored draft the composer continues, and the draft it saves to (hidden from the conversation while open).
   const [editing, setEditing] = useState<MailMessage | null>(null);
+  // An AI draft just discarded: feedback on it, asked at once, never required.
+  const [discardedAI, setDiscardedAI] = useState<AIDraftRef | null>(null);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
+  // Feedback on the AI draft open in the composer, from the bar under it.
+  const [composerFeedback, setComposerFeedback] = useState(false);
   const [composerDraftId, setComposerDraftId] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   // The newest message is open unless folded by hand.
@@ -201,6 +233,7 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
   const [below, setBelow] = useState(false);
   const [flash, setFlash] = useState(false);
   // The people panel: docked when there is room (and kept as the member left it), else a sheet.
+  const pictures = useMemberPictures();
   const wide = useWide();
   const [docked, setDocked] = useState(readPanel);
   const [sheet, setSheet] = useState(false);
@@ -256,11 +289,17 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
   // current conversation: a copy kept from an earlier visit can predate the new mail
   // that made it unread, so a stale copy waits for its refetch.
   const current = !!detail && !isFetching && (isFetchedAfterMount || !isStale);
-  useReadOnOpen({ detail, current, enabled: markReadOnOpen, onAction });
+  // Opened on a waiting AI draft, it stays unread until a reply is sent (GH#592).
+  const replied = useReadOnOpen({ detail, current, enabled: markReadOnOpen, onAction });
 
   const all = useMemo(() => detail?.messages ?? [], [detail]);
   const messages = useMemo(() => all.filter((m) => !m.draft), [all]);
-  const drafts = useMemo(() => all.filter((m) => m.draft && m.id !== composerDraftId && m.id !== editing?.id), [all, composerDraftId, editing]);
+  // A draft on hold to send (Undo send) is not shown as a draft meanwhile.
+  const heldSends = useHeldSends();
+  const drafts = useMemo(
+    () => all.filter((m) => m.draft && m.id !== composerDraftId && m.id !== editing?.id && !heldSends[m.draft_id ?? m.id] && !heldSends[m.id]),
+    [all, composerDraftId, editing, heldSends],
+  );
   const target = replyTarget(all);
   // Every address of the account (its own and its aliases): never a reply-all recipient.
   const ownEmail = useMemo(() => (detail ? ownEmails(detail.account) : []), [detail]);
@@ -311,6 +350,27 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
 
   useEffect(() => setCommentThread(null), [threadId]);
 
+  // Mail taken back with Undo send opens again here, as it was written.
+  const undone = useUndoneSends((s) => s[threadId]);
+  useEffect(() => {
+    if (!undone || !detail?.can_act) return;
+    useUndoneSends.setState((s) => Object.fromEntries(Object.entries(s).filter(([k]) => k !== threadId)), true);
+    editDraft(undone);
+    // editDraft is a fresh closure each render; the taken-back draft is what matters.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [undone, detail?.can_act, threadId]);
+
+  // A discard that finishes after the conversation changed offers no feedback on it.
+  const shownThread = useRef<string | null>(threadId);
+  useEffect(() => {
+    shownThread.current = threadId;
+    setDiscardedAI(null);
+    setFeedbackOpen(false);
+    return () => {
+      shownThread.current = null;
+    };
+  }, [threadId]);
+
   useEffect(() => {
     if (commentMode && detail?.can_act) commentBar.current?.focus();
   }, [commentMode, detail?.can_act, threadId]);
@@ -336,6 +396,12 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
       ro.disconnect();
     };
   }, [isPending]);
+
+  // A comment's Reply set the reply target: the comment bar opens, or takes focus if open.
+  const replyToComment = () => {
+    setCommentThread(threadId);
+    requestAnimationFrame(() => commentBar.current?.focus());
+  };
 
   // Jumping to the comments marks them for a moment, so the eye lands there.
   const showComments = () => {
@@ -387,7 +453,31 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
     },
   });
 
+  // In or out of the member's own Mentions box, and nobody else's (contracts/collab.md "Mentions").
+  const follow = useMutation({
+    mutationFn: (on: boolean) => (on ? api.collab.threads.follow(threadId) : api.collab.threads.unfollow(threadId)),
+    onMutate: (on) => {
+      const prev = qc.getQueryData<MailThreadDetail>(qk.mailThread(threadId));
+      if (prev) qc.setQueryData<MailThreadDetail>(qk.mailThread(threadId), { ...prev, following: on });
+      return { prev };
+    },
+    onError: (e, _on, ctx) => {
+      if (ctx?.prev) qc.setQueryData(qk.mailThread(threadId), ctx.prev);
+      toast.error(e);
+    },
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: qk.mailCounts });
+      void qc.invalidateQueries({ queryKey: qk.mailThreadLists });
+    },
+  });
+  const setFollowing = (on: boolean) =>
+    follow.mutate(on, {
+      onSuccess: () => (on ? toast.success(t("toast.followed")) : toast.undo(t("toast.unfollowed"), () => follow.mutate(true), t("toast.undo"))),
+    });
+
   const move = (m: MoveTarget) => onAction(m.action, { folderId: m.folderId, category: m.category, label: m.label });
+  // Shared with the list's sync button, which spins while it runs (GH#522).
+  const syncNow = useSyncNow(accounts?.find((a) => a.id === detail?.account.id));
 
 
   if (isPending) return <ThreadSkeleton />;
@@ -438,45 +528,95 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
   const account = accounts?.find((a) => a.id === detail.account.id);
   // Reply all comes first when the account answers everyone by default; r and a keep their meaning.
   const canReplyAll = !!target && hasReplyAll(target, ownEmail);
+  // Who a plain reply goes to, by name: the reply field says so before it is opened.
+  const replyTo = (() => {
+    const first = target && replyRecipients(target, ownEmail, "reply").to[0];
+    if (!first) return undefined;
+    const known = [target.from, ...target.reply_to, ...target.to, ...target.cc].find((a) => normEmail(a.email) === normEmail(first));
+    return known?.name || first;
+  })();
   const replyModes: ("reply" | "reply_all")[] = !canReplyAll ? ["reply"] : (account?.reply_all ?? detail.account.reply_all) ? ["reply_all", "reply"] : ["reply", "reply_all"];
   const replyKind = {
     reply: { icon: <Reply />, label: t("action.reply"), shortcut: "r" },
     reply_all: { icon: <ReplyAll />, label: t("action.replyAll"), shortcut: "a" },
   };
-  const composerAccounts = [detail.account];
+  const composerAccounts = [{ ...detail.account, visibility: account?.visibility, handling_enabled: account?.handling_enabled }];
   const participants = th.participants;
+  const composing = !!(editing || composer);
+  // Replying or commenting, switched at the top of what is being written (the reply's own
+  // kind names it: Reply, Reply all, Forward). A mode switch, never an action button: Send sends.
+  // Nothing written yet (commenting): the reply it would open, the account's usual one.
+  const writing = composer ?? (editing ? "reply" : (replyModes[0] ?? "reply"));
+  const writeKind = writing === "forward" ? { icon: <Forward />, label: t("action.forward") } : writing === "reply_all" ? replyKind.reply_all : replyKind.reply;
+  const writeSwitch = (value: "reply" | "comment") => (
+    <Segmented
+      aria-label={t("thread.replyOrComment")}
+      value={value}
+      onChange={(v) => {
+        if (v === "comment") return setCommentThread(th.id);
+        setCommentThread(null);
+        if (!composing) return openComposer(replyModes[0] ?? "reply");
+        // The switch clicked goes with the comment field: the reply being written takes the focus.
+        requestAnimationFrame(() => composerRef.current?.querySelector<HTMLElement>('[contenteditable="true"]')?.focus());
+      }}
+      options={[
+        { value: "reply", label: writeKind.label, icon: writeKind.icon },
+        { value: "comment", label: t("comments.add"), icon: <Lock /> },
+      ]}
+    />
+  );
+  // An AI draft open in the composer: its row is hidden meanwhile, so its feedback sits in
+  // the bar under it, right of the comment entry. The newest copy says whether feedback was given.
+  const composingAI = editing ? (all.find((m) => m.id === editing.id)?.ai_draft ?? editing.ai_draft) : undefined;
+  const feedbackButton = composingAI && (
+    <>
+      <Tooltip content={t("aiFeedback.description", { name: composingAI.client })}>
+        <Button size="md" variant="ghost" icon={<MessageSquareText />} onClick={() => setComposerFeedback(true)}>
+          {composingAI.has_feedback ? t("aiFeedback.edit") : t("aiFeedback.give")}
+        </Button>
+      </Tooltip>
+      <AIDraftFeedbackDialog draft={composingAI} threadId={th.id} open={composerFeedback} onOpenChange={setComposerFeedback} />
+    </>
+  );
+  const commentsButton = detail.comments.length > 0 && (
+    <Tooltip content={t("thread.showComments")}>
+      <Button size="md" variant="ghost" icon={<MessageSquare />} aria-label={t("list.comments", { count: detail.comments.length })} onClick={showComments}>
+        <Count n={detail.comments.length} className="text-[11.5px]" />
+      </Button>
+    </Tooltip>
+  );
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <header className="flex h-12 shrink-0 items-center gap-0.5 border-b border-line px-3">
+      <header className="@container flex h-12 shrink-0 items-center gap-0.5 border-b border-line px-3">
         <HeaderButton label={t("thread.back")} shortcut="escape" onClick={onClose}>
           <ArrowLeft />
         </HeaderButton>
+        {onToggleList && (
+          // Only where the list sits beside the conversation; narrower screens already give it the full width.
+          <span className="hidden lg:flex">
+            <HeaderButton label={listOpen ? t("thread.hideList") : t("thread.showList")} shortcut="[" active={listOpen} onClick={onToggleList}>
+              <PanelLeft />
+            </HeaderButton>
+          </span>
+        )}
         <span aria-hidden className="mx-1.5 h-4 w-px bg-line" />
         {canAct && (
           <>
             {inInbox || !inSpam ? (
-              <HeaderButton label={t("action.archive")} shortcut="e" onClick={() => onAction("archive")}>
+              <HeaderButton label={t("action.archive")} text={t("action.archive")} shortcut="e" onClick={() => onAction("archive")}>
                 <Archive />
               </HeaderButton>
             ) : null}
             {!inInbox && (
-              <HeaderButton label={t("action.inbox")} onClick={() => onAction("inbox")}>
+              <HeaderButton label={t("action.inbox")} text={t("box.inbox")} onClick={() => onAction("inbox")}>
                 <Inbox />
               </HeaderButton>
             )}
-            <HeaderButton label={t("action.trash")} shortcut="#" onClick={() => onAction("trash")}>
+            <HeaderButton label={t("action.trash")} text={t("box.trash")} shortcut="#" onClick={() => onAction("trash")}>
               <Trash2 />
             </HeaderButton>
-            {inSpam ? (
-              <HeaderButton label={t("action.notSpam")} onClick={() => onAction("not_spam")}>
-                <ShieldCheck />
-              </HeaderButton>
-            ) : (
-              <HeaderButton label={t("action.spam")} shortcut="!" onClick={() => onAction("spam")}>
-                <ShieldAlert />
-              </HeaderButton>
-            )}
+            {/* The bar keeps the everyday actions; Spam and Mark as unread are in More. */}
             <MovePicker
               accountId={detail.account.id}
               folders={moveFolders}
@@ -487,7 +627,7 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
               onMove={move}
               trigger={
                 <span className="flex">
-                  <HeaderButton label={t("action.move")} shortcut="m">
+                  <HeaderButton label={t("action.move")} text={t("action.moveShort")} shortcut="m">
                     <Folder />
                   </HeaderButton>
                 </span>
@@ -503,7 +643,7 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
                 onToggle={(id, on, name) => onAction(on ? "label" : "unlabel", { folderId: id, label: name, silent: true })}
                 trigger={
                   <span className="flex">
-                    <HeaderButton label={t("action.label")} shortcut="l">
+                    <HeaderButton label={t("action.label")} text={t("action.label")} shortcut="l">
                       <Tag />
                     </HeaderButton>
                   </span>
@@ -514,16 +654,20 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
             <HeaderButton label={th.starred ? t("action.unstar") : t("action.star")} shortcut="s" pressed={th.starred} onClick={() => onAction(th.starred ? "unstar" : "star", { silent: true })}>
               <Star className={cn(th.starred && "fill-current")} />
             </HeaderButton>
-            <HeaderButton label={th.unread ? t("action.read") : t("action.unread")} shortcut={th.unread ? "shift i" : "shift u"} onClick={() => onAction(th.unread ? "read" : "unread", { silent: true })}>
-              {th.unread ? <MailOpen /> : <Mail />}
-            </HeaderButton>
-            {account?.handling_enabled && (
+            {!account?.handling_enabled ? (
+              // Always in view, so it is found where Gmail and Outlook keep it, and says why it is off (GH#532).
+              <SnoozeUnavailable accounts={account ? [account] : []} />
+            ) : (
               <>
                 <HeaderButton label={th.needs_action ? t("action.done") : t("action.needsAction")} pressed={!th.needs_action} onClick={() => onAction(th.needs_action ? "done" : "needs_action", { silent: true })}>
                   <Check />
                 </HeaderButton>
                 {/* The ticket snooze picker, as is (contracts/collab.md "Snooze"). */}
-                <SnoozeMenu onSnooze={(at) => onAction("snooze", { until: at.toISOString() })} />
+                <SnoozeMenu
+                  onSnooze={(at) => onAction("snooze", { until: at.toISOString() })}
+                  // Gmail's own snooze reaches us as an archive (GH#533): say so where it matters.
+                  note={account.provider === "google" ? t("action.snoozeGmailNote") : undefined}
+                />
                 {th.snoozed_until && (
                   <span className="mono ml-1 hidden whitespace-nowrap text-[11px] text-fg-4 sm:inline" title={t("thread.snoozedUntil", { when: weekdayClock(new Date(th.snoozed_until)) })}>
                     {weekdayClock(new Date(th.snoozed_until))}
@@ -582,8 +726,18 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
                     {t("action.forward")}
                   </MenuItem>
                   <MenuSeparator />
+                  <MenuItem icon={th.unread ? <MailOpen /> : <Mail />} shortcut={th.unread ? "shift i" : "shift u"} onSelect={() => onAction(th.unread ? "read" : "unread", { silent: true })}>
+                    {th.unread ? t("action.read") : t("action.unread")}
+                  </MenuItem>
+                  <MenuItem icon={inSpam ? <ShieldCheck /> : <ShieldAlert />} shortcut={inSpam ? undefined : "!"} onSelect={() => onAction(inSpam ? "not_spam" : "spam")}>
+                    {inSpam ? t("action.notSpam") : t("action.spam")}
+                  </MenuItem>
+                  <MenuSeparator />
                 </>
               )}
+              <MenuItem icon={<AtSign />} onSelect={() => setFollowing(!detail.following)}>
+                {detail.following ? t("action.unfollow") : t("action.follow")}
+              </MenuItem>
               <MenuItem
                 icon={<Link2 />}
                 onSelect={() => {
@@ -593,12 +747,20 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
                 {t("action.copyLink")}
               </MenuItem>
               <MenuItem
-                icon={<RefreshCw />}
+                icon={<ClipboardCopy />}
                 onSelect={() => {
-                  void api.collab.accounts.sync(detail.account.id).then(
-                    () => toast.info(t("toast.syncing", { name: detail.account.name || detail.account.email })),
-                    (e) => toast.error(e),
-                  );
+                  void copyText(mailThreadPrompt(detail, location.origin)).then((ok) => (ok ? toast.success(t("action.copiedForAgent")) : toast.error(t("action.copyFailed"))));
+                }}
+              >
+                {t("action.copyForAgent")}
+              </MenuItem>
+              <MenuItem
+                icon={<RefreshCw />}
+                disabled={syncNow.syncing}
+                onSelect={() => {
+                  const onQueued = () => toast.info(t("toast.syncing", { name: detail.account.name || detail.account.email }));
+                  if (account) syncNow.sync(account, { onQueued, onError: (e) => toast.error(e) });
+                  else void api.collab.accounts.sync(detail.account.id).then(onQueued, (e) => toast.error(e));
                 }}
               >
                 {t("action.syncAccount")}
@@ -622,9 +784,9 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
       <div className="relative flex min-h-0 flex-1">
       <div className="flex min-w-0 flex-1 flex-col">
       <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto flex w-full max-w-[860px] flex-col gap-2.5 px-4 pb-10 pt-5 md:px-6">
-          <div className="mb-1.5 flex flex-col gap-2">
-            <h1 className="text-[17px] font-semibold leading-6 tracking-[-0.02em]" data-ph-mask>
+        <div className="mx-auto flex w-full max-w-[760px] flex-col px-6 pb-14 pt-9 md:px-10">
+          <div className="mb-4 flex flex-col gap-3">
+            <h1 className="text-[23px] font-semibold leading-[30px] tracking-[-0.025em]" data-ph-mask>
               {subject}
             </h1>
             <div className="flex flex-wrap items-center gap-1.5 text-[11.5px] text-fg-3">
@@ -671,6 +833,20 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
                   {t("thread.assignedTo", { who: th.assignees.map((a) => a.name).join(", ") })}
                 </span>
               )}
+              {detail.following && (
+                <Tooltip content={t("action.unfollow")}>
+                  <button
+                    type="button"
+                    onClick={() => setFollowing(false)}
+                    aria-label={t("action.unfollow")}
+                    className="group inline-flex h-[18px] items-center gap-1 rounded-sm pl-1 pr-1 text-fg-3 outline-none hover:bg-hover hover:text-fg focus-visible:shadow-[0_0_0_2px_var(--focus)]"
+                  >
+                    <AtSign className="size-3 text-fg-4" />
+                    {t("thread.following")}
+                    <X className="size-3 text-fg-4 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none" />
+                  </button>
+                </Tooltip>
+              )}
             </div>
           </div>
 
@@ -684,17 +860,39 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
                   key="older"
                   type="button"
                   onClick={() => setShowOlder(true)}
-                  className="relative flex h-7 items-center justify-center text-[11.5px] text-fg-3 outline-none hover:text-fg focus-visible:text-fg"
+                  className="relative my-1 flex h-7 items-center justify-center text-[11.5px] text-fg-3 outline-none hover:text-fg focus-visible:text-fg"
                 >
                   <span aria-hidden className="absolute inset-x-0 top-1/2 h-px bg-line" />
                   <span className="relative rounded-full border border-line bg-surface px-2.5 py-0.5">{t("thread.older", { count: hiddenCount })}</span>
                 </button>
               );
             }
-            return <MailMessageItem key={m.id} m={m} open={isOpen(m.id, i)} onToggle={() => (i === last ? setFoldedLast((f) => (f === m.id ? null : m.id)) : toggle(m.id))} />;
+            return <MailMessageItem key={m.id} m={m} picture={pictures.get(normEmail(m.from.email))} open={isOpen(m.id, i)} onToggle={() => (i === last ? setFoldedLast((f) => (f === m.id ? null : m.id)) : toggle(m.id))} />;
           })}
 
+          {/* Its next follow-up, until someone writes (contracts/collab.md "Follow-ups"). It sits right
+              under the sent messages it follows, above any drafts, so it never reads as part of a draft. */}
+          {detail.follow_up && <FollowUpNotice threadId={th.id} followUp={detail.follow_up} canAct={canAct} />}
+
           {drafts.map((m) => (canAct ? <DraftRow key={m.id} m={m} composing={!!composer || !!editing} onOpen={() => editDraft(m)} /> : <MailMessageItem key={m.id} m={m} open={false} onToggle={() => undefined} />))}
+
+          {/* AI keys that looked at it in the queue and handed it back (contracts/collab.md "AI notes"). */}
+          {detail.ai_skips?.map((s) => {
+            const line = s.reason ? t("comments.aiSkipped", { name: s.client, reason: s.reason }) : t("comments.aiSkippedNoReason", { name: s.client });
+            // One line: a long reason is cut short and reads in full on hover.
+            return (
+              <p key={`${s.client}-${s.at}`} className={cn("flex min-h-7 min-w-0 items-center gap-1.5 px-1 text-[11.5px]", tone[AI_TONE].text)}>
+                <Sparkles className="size-3 shrink-0" aria-hidden />
+                <Tooltip content={line}>
+                  <span data-text className="min-w-0 cursor-text select-text truncate">
+                    {line}
+                  </span>
+                </Tooltip>
+              </p>
+            );
+          })}
+          {canAct && detail.unused_ai_drafts?.map((d) => <UnusedAIDraft key={d.id} draft={d} threadId={th.id} />)}
+          {discardedAI && <AIDraftFeedbackDialog draft={discardedAI} threadId={th.id} open={feedbackOpen} onOpenChange={setFeedbackOpen} defaultReason="should_not_answer" />}
 
           <AnimatePresence initial={false}>
             {detail.comments.length > 0 && (
@@ -707,13 +905,14 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
                 transition={springs.row}
                 className={cn("mt-3 scroll-my-4 rounded-lg transition-shadow duration-500 ease-out motion-reduce:transition-none", flash && "shadow-[0_0_0_3px_var(--focus)] duration-150")}
               >
-                <Comments detail={detail} />
+                <Comments detail={detail} onReply={canAct ? replyToComment : undefined} />
               </motion.div>
             )}
           </AnimatePresence>
 
           {canAct && (editing || composer) && (
             <div ref={composerRef} className="mt-1 scroll-mb-4" hidden={commentMode}>
+              <div className="mb-1.5">{writeSwitch("reply")}</div>
               {editing ? (
                 <MailComposer
                   key={`draft-${editing.id}-${composerKey}`}
@@ -729,10 +928,20 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
                   onSent={() => {
                     setEditing(null);
                     setComposerDraftId(null);
+                    replied(th.id, th.unread);
                   }}
-                  onDiscard={() => {
+                  onDiscard={(removed) => {
+                    const ai = editing.ai_draft;
                     setEditing(null);
                     setComposerDraftId(null);
+                    if (!ai) return;
+                    // The feedback form opens at once, not behind a toast that expires (GH#592); closing it skips it.
+                    void removed.then((ok) => {
+                      if (!ok || shownThread.current !== threadId) return;
+                      setDiscardedAI(ai);
+                      setFeedbackOpen(true);
+                      toast.success(t("aiFeedback.discardedToast", { name: ai.client }));
+                    });
                   }}
                 />
               ) : composer ? (
@@ -750,6 +959,8 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
                   onSent={() => {
                     setComposer(null);
                     setComposerDraftId(null);
+                    // A forward hands the mail on; it is not an answer to it.
+                    if (composer !== "forward") replied(th.id, th.unread);
                   }}
                   onDiscard={() => {
                     setComposer(null);
@@ -763,66 +974,62 @@ export const ThreadView = forwardRef<ThreadViewHandle, ThreadViewProps>(function
       </div>
 
       <footer className={cn("@container relative z-10 shrink-0 border-t border-line bg-surface transition-shadow duration-200 ease-out", below && "shadow-[0_-8px_16px_-12px_rgb(10_10_10/0.18)] dark:shadow-[0_-8px_16px_-12px_rgb(0_0_0/0.6)]")}>
-        <div className="mx-auto w-full max-w-[860px] px-4 py-2.5 md:px-6">
+        <div className="mx-auto w-full max-w-[760px] px-6 py-3 md:px-10">
           {canAct ? (
-            <>
-              <div className="mb-2 flex items-center justify-between gap-2">
-                <div role="group" aria-label={t("thread.replyOrComment")} className="inline-flex items-center rounded-md bg-sunken p-0.5">
-                  <Button
-                    size="sm"
-                    variant={commentMode ? "ghost" : "subtle"}
-                    aria-pressed={!commentMode}
-                    onClick={() => {
-                      setCommentThread(null);
-                      if (!editing && !composer) openComposer(replyModes[0] ?? "reply");
-                    }}
-                  >
-                    {t("action.reply")}
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant={commentMode ? "subtle" : "ghost"}
-                    aria-pressed={commentMode}
-                    onClick={() => setCommentThread(th.id)}
-                  >
-                    {t("comments.add")}
-                  </Button>
+            commentMode ? (
+              <>
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  {writeSwitch("comment")}
+                  <span className="flex items-center gap-1">
+                    {commentsButton}
+                    {feedbackButton}
+                  </span>
                 </div>
-                {detail.comments.length > 0 && (
-                  <Tooltip content={t("thread.showComments")}>
-                    <Button size="md" variant="ghost" icon={<MessageSquare />} aria-label={t("list.comments", { count: detail.comments.length })} onClick={showComments}>
-                      <Count n={detail.comments.length} className="text-[11.5px]" />
-                    </Button>
-                  </Tooltip>
-                )}
-              </div>
-              {commentMode ? (
-                <div>
-                  <p className="mb-1.5 flex items-center gap-1.5 rounded-md bg-note px-2.5 py-1.5 text-[11.5px] text-fg-3">
-                    <Lock aria-hidden className="size-3 shrink-0 text-fg-4" />
-                    {t("comments.internalHint")}
-                  </p>
-                  <CommentBar ref={commentBar} detail={detail} onPosted={(id) => (posted.current = id)} />
-                </div>
-              ) : (
-                !editing && !composer && (
-                  <div className="flex items-center gap-1">
+                <p className="mb-1.5 flex items-center gap-1.5 rounded-md bg-note px-2.5 py-1.5 text-[11.5px] text-fg-3">
+                  <Lock aria-hidden className="size-3 shrink-0 text-fg-4" />
+                  {t("comments.internalHint")}
+                </p>
+                <CommentBar ref={commentBar} detail={detail} onPosted={(id) => (posted.current = id)} />
+              </>
+            ) : (
+              // One line until it is used: the account's usual reply as a field to click into, the other
+              // ways to answer beside it. While a reply is written they step aside; the comment entry and count stay.
+              <div className="flex items-center gap-1.5">
+                {!composing && (
+                  <>
+                    <button
+                      type="button"
+                      aria-label={replyKind[replyModes[0]].label}
+                      onClick={() => openComposer(replyModes[0])}
+                      className="flex h-10 min-w-0 flex-1 items-center gap-2.5 rounded-lg border border-line bg-surface px-3.5 text-left text-[13.5px] text-fg-4 shadow-[var(--shadow-xs)] outline-none transition-[border-color,color] duration-100 hover:border-line-strong hover:text-fg-3 focus-visible:shadow-[0_0_0_2px_var(--focus)] [&_svg]:size-4 [&_svg]:shrink-0"
+                    >
+                      {replyKind[replyModes[0]].icon}
+                      <span className="min-w-0 flex-1 truncate" data-ph-mask>
+                        {replyModes[0] === "reply" && replyTo ? t("thread.replyToName", { name: replyTo }) : replyKind[replyModes[0]].label}
+                      </span>
+                      <Kbd className="hidden @[28rem]:inline-flex">{replyKind[replyModes[0]].shortcut}</Kbd>
+                    </button>
                     {replyModes.slice(1).map((mode) => (
                       <Tooltip key={mode} content={replyKind[mode].label} shortcut={replyKind[mode].shortcut}>
-                        <Button size="md" variant="ghost" icon={replyKind[mode].icon} aria-label={replyKind[mode].label} onClick={() => openComposer(mode)}>
-                          <span className="hidden @[36rem]:inline">{replyKind[mode].label}</span>
-                        </Button>
+                        <Button size="md" variant="ghost" square icon={replyKind[mode].icon} aria-label={replyKind[mode].label} onClick={() => openComposer(mode)} />
                       </Tooltip>
                     ))}
                     <Tooltip content={t("action.forward")} shortcut="f">
-                      <Button size="md" variant="ghost" icon={<Forward />} aria-label={t("action.forward")} onClick={() => openComposer("forward")}>
-                        <span className="hidden @[36rem]:inline">{t("action.forward")}</span>
-                      </Button>
+                      <Button size="md" variant="ghost" square icon={<Forward />} aria-label={t("action.forward")} onClick={() => openComposer("forward")} />
                     </Tooltip>
-                  </div>
-                )
-              )}
-            </>
+                  </>
+                )}
+                <span className={cn("flex items-center gap-1", composing && "ml-auto")}>
+                  <Tooltip content={t("comments.internalHint")} shortcut="shift c">
+                    <Button size="md" variant="ghost" icon={<MessageSquarePlus />} aria-label={t("comments.add")} onClick={() => setCommentThread(th.id)}>
+                      <span className="hidden @[28rem]:inline">{t("comments.add")}</span>
+                    </Button>
+                  </Tooltip>
+                  {commentsButton}
+                  {feedbackButton}
+                </span>
+              </div>
+            )
           ) : (
             <p className="rounded-md bg-sunken px-3 py-2 text-[12px] text-fg-3">{t("thread.readOnly")}</p>
           )}

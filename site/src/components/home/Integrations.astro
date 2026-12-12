@@ -1,0 +1,19 @@
+---
+import Icon from '../Icon.astro';
+import { LINKS } from '../../lib/site';
+
+const tools = ['Slack', 'Linear', 'GitHub', 'Notion', 'Stripe', 'Sentry'];
+---
+<section aria-label="Integrations" class="py-14 text-center md:py-18">
+  <a class="inline-flex items-center gap-1.5 text-[14px] font-medium text-muted hover:text-fg" href={`${LINKS.docs}/guides/integrations/`}>
+    Connect the tools you already use <Icon name="arrowUpRight" size={14} />
+  </a>
+  <ul class="mx-auto mt-7 grid max-w-[980px] grid-cols-3 gap-y-6 md:flex md:justify-between">
+    {tools.map((tool) => (
+      <li class="flex items-center justify-center gap-1.5 text-[15px] font-semibold tracking-[-0.035em] sm:gap-2 sm:text-[20px]">
+        <img src={`/integrations/${tool.toLowerCase()}.svg`} alt="" width="24" height="24" class:list={['size-5 sm:size-6', (tool === 'GitHub' || tool === 'Sentry') && 'dark:invert']} />
+        {tool}
+      </li>
+    ))}
+  </ul>
+</section>

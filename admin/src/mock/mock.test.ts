@@ -77,8 +77,8 @@ describe("admin mock", () => {
     expect(byMember.body.data.map((w: { name: string }) => w.name)).toEqual(["Margin"]);
     const suspended = await call("GET", "/v1/admin/workspaces?filter=suspended");
     expect(suspended.body.data.map((w: { name: string }) => w.name).sort()).toEqual(["Lumen Dental", "Quick Gift Rewards"]);
-    const collab = (await call("GET", "/v1/admin/workspaces?filter=collab")).body.data.map((w: { name: string }) => w.name);
-    expect(collab).toEqual(expect.arrayContaining(["Northwind Traders", "Copperleaf", "Vantage Legal", "Northwind pilot"]));
+    const complimentary = (await call("GET", "/v1/admin/workspaces?filter=complimentary")).body.data.map((w: { name: string }) => w.name);
+    expect(complimentary.sort()).toEqual(["Acme demo", "Copperleaf", "Northwind pilot", "Reports preview", "Tidewater Media", "Vantage Legal"]);
     const admins = await call("GET", "/v1/admin/users?filter=admins");
     expect(admins.body.data).toHaveLength(5);
     const failed = await call("GET", "/v1/admin/jobs?state=discarded&kind=admin.seed_test_workspace");
@@ -107,7 +107,7 @@ describe("admin mock", () => {
       name: "QA demo",
       owner: { email: "owner-abcd@qa-demo.invalid" },
       password_days: 2,
-      plan: "pro",
+      plan: "premium",
       sample: { size: "small", kinds: ["tickets"] },
       delete_after_days: 7,
       reason: "A test",
@@ -116,6 +116,9 @@ describe("admin mock", () => {
     expect(created.body.owner.password).toMatch(/^[A-Za-z2-9]{6}(-[A-Za-z2-9]{6}){3}$/);
     expect(created.body.workspace.sample_data.status).toBe("running");
     const wid = created.body.workspace.workspace.id;
+    const premium = (await call("GET", `/v1/admin/workspaces/${wid}`)).body;
+    expect(premium.plan).toBe("premium");
+    expect(premium.complimentary).toMatchObject({ plan: "premium", until: created.body.workspace.test_expires_at, active: true });
     expect((await call("POST", `/v1/admin/workspaces/${wid}/sample-data`, { size: "small", kinds: ["kb"] })).body.code).toBe("seeding");
     expect((await call("POST", "/v1/admin/test-workspaces", { code: CODE, name: "X", owner: { email: "real@example.com" }, plan: "free", reason: "r" })).body.code).toBe("test_email_required");
     expect((await call("DELETE", `/v1/admin/workspaces/${wid}`, { code: CODE, confirm_name: "nope" })).body.code).toBe("confirm_name_mismatch");
@@ -125,6 +128,33 @@ describe("admin mock", () => {
 
     const audit = (await call("GET", "/v1/admin/audit?limit=6")).body.data.map((e: { action: string }) => e.action);
     expect(audit).toEqual(["workspace.deleted", "test_workspace.created", "job.retried", "admin.role_changed", "user.suspended", expect.any(String)]);
+  });
+
+  it("gives, resolves and ends a complimentary plan", async () => {
+    const paperplane = (await call("GET", "/v1/admin/workspaces?q=paperplane")).body.data[0];
+    expect(paperplane.plan).toBe("free");
+    const path = `/v1/admin/workspaces/${paperplane.id}/complimentary`;
+    expect((await call("PUT", path, { plan: "collab" })).status).toBe(422);
+    expect((await call("PUT", path, { plan: "none", until: new Date(Date.now() + 86_400_000).toISOString() })).status).toBe(422);
+    expect((await call("PUT", path, { plan: "pro", until: new Date(Date.now() - 1000).toISOString() })).status).toBe(422);
+
+    const until = new Date(Date.now() + 30 * 86_400_000).toISOString();
+    const given = (await call("PUT", path, { plan: "premium", until, note: "Pilot" })).body;
+    expect(given.plan).toBe("premium");
+    expect(given.complimentary).toEqual({ plan: "premium", until, note: "Pilot", active: true });
+    expect(given.collab.enabled).toBe(true);
+    expect((await call("GET", "/v1/admin/audit?limit=1")).body.data[0]).toMatchObject({ action: "workspace.complimentary_changed", data: { plan: "premium", until, note: "Pilot" } });
+
+    const ended = (await call("PUT", path, { plan: "none" })).body;
+    expect(ended.complimentary).toBeNull();
+    expect(ended.plan).toBe("free");
+    expect(ended.collab.enabled).toBe(false);
+
+    // An ended plan stays on the workspace, inactive, and no longer applies.
+    const kestrel = (await call("GET", "/v1/admin/workspaces?q=kestrel")).body.data[0];
+    const k = (await call("GET", `/v1/admin/workspaces/${kestrel.id}`)).body;
+    expect(k.complimentary).toMatchObject({ plan: "pro", active: false });
+    expect(k.plan).toBe("free");
   });
 
   it("holds the panel to the admin's role and session", async () => {

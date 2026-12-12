@@ -1,4 +1,4 @@
-import type { Attachment, Conversation, Message, Rating, SessionIdentity, WidgetConfig, WidgetSession } from "./types";
+import type { Attachment, Conversation, Message, Rating, SessionIdentity, TicketFields, Verification, WidgetConfig, WidgetSession } from "./types";
 
 export type Fetcher = (url: string, init: RequestInit) => Promise<Response>;
 
@@ -80,16 +80,24 @@ export class WidgetApi {
     await this.req<void>("DELETE", "/v1/widget/session");
   }
 
+  /**
+   * Email the visitor a link to verify their address, in `locale` (the language the widget shows them);
+   * nothing is sent while one still works, unless `resend`.
+   */
+  verification(resend: boolean, locale: string) {
+    return this.req<Verification>("POST", "/v1/widget/verification", resend ? { resend: true, locale } : { locale });
+  }
+
   async conversations() {
     return rows(await this.req<Conversation[] | { data: Conversation[] }>("GET", "/v1/widget/conversations"));
   }
 
   /** "conversation + first message": accept `{conversation, message}` or a bare conversation. */
-  async start(body: string, attachment_ids?: string[], page_url?: string, topic_id?: string) {
+  async start(body: string, attachment_ids?: string[], page_url?: string, topic_id?: string, fields?: TicketFields) {
     const r = await this.req<{ conversation?: Conversation; message?: Message } & Partial<Conversation>>(
       "POST",
       "/v1/widget/conversations",
-      { body, attachment_ids, page_url, topic_id },
+      { body, attachment_ids, page_url, topic_id, fields },
     );
     const conversation = (r.conversation ?? r) as Conversation;
     return { conversation, message: r.message ?? null };
@@ -99,8 +107,8 @@ export class WidgetApi {
     return rows(await this.req<Message[] | { data: Message[] }>("GET", `/v1/widget/conversations/${enc(id)}/messages`));
   }
 
-  send(id: string, body: string, attachment_ids?: string[], page_url?: string) {
-    return this.req<Message>("POST", `/v1/widget/conversations/${enc(id)}/messages`, { body, attachment_ids, page_url });
+  send(id: string, body: string, attachment_ids?: string[], page_url?: string, fields?: TicketFields) {
+    return this.req<Message>("POST", `/v1/widget/conversations/${enc(id)}/messages`, { body, attachment_ids, page_url, fields });
   }
 
   /** The visitor has the conversation on screen: an agent's reply is not also emailed. */

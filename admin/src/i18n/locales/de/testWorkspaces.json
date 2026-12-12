@@ -29,8 +29,8 @@
   },
   "planHint": {
     "free": "Die Limits des Free-Tarifs",
-    "pro": "Kein Limit für Postfächer oder Mitglieder, 20 $ KI im Monat und 50 $ KI-Guthaben",
-    "collab": "Kostenloses Collab, bis der Workspace gelöscht wird"
+    "pro": "Pro kostenlos, bis der Workspace gelöscht wird, und 50 $ KI-Guthaben",
+    "premium": "Premium kostenlos, bis der Workspace gelöscht wird, und 50 $ KI-Guthaben"
   },
   "menu": {
     "open": "Workspace öffnen"

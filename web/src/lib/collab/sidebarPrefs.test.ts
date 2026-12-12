@@ -87,6 +87,14 @@ describe("sidebar prefs", () => {
     expect(setHidden(on, hid.waitingChats, true).show_waiting_chats).toBe(false);
   });
 
+  it("keeps Mail's list beside an open conversation until the member hides it", () => {
+    expect(defaultSidebarPrefs().mail_list).toBe("beside");
+    // Saved before the setting existed, or with a place this app does not know: beside.
+    expect(normalizePrefs({ order: ["inbox"] }).mail_list).toBe("beside");
+    expect(normalizePrefs({ mail_list: "below" as never }).mail_list).toBe("beside");
+    expect(normalizePrefs(JSON.parse(JSON.stringify({ ...defaultSidebarPrefs(), mail_list: "hidden" }))).mail_list).toBe("hidden");
+  });
+
   it("moves sections and keeps unknown ids", () => {
     const p = { ...defaultSidebarPrefs(), order: ["favorites", "mail", "inbox", "teams", "views", "pages", "workspace", "future"] };
     const moved = moveSection(p, "inbox", -1);

@@ -133,6 +133,8 @@ services:
       COLLAB_GOOGLE_CLIENT_SECRET: ${COLLAB_GOOGLE_CLIENT_SECRET:-}
       COLLAB_MICROSOFT_CLIENT_ID: ${COLLAB_MICROSOFT_CLIENT_ID:-}
       COLLAB_MICROSOFT_CLIENT_SECRET: ${COLLAB_MICROSOFT_CLIENT_SECRET:-}
+      COLLAB_GOOGLE_PUBSUB_TOPIC: ${COLLAB_GOOGLE_PUBSUB_TOPIC:-}
+      COLLAB_GOOGLE_PUBSUB_SERVICE_ACCOUNT: ${COLLAB_GOOGLE_PUBSUB_SERVICE_ACCOUNT:-}
       GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
       GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
       OIDC_ISSUER: ${OIDC_ISSUER:-}
@@ -149,6 +151,7 @@ services:
       OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://api.openai.com/v1}
       AI_MODEL: ${AI_MODEL:-}
       AI_FAST_MODEL: ${AI_FAST_MODEL:-}
+      AI_AGENT_INSTRUCTIONS: ${AI_AGENT_INSTRUCTIONS:-}
       EMBEDDINGS_DRIVER: ${EMBEDDINGS_DRIVER:-}
       VOYAGE_API_KEY: ${VOYAGE_API_KEY:-}
       EMBEDDINGS_MODEL: ${EMBEDDINGS_MODEL:-}
@@ -269,7 +272,7 @@ services:
   s3:
     <<: *hardening
     profiles: [minio, s3]
-    image: ${S3_IMAGE:-rustfs/rustfs:1.0.4}
+    image: ${S3_IMAGE:-rustfs/rustfs:1.0.6}
     environment:
       RUSTFS_ACCESS_KEY: ${S3_ACCESS_KEY_ID:-opendesk}
       RUSTFS_SECRET_KEY: ${S3_SECRET_ACCESS_KEY:-}
@@ -337,7 +340,7 @@ services:
   ollama:
     <<: *hardening
     profiles: [ollama]
-    image: ${OLLAMA_IMAGE:-ollama/ollama:0.40.15}
+    image: ${OLLAMA_IMAGE:-ollama/ollama:0.40.16}
     environment:
       OLLAMA_KEEP_ALIVE: ${OLLAMA_KEEP_ALIVE:-30m}
     volumes:
@@ -346,7 +349,7 @@ services:
 
   ollama-init:
     profiles: [ollama]
-    image: ${OLLAMA_IMAGE:-ollama/ollama:0.40.15}
+    image: ${OLLAMA_IMAGE:-ollama/ollama:0.40.16}
     restart: "no"
     logging: *logging
     environment:

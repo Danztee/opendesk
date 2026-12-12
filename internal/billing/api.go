@@ -109,7 +109,7 @@ func (s *svc) registerAPI(api huma.API) {
 		func(ctx context.Context, in *struct {
 			Body *struct {
 				Interval string `json:"interval,omitempty" enum:"month,year" default:"month"`
-				Plan     string `json:"plan,omitempty" enum:"pro,collab" default:"pro" doc:"collab only when the plan is offered to the workspace"`
+				Plan     string `json:"plan,omitempty" enum:"pro,premium" default:"pro"`
 			}
 		}) (*urlBody, error) {
 			if !s.enabled() {
@@ -121,8 +121,8 @@ func (s *svc) registerAPI(api huma.API) {
 			}
 			planName, interval := plan.Pro, "month"
 			if in.Body != nil {
-				if in.Body.Plan == plan.Collab {
-					planName = plan.Collab
+				if in.Body.Plan == plan.Premium {
+					planName = plan.Premium
 				}
 				if in.Body.Interval == "year" {
 					interval = "year"
@@ -131,17 +131,14 @@ func (s *svc) registerAPI(api huma.API) {
 			if err := plan.Ensure(ctx, s.d.DB.Pool, p.WorkspaceID); err != nil {
 				return nil, httpx.Wrap(err)
 			}
-			var curPlan, curStatus, access string
-			if err := s.d.DB.Pool.QueryRow(ctx, `SELECT plan, status, collab_access FROM subscriptions WHERE workspace_id = $1`, p.WorkspaceID).
-				Scan(&curPlan, &curStatus, &access); err != nil {
+			var curPlan, curStatus string
+			if err := s.d.DB.Pool.QueryRow(ctx, `SELECT plan, status FROM subscriptions WHERE workspace_id = $1`, p.WorkspaceID).
+				Scan(&curPlan, &curStatus); err != nil {
 				return nil, httpx.Wrap(err)
-			}
-			if planName == plan.Collab && !collabOpen(access) {
-				return nil, errPlanUnavailable()
 			}
 			price := s.planPrice(planName, interval)
 			if price == "" {
-				if planName == plan.Collab && !s.collabPriced() {
+				if planName == plan.Premium && !s.premiumPriced() {
 					return nil, errPlanNotPriced()
 				}
 				if interval == "year" {
@@ -155,7 +152,7 @@ func (s *svc) registerAPI(api huma.API) {
 			switch paidPlan(curPlan, curStatus) {
 			case plan.Pro:
 				return nil, httpx.E(409, "already_subscribed", "This workspace is already on Pro. Manage the subscription in the billing portal.")
-			case plan.Collab:
+			case plan.Premium:
 				return nil, httpx.E(409, "already_subscribed", "This workspace already has a subscription. Switch plans or manage it on the billing page.")
 			}
 			cus, err := s.customer(ctx, p.WorkspaceID)
@@ -426,10 +423,6 @@ func usageReport(ctx context.Context, q db.Querier, wid uuid.UUID, from, to time
 	}
 	err = q.QueryRow(ctx, `SELECT count(*)::int`+where+` AND a.source = 'own_key'`, wid, from, to).Scan(&r.OwnKeyCalls)
 	return r, err
-}
-
-func errPlanUnavailable() *httpx.Error {
-	return httpx.E(http.StatusForbidden, "plan_unavailable", "This plan is not available to this workspace.")
 }
 
 func errPlanNotPriced() *httpx.Error {

@@ -29,8 +29,8 @@
   },
   "planHint": {
     "free": "The free plan's limits",
-    "pro": "No mailbox or member limit, $20 of AI a month and a $50 AI grant",
-    "collab": "Complimentary Collab until the workspace is deleted"
+    "pro": "Pro for free until the workspace is deleted, and a $50 AI grant",
+    "premium": "Premium for free until the workspace is deleted, and a $50 AI grant"
   },
   "menu": {
     "open": "Open workspace"

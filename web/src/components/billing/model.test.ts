@@ -10,6 +10,7 @@ import {
   dollarForDollar,
   expiresSoon,
   formatMoney,
+  canSubscribe,
   hasSubscription,
   isComplimentary,
   limitState,
@@ -18,8 +19,10 @@ import {
   paymentMethodLabel,
   rechargeTooSmall,
   roundUsd,
-  showCollab,
+  planPrice,
+  showPremium,
   stackDays,
+  subscriptionPlan,
   topUpQuote,
   validTopUp,
   withPatch,
@@ -56,7 +59,9 @@ const billing = (over: Partial<Billing> = {}): Billing => ({
   limits: { max_mailboxes: 1, max_members: 1 },
   usage: { mailboxes: 1, members: 2 },
   ai: { unlimited: false, monthly_usd: 0.5, used_usd: 0.38, purchased_usd: 0, remaining_usd: 0.12, period_end: "2026-11-01T00:00:00Z" },
-  prices: { pro_month: null, pro_year: null, ai_top_up: null },
+  prices: { pro_month: null, pro_year: null, ai_top_up: null, premium_month: null, premium_year: null },
+  collab_enabled: false,
+  complimentary: null,
   ...over,
 });
 
@@ -203,24 +208,52 @@ describe("auto-recharge", () => {
   });
 });
 
-describe("collab", () => {
-  const base = { billing_enabled: true, status: "none", prices: { pro_month: null, pro_year: null, ai_top_up: null } } as unknown as Billing;
-  const b = (over: Partial<Billing>) => ({ ...base, ...over }) as Billing;
-  const access = (a: "none" | "offered" | "complimentary", available = a !== "none") => ({ access: a, until: null, enabled: false, available });
+describe("plans", () => {
+  const b = billing;
+  const prices = { pro_month: price(1800, "month"), pro_year: price(19000, "year"), ai_top_up: null, premium_month: price(2500, "month"), premium_year: null };
+  const gift = (plan: "pro" | "premium", until: string | null = "2027-01-01T00:00:00Z") => ({ plan, until });
 
-  it("hides the plan without access", () => {
-    expect(showCollab(b({ plan: "free", collab: access("none") }))).toBe(false);
-    expect(showCollab(b({ plan: "pro", status: "active" }))).toBe(false);
-    expect(showCollab(b({ plan: "free", collab: access("offered") }))).toBe(true);
-    expect(showCollab(b({ plan: "self_hosted", billing_enabled: false, collab: access("none") }))).toBe(false);
+  it("shows Premium when it can be bought or the workspace is on it", () => {
+    expect(showPremium(b())).toBe(false);
+    expect(showPremium(b({ prices }))).toBe(true);
+    expect(showPremium(b({ plan: "premium", status: "active" }))).toBe(true);
+    expect(showPremium(b({ plan: "self_hosted", billing_enabled: false, prices }))).toBe(false);
   });
 
-  it("tells a paid collab subscription from complimentary access", () => {
+  it("tells a subscription from a complimentary plan", () => {
     expect(hasSubscription(b({ plan: "pro", status: "active" }))).toBe(true);
-    expect(hasSubscription(b({ plan: "collab", status: "active", collab: access("offered") }))).toBe(true);
-    expect(hasSubscription(b({ plan: "collab", status: "canceled", collab: access("complimentary") }))).toBe(false);
-    expect(isComplimentary(b({ plan: "collab", status: "none", collab: access("complimentary") }))).toBe(true);
-    expect(isComplimentary(b({ plan: "collab", status: "active", collab: access("complimentary") }))).toBe(false);
-    expect(isComplimentary(b({ plan: "free", collab: access("complimentary") }))).toBe(false);
+    expect(hasSubscription(b({ plan: "premium", status: "past_due" }))).toBe(true);
+    expect(hasSubscription(b({ plan: "pro", status: "none", complimentary: gift("pro") }))).toBe(false);
+    expect(hasSubscription(b({ plan: "premium", status: "canceled", complimentary: gift("premium") }))).toBe(false);
+    expect(hasSubscription(b({ plan: "pro", status: "active", subscription_plan: "pro", complimentary: gift("pro") }))).toBe(true);
+    expect(isComplimentary(b({ plan: "pro", status: "none", complimentary: gift("pro") }))).toBe(true);
+    // Paying for Premium over complimentary Pro: the plan is the paid one.
+    expect(isComplimentary(b({ plan: "premium", status: "active", complimentary: gift("pro") }))).toBe(false);
+    expect(isComplimentary(b({ plan: "free" }))).toBe(false);
+  });
+
+  it("knows which plan the subscription pays for", () => {
+    expect(subscriptionPlan(b())).toBeNull();
+    expect(subscriptionPlan(b({ plan: "premium", status: "active", subscription_plan: "premium" }))).toBe("premium");
+    // Paying for Pro under complimentary Premium.
+    expect(subscriptionPlan(b({ plan: "premium", status: "active", subscription_plan: "pro", complimentary: gift("premium") }))).toBe("pro");
+    expect(subscriptionPlan(b({ plan: "premium", status: "none", subscription_plan: null, complimentary: gift("premium") }))).toBeNull();
+    // Older servers leave it out: the plan is the subscription's without a complimentary plan.
+    expect(subscriptionPlan(b({ plan: "pro", status: "active" }))).toBe("pro");
+    expect(subscriptionPlan(b({ plan: "pro", status: "active", complimentary: gift("pro") }))).toBeNull();
+  });
+
+  it("subscribes only without a subscription and without a complimentary plan that never ends", () => {
+    expect(canSubscribe(b())).toBe(true);
+    expect(canSubscribe(b({ plan: "pro", status: "active" }))).toBe(false);
+    expect(canSubscribe(b({ plan: "pro", complimentary: gift("pro") }))).toBe(true);
+    expect(canSubscribe(b({ plan: "premium", complimentary: gift("premium", null) }))).toBe(false);
+    expect(canSubscribe(b({ plan: "self_hosted", billing_enabled: false }))).toBe(false);
+  });
+
+  it("prices each paid plan per interval", () => {
+    expect(planPrice(b({ prices }), "premium", "month")?.unit_amount).toBe(2500);
+    expect(planPrice(b({ prices }), "premium", "year")).toBeNull();
+    expect(planPrice(b({ prices }), "pro", "year")?.unit_amount).toBe(19000);
   });
 });

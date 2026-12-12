@@ -146,6 +146,8 @@ const verbs: Record<string, string> = {
   "billing.payment_failed": "had a payment fail",
   "billing.seats_synced": "synced billed seats",
   "billing.plan_changed": "changed the plan",
+  "workspace.complimentary_changed": "changed the complimentary plan",
+  // Older entries, from before complimentary plans replaced Collab access.
   "workspace.collab_changed": "changed Collab access",
   "sidebar.starter_updated": "published the starter Space",
   "sidebar.starter_removed": "removed the starter Space",

@@ -1,6 +1,6 @@
 // Pure billing helpers: money, limits, the AI balance and usage series. No React.
 
-import type { AIBalance, AIFeature, AutoRecharge, Billing, BillingStatus, BillingUsage, PaymentMethod, Price } from "@/lib/api/types";
+import type { AIBalance, AIFeature, AutoRecharge, Billing, BillingStatus, BillingUsage, PaidPlan, PaymentMethod, Price } from "@/lib/api/types";
 
 /** Fraction digits a currency uses (USD 2, JPY 0). Stripe amounts are in those minor units. */
 export function currencyDigits(currency: string, locale = "en"): number {
@@ -203,22 +203,41 @@ export function withPatch(ar: AutoRecharge, patch: Partial<AutoRecharge>): AutoR
 
 const PAID_STATUSES: BillingStatus[] = ["active", "trialing", "past_due"];
 
+export function isPaidPlan(plan: Billing["plan"]): plan is PaidPlan {
+  return plan === "pro" || plan === "premium";
+}
+
 /** The workspace has a Stripe subscription to manage. */
 export function hasSubscription(b: Billing): boolean {
-  if (!b.billing_enabled) return false;
-  if (b.plan === "pro") return b.status !== "none";
-  // Complimentary Collab is the collab plan without a subscription.
-  return b.plan === "collab" && PAID_STATUSES.includes(b.status);
+  return b.billing_enabled && !!subscriptionPlan(b);
 }
 
-/** Collab is on for free: complimentary access from an instance admin, without a subscription. */
+/** The plan is the instance admin's complimentary one (contracts/billing.md "Complimentary plans"). */
 export function isComplimentary(b: Billing): boolean {
-  return b.plan === "collab" && b.collab?.access === "complimentary" && !hasSubscription(b);
+  return b.billing_enabled && !!b.complimentary && b.complimentary.plan === b.plan;
 }
 
-/** The Collab plan card shows: the plan is offered (or given) to the workspace, or it is on it. */
-export function showCollab(b: Billing): boolean {
-  return b.billing_enabled && (!!b.collab?.available || b.plan === "collab");
+/** The plan the subscription pays for, or null without one. The workspace is on the higher of it and a complimentary plan. */
+export function subscriptionPlan(b: Billing): PaidPlan | null {
+  if (b.subscription_plan !== undefined) return b.subscription_plan;
+  // Older servers: the plan is the subscription's while no complimentary plan is in effect.
+  return !b.complimentary && isPaidPlan(b.plan) && PAID_STATUSES.includes(b.status) ? b.plan : null;
+}
+
+/** A paid plan's price for an interval; null when it isn't configured. */
+export function planPrice(b: Billing, plan: PaidPlan, interval: "month" | "year"): Price | null {
+  if (plan === "premium") return (interval === "year" ? b.prices.premium_year : b.prices.premium_month) ?? null;
+  return (interval === "year" ? b.prices.pro_year : b.prices.pro_month) ?? null;
+}
+
+/** The workspace may start a subscription: it has none, and no complimentary plan without an end. */
+export function canSubscribe(b: Billing): boolean {
+  return b.billing_enabled && !hasSubscription(b) && (!b.complimentary || !!b.complimentary.until);
+}
+
+/** The Premium card shows: Premium can be bought, or the workspace is on it. */
+export function showPremium(b: Billing): boolean {
+  return b.billing_enabled && (!!b.prices.premium_month || !!b.prices.premium_year || b.plan === "premium");
 }
 
 export function isSelfHosted(b: Billing): boolean {
