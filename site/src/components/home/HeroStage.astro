@@ -1,28 +1,101 @@
 ---
-/**
- * The hero: the app window standing in the painted landscape, and the desktop
- * notification for the chat that lands in its queue, on the app's timeline.
- */
 import Stage from '../Stage.astro';
+import Icon from '../Icon.astro';
 import AppMock from './AppMock.astro';
+import Backdrop from './Backdrop.astro';
+import Ollie from './Ollie.astro';
+import { LINKS } from '../../lib/site';
 ---
-<Stage w={1280} h={880} tone="none" label="The opendesk inbox with live chats pinned first, a ticket where Ollie cancels an order after the customer confirms, and a desktop notification for a new chat.">
-  <div class="absolute inset-0" data-seq data-hold="5200">
-    <!-- The app window -->
-    <div class="hero-window absolute left-0 top-[80px] h-[800px] w-[1280px] overflow-hidden rounded-[14px] ring-1 ring-black/[0.08] shadow-[0_2px_6px_rgb(0_0_0/0.06),0_60px_120px_-40px_rgb(10_30_80/0.55)] dark:ring-white/10">
-      <AppMock />
-    </div>
-
-    <!-- The desktop app tells you about the new chat. -->
-    <div data-step="1" data-wait="1600" class="s-pop float-card hero-banner left-[944px] top-[6px] w-[336px] !rounded-[16px] bg-[color-mix(in_oklab,var(--raised)_86%,transparent)] p-3 text-left backdrop-blur-xl">
-      <div class="flex items-start gap-3">
-        <span class="flex size-9 shrink-0 items-center justify-center rounded-[9px] bg-[#0a0a0a] text-white"><svg viewBox="0 0 64 64" class="size-[18px]" fill="currentColor" aria-hidden="true"><path d="M11 4h12a7 7 0 0 1 7 7v12a7 7 0 0 1-7 7h-12a7 7 0 0 1-7-7v-12a7 7 0 0 1 7-7Z M47 4a13 13 0 1 1 0 26a13 13 0 1 1 0-26Z M11 34h12a7 7 0 0 1 7 7v12a7 7 0 0 1-7 7h-12a7 7 0 0 1-7-7v-12a7 7 0 0 1 7-7Z M41 34h12a7 7 0 0 1 7 7v12a7 7 0 0 1-7 7h-12a7 7 0 0 1-7-7v-12a7 7 0 0 1 7-7Z"/></svg></span>
-        <div class="min-w-0 flex-1 leading-snug">
-          <div class="flex items-center text-[12px]"><b class="font-semibold text-fg">New chat from Noah Fischer</b><span class="ml-auto text-[10.5px] text-muted">now</span></div>
-          <div class="mt-0.5 truncate text-[12px] text-body">Shared notebook won’t open on iPhone</div>
-          <div class="mt-0.5 text-[11px] text-muted">Margin · Unassigned</div>
-        </div>
-      </div>
+<section class="hero relative isolate text-center" aria-labelledby="hero-title">
+  <div class="landscape absolute inset-x-0 top-0 -z-10 overflow-hidden">
+    <Backdrop name="green-valley" priority sizes="100vw" class="absolute inset-0 h-full w-full object-bottom" />
+  </div>
+  <div class="relative mx-auto max-w-[1440px] px-4">
+    <a class="meet group inline-flex items-center gap-2 rounded-full bg-bg/80 py-1.5 pl-2 pr-3 text-[13px] font-medium tracking-[-0.01em] text-body ring-1 ring-black/10 transition-colors hover:bg-bg dark:ring-white/15" href="#ollie">
+      <Ollie size={20} />Meet Ollie, your AI teammate
+      <Icon name="chevronRight" size={13} class="text-muted transition-transform group-hover:translate-x-0.5" />
+    </a>
+    <h1 id="hero-title" class="mt-6 font-semibold leading-[1.04] text-fg">The open-source <span class="whitespace-nowrap">AI helpdesk</span></h1>
+    <p class="mx-auto mt-5 max-w-[620px] text-balance leading-[1.5] tracking-[-0.015em] text-body">
+      One inbox for email and live chat, with AI that answers questions and drafts replies. Start free in the cloud or host it yourself.
+    </p>
+    <div class="relative mt-8 flex justify-center gap-3">
+      <svg class="flight pointer-events-none absolute" viewBox="0 0 310 134" fill="none" aria-hidden="true">
+        <path d="M3 134C82 134 172 72 133 55C104 43 94 98 157 93C190 90 221 76 251 46" stroke="currentColor" stroke-width="1.5" stroke-dasharray="4 6" stroke-linecap="round" opacity=".55" />
+        <g class="plane" stroke="#416098" stroke-width="1.3" stroke-linejoin="round">
+          <path d="M234 25L302 4L281 60L265 41L251 51L253 34Z" fill="#fff" />
+          <path d="M253 34L302 4L262 38L251 51Z" fill="#a6caf9" />
+          <path d="M251 51L262 38L266 42Z" fill="#5985c9" />
+        </g>
+      </svg>
+      <svg class="birds pointer-events-none absolute" viewBox="0 0 134 62" fill="currentColor" aria-hidden="true">
+        <path d="M2 32Q12 30 18 37Q21 27 35 26Q24 29 19 41Q12 34 2 32M50 10Q58 8 64 13Q69 6 80 7Q69 9 64 17Q59 12 50 10M90 47Q99 44 106 49Q114 38 129 40Q114 42 107 53Q100 47 90 47"/>
+      </svg>
+      <a href={LINKS.signup} class="btn btn-lg btn-primary shadow-card">Start for free<Icon name="arrowRight" size={16} /></a>
+      <a href={LINKS.github} class="btn btn-lg bg-bg text-fg shadow-card ring-1 ring-black/10 hover:bg-surface dark:ring-white/15"><Icon name="github" size={18} />View on GitHub</a>
     </div>
   </div>
-</Stage>
+  <div class="window relative mx-auto text-left">
+    <Stage w={1320} h={850} mobileW={411} tone="none" label="The opendesk inbox. Freya asks to cancel a duplicate order and Ollie confirms the refund after she approves it.">
+      <AppMock />
+    </Stage>
+  </div>
+</section>
+<style>
+  .hero { padding-top: clamp(54px, 5.4vw, 88px); }
+  .hero h1 { font-size: clamp(46px, 5.75vw, 84px); letter-spacing: -0.06em; }
+  .hero p { font-size: clamp(17px, 1.48vw, 21px); }
+  .meet { box-shadow: 0 1px 3px #10264810, 0 3px 12px #10264808, inset 0 0 0 1px var(--line); }
+  .hero .btn { border-radius: 9px; padding-inline: 22px; }
+  .flight { width: 22%; right: 6%; bottom: -95%; color: #355581; }
+  .plane { filter: drop-shadow(0 5px 5px #16346624); }
+  .birds { width: 9%; left: 10%; bottom: 56%; color: #274772; opacity: 0.8; }
+  :global(.dark) :is(.flight, .birds) { color: #d3e6ff; }
+  @media (prefers-reduced-motion: no-preference) {
+    .plane { animation: glide 6s ease-in-out infinite; }
+    @keyframes glide { 50% { transform: translate(-3px, 4px); } }
+  }
+  .landscape {
+    height: calc(100% - 108px);
+    mask-image: linear-gradient(transparent, black 61%, black 79%, transparent);
+  }
+  .landscape::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 52% 56% at 50% 12%, var(--bg) 10%, color-mix(in srgb, var(--bg) 85%, transparent) 42%, transparent);
+  }
+  .window {
+    width: var(--home-width);
+    margin-top: clamp(56px, 5.3vw, 84px);
+    padding: 8px;
+    background: rgb(255 255 255 / 38%);
+    box-shadow: inset 0 0 0 1px #ffffff90, 0 4px 14px #06182813, 0 28px 72px -25px #0b1c3e55;
+    backdrop-filter: blur(14px);
+    border-radius: 22px;
+  }
+  :global(.dark) .window { background: #10122275; box-shadow: inset 0 0 0 1px #ffffff35, 0 28px 72px -25px #000b; }
+  :global(.dark) .landscape { filter: brightness(0.65); }
+  @media (min-width: 1440px) {
+    .landscape :global(img) { object-fit: fill; }
+  }
+  @media (max-width: 800px) {
+    .flight, .birds { display: none; }
+    .hero h1 { font-size: clamp(34px, 10.8vw, 64px); }
+    .hero h1 span { display: block; }
+    .hero p { max-width: 28em; }
+    .landscape { height: 75%; }
+  }
+  @media (max-width: 767px) {
+    .window { max-width: 440px; }
+  }
+  @media (max-width: 540px) {
+    .window { padding: 5px; border-radius: 19px; }
+    .hero .btn { padding-inline: 14px; font-size: 14px; gap: 6px; }
+    .hero p { font-size: 16px; }
+    .landscape { height: 69%; }
+  }
+  @media (max-width: 360px) {
+    .hero .btn { padding-inline: 9px; font-size: 13px; }
+  }
+</style>

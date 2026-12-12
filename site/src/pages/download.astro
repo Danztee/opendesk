@@ -2,7 +2,7 @@
 import Layout from '../layouts/Layout.astro';
 import Icon from '../components/Icon.astro';
 import SectionHead from '../components/SectionHead.astro';
-import Backdrop from '../components/home/Backdrop.astro';
+import PageHero from '../components/PageHero.astro';
 import DesktopStage from '../components/download/DesktopStage.astro';
 import { LINKS, SITE } from '../lib/site';
 import { DESKTOP_ASSETS as A, DESKTOP_RELEASES, checksumsUrl, getDesktopRelease, isDesktopPublished, type DesktopOs } from '../lib/desktop';
@@ -98,70 +98,54 @@ const appJsonLd = {
   cta={{ painting: 'rust-valley', title: 'Bring your whole team along.', body: 'The app works with opendesk Cloud and with your own server. Start free in a minute, or self-host it tonight.' }}
   jsonLd={appJsonLd}
 >
-  <!-- Hero: the app in its own window, standing on a painted coast. -->
-  <section class="px-2 pt-2 md:px-3 md:pt-3">
-    <div class="relative isolate overflow-hidden rounded-[22px] md:rounded-[28px]">
-      <Backdrop name="coast" priority sizes="100vw" class="absolute inset-0 -z-10 h-full w-full" style="object-position:50% 20%" />
-      <div aria-hidden="true" class="absolute inset-0 -z-10 bg-[radial-gradient(70%_45%_at_50%_22%,rgb(12_40_120/0.5),transparent_75%),radial-gradient(40%_14%_at_50%_47%,rgb(12_40_120/0.4),transparent_100%),linear-gradient(180deg,rgb(12_40_120/0.55)_0%,rgb(12_40_120/0.25)_36%,transparent_60%)]"></div>
+  <PageHero label="Desktop app" title="Your inbox on your desktop." painting="coast"
+    body="Get notifications, an unread badge and links that open directly in opendesk. For Mac, Windows and Linux, on Cloud or your own server.">
+    <p class="mx-auto mb-4 hidden w-fit max-w-[520px] items-start gap-2.5 rounded-[12px] bg-bg/90 px-4 py-3 text-left text-[14.5px] leading-snug text-body ring-1 ring-line backdrop-blur-md" data-mobile-note>
+      <Icon name="smartphone" size={16} class="mt-0.5 shrink-0 text-muted" />
+      <span>{published
+        ? 'The desktop app is for Mac, Windows and Linux computers. Open this page on one to download it. The iPhone app is coming soon.'
+        : 'The desktop app is for Mac, Windows and Linux computers, and its first release is on its way. The iPhone app is coming soon.'}</span>
+    </p>
 
-      <div class="container-page pt-16 text-center text-white md:pt-24">
-        <div class="font-mono text-[11.5px] font-medium uppercase tracking-[0.08em] text-white/80">Desktop app</div>
-        <h1 class="mt-6 text-[38px] font-semibold leading-[1] tracking-[-0.045em] [text-shadow:0_2px_30px_rgb(10_30_80/0.35)] sm:text-[64px] lg:text-[84px]">Your helpdesk,<br />in its own window.</h1>
-        <p class="mx-auto mt-6 max-w-[640px] text-balance text-[17.5px] leading-[1.5] text-white [text-shadow:0_1px_2px_rgb(10_30_80/0.35),0_2px_24px_rgb(10_30_80/0.5)] md:text-[20px]">
-          opendesk for Mac, Windows and Linux, with system notifications, an unread badge and links that open straight in the app. For opendesk Cloud or your own server.
-        </p>
+    {published ? (
+      <>
+        <div class="flex flex-col items-center justify-center gap-3 sm:flex-row">
+          {picks.map((p) => (
+            <a href={p.href} class="btn btn-lg min-w-[230px] btn-primary" data-pick={p.os} hidden={p.os !== 'mac'}>
+              {p.glyph ? <><Icon name={p.glyph} size={16} />{p.label}</> : <>{p.label}<Icon name="arrowRight" size={15} /></>}
+            </a>
+          ))}
+          <a href="#platforms" class="btn btn-lg btn-ghost">Other platforms<Icon name="chevronDown" size={15} /></a>
+        </div>
 
-        <p class="mx-auto mt-8 hidden w-fit max-w-[520px] items-start gap-2.5 rounded-[12px] bg-white/12 px-4 py-3 text-left text-[14.5px] leading-snug text-white ring-1 ring-white/25 backdrop-blur-md" data-mobile-note>
-          <Icon name="smartphone" size={16} class="mt-0.5 shrink-0 text-white/80" />
-          <span>{published
-            ? 'The desktop app is for Mac, Windows and Linux computers. Open this page on one to download it. The iPhone app is coming soon.'
-            : 'The desktop app is for Mac, Windows and Linux computers, and its first release is on its way. The iPhone app is coming soon.'}</span>
-        </p>
-
-        {published ? (
-          <>
-            <div class="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
-              {picks.map((p) => (
-                <a href={p.href} class="btn btn-lg min-w-[230px] bg-white text-[#0a0a0a] shadow-[0_10px_30px_-10px_rgb(10_30_80/0.5)] hover:bg-white/90" data-pick={p.os} hidden={p.os !== 'mac'}>
-                  {p.glyph ? <><Icon name={p.glyph} size={16} />{p.label}</> : <>{p.label}<Icon name="arrowRight" size={15} /></>}
-                </a>
-              ))}
-              <a href="#platforms" class="btn btn-lg bg-white/10 text-white ring-1 ring-white/30 backdrop-blur-md hover:bg-white/20">Other platforms<Icon name="chevronDown" size={15} /></a>
-            </div>
-
-            <div class="mt-5 space-y-1.5 font-mono text-[11px] uppercase tracking-[0.08em] text-white [text-shadow:0_1px_2px_rgb(10_30_80/0.55),0_1px_12px_rgb(10_30_80/0.75)]">
-              {picks.map((p) => <p data-pick-meta={p.os} hidden={p.os !== 'mac'}>{p.meta}</p>)}
-              {release && (
-                <p>
-                  <span class="whitespace-nowrap">Version {release.version},</span> <span class="whitespace-nowrap">released <time datetime={release.date}>{release.dateLabel}</time></span>
-                  <span class="whitespace-nowrap"><span class="mx-1.5 text-white/50">·</span><a href={release.notesUrl} class="underline decoration-white/40 underline-offset-4 transition-colors hover:decoration-white">What’s new</a></span>
-                </p>
-              )}
-            </div>
-          </>
-        ) : (
-          <div class="mt-9 flex flex-col items-center gap-5" data-desktop-unpublished>
-            <span class="inline-flex h-8 items-center gap-2 rounded-full bg-white/12 px-3.5 font-mono text-[11.5px] font-medium uppercase tracking-[0.08em] text-white ring-1 ring-white/25 backdrop-blur-md"><span class="size-1.5 rounded-full bg-white"></span>Coming soon</span>
-            <div class="flex flex-col items-center justify-center gap-3 sm:flex-row">
-              <a href={LINKS.login} class="btn btn-lg min-w-[230px] bg-white text-[#0a0a0a] shadow-[0_10px_30px_-10px_rgb(10_30_80/0.5)] hover:bg-white/90">Open opendesk in your browser<Icon name="arrowRight" size={15} /></a>
-              <a href={LINKS.githubReleases} class="btn btn-lg bg-white/10 text-white ring-1 ring-white/30 backdrop-blur-md hover:bg-white/20"><Icon name="github" size={15} />Follow releases</a>
-            </div>
-            <p class="font-mono text-[11px] uppercase tracking-[0.08em] text-white [text-shadow:0_1px_2px_rgb(10_30_80/0.55),0_1px_12px_rgb(10_30_80/0.75)]">The first release is on its way · Everything works in the browser today</p>
-          </div>
-        )}
+        <div class="mx-auto mt-3 w-fit space-y-1 rounded-xl bg-bg/75 px-4 py-2 text-[13px] text-body backdrop-blur-sm">
+          {picks.map((p) => <p data-pick-meta={p.os} hidden={p.os !== 'mac'}>{p.meta}</p>)}
+          {release && (
+            <p>
+              <span class="whitespace-nowrap">Version {release.version},</span> <span class="whitespace-nowrap">released <time datetime={release.date}>{release.dateLabel}</time></span>
+              <span class="whitespace-nowrap"><span class="mx-1.5 text-subtle">·</span><a href={release.notesUrl} class="underline decoration-line-strong underline-offset-4 transition-colors hover:decoration-fg">What’s new</a></span>
+            </p>
+          )}
+        </div>
+      </>
+    ) : (
+      <div class="flex flex-col items-center gap-5" data-desktop-unpublished>
+        <span class="inline-flex h-8 items-center gap-2 rounded-full bg-bg/90 px-3.5 font-mono text-[11.5px] font-medium uppercase tracking-[0.08em] text-body ring-1 ring-line backdrop-blur-md"><span class="size-1.5 rounded-full bg-ok"></span>Coming soon</span>
+        <div class="flex flex-col items-center justify-center gap-3 sm:flex-row">
+          <a href={LINKS.login} class="btn btn-lg min-w-[230px] btn-primary">Open opendesk in your browser<Icon name="arrowRight" size={15} /></a>
+          <a href={LINKS.githubReleases} class="btn btn-lg btn-ghost"><Icon name="github" size={15} />Follow releases</a>
+        </div>
+        <p class="text-[13px] text-body">The first release is on its way · Everything works in the browser today</p>
       </div>
-
-      <div class="relative mx-auto mt-12 max-w-[1416px] px-3 md:mt-16 md:px-7">
-        <div class="-mb-[7%]"><DesktopStage /></div>
-      </div>
-    </div>
-  </section>
+    )}
+    <div slot="preview" class="page-width max-w-[1020px]"><DesktopStage /></div>
+  </PageHero>
 
   <!-- Every download -->
-  <section id="platforms" class="container-page mt-24 scroll-mt-24 md:mt-32">
+  <section id="platforms" class="page-section">
     <SectionHead label="All platforms" title="Mac, Windows and Linux." body="Every file comes from the same release on GitHub, built from the code in the repository. Install it once and it keeps itself up to date." href={DOCS} link="Installation help" />
 
-    <div class="mt-10 grid gap-3 md:mt-14 lg:grid-cols-3">
+    <div class="mt-10 grid gap-3 xl:grid-cols-3">
       {cards.map((c) => (
         <article class="flex flex-col overflow-hidden rounded-[14px] bg-bg ring-1 ring-line" data-card={c.os}>
           <header class="flex items-center gap-3.5 border-b border-line bg-surface-2 px-5 py-4 md:px-6">
@@ -222,9 +206,9 @@ const appJsonLd = {
   </section>
 
   <!-- What the app adds to the web app -->
-  <section id="features" class="container-page mt-28 scroll-mt-24 md:mt-40">
-    <SectionHead label="What you get" title="Everything the browser tab could not do." body="The app shows your server’s own web app, so everything works the way it does in the browser, and adds what a tab cannot." />
-    <ul class="mt-10 grid gap-px overflow-hidden rounded-[14px] bg-line ring-1 ring-line md:mt-14 md:grid-cols-2 lg:grid-cols-4">
+  <section id="features" class="page-section">
+    <SectionHead label="What you get" title="What the desktop app adds." body="Pick up where you left off in the browser. The desktop app uses the same workspace and adds shortcuts and notifications for your operating system." />
+    <ul class="mt-10 grid gap-px overflow-hidden rounded-[14px] bg-line ring-1 ring-line md:grid-cols-2 xl:grid-cols-4">
       {perks.map(([icon, t, d]) => (
         <li class="bg-bg p-6 md:p-7">
           <span class="flex size-9 items-center justify-center rounded-[9px] bg-surface-2 text-fg ring-1 ring-line"><Icon name={icon} size={16} /></span>
@@ -235,14 +219,14 @@ const appJsonLd = {
     </ul>
 
     <div class="mt-3 grid gap-3 md:grid-cols-2">
-      <div class="flex gap-5 rounded-[18px] bg-surface-2 p-6 ring-1 ring-line md:p-7">
+      <div class="flex gap-5 rounded-2xl bg-surface-2 p-6 ring-1 ring-line md:p-7">
         <span class="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-bg text-fg ring-1 ring-line"><Icon name="smartphone" size={18} /></span>
         <div>
           <h3 class="flex flex-wrap items-center gap-2.5 text-[16px] font-semibold tracking-[-0.015em] text-fg">iPhone<span class="pill t-blue !h-[21px] !text-[11px]">Coming soon</span></h3>
           <p class="mt-1.5 text-[14.5px] leading-relaxed text-muted">A native iPhone app with push for new chats, replies and mentions, for opendesk Cloud or your own server. It is not in the App Store yet.</p>
         </div>
       </div>
-      <a href={DOCS} class="group flex gap-5 rounded-[18px] bg-surface-2 p-6 ring-1 ring-line transition-colors hover:bg-surface md:p-7">
+      <a href={DOCS} class="group flex gap-5 rounded-2xl bg-surface-2 p-6 ring-1 ring-line transition-colors hover:bg-surface md:p-7">
         <span class="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-bg text-fg ring-1 ring-line"><Icon name="book" size={18} /></span>
         <div class="min-w-0 flex-1">
           <h3 class="text-[16px] font-semibold tracking-[-0.015em] text-fg">Installing, signing in and updates</h3>

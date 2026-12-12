@@ -46,7 +46,7 @@ export const REALTIME = `import { Socket } from 'phoenix';
 // A short-lived token for the gateway (purpose "ws").
 const { token, url } = await od.post('/v1/realtime/token');
 
-const socket = new Socket(url, { params: { token } });
+const socket = new Socket(url, { authToken: token });
 socket.connect();
 
 const channel = socket.channel(\`workspace:\${workspaceId}\`);

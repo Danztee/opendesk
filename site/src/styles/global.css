@@ -11,6 +11,13 @@
  * as small semantic dots and badges, never as brand colour.
  */
 :root {
+  --header-height: 52px;
+  --home-width: min(92%, 1160px);
+  @media (min-width: 1024px) {
+    --header-height: 56px;
+    --home-width: min(84%, 1160px);
+  }
+
   --ink: #0a0a0a;
   --coal: #171717;
   --charcoal: #262626;
@@ -138,7 +145,28 @@
   }
 }
 
-/* Site-wide content width, shared by the header, every section and the footer. */
+@utility page-width {
+  width: var(--home-width);
+  margin-inline: auto;
+}
+
+@utility page-section {
+  width: var(--home-width);
+  margin-inline: auto;
+  margin-top: clamp(56px, 6.5vw, 96px);
+  scroll-margin-top: calc(var(--header-height) + 32px);
+}
+
+@utility page-title {
+  color: var(--fg);
+  font-size: clamp(36px, 5.2vw, 72px);
+  line-height: 1.04;
+  letter-spacing: -.055em;
+  font-weight: 600;
+  text-wrap: balance;
+}
+
+/* Extra room for full-width comparisons and pricing cards. */
 @utility container-page {
   width: 100%;
   max-width: 90rem;

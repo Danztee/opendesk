@@ -65,8 +65,8 @@ const heads = [
 ];
 ---
 <!-- Phones: each limit with the four plans under it. -->
-<div class="rounded-[18px] bg-bg ring-1 ring-line md:hidden">
-  <div class="sticky top-[60px] z-[2] grid grid-cols-4 gap-2 rounded-t-[18px] border-b border-line bg-bg px-4 py-3">
+<div class="rounded-[18px] bg-bg ring-1 ring-line lg:hidden">
+  <div class="sticky top-(--header-height) z-[2] grid grid-cols-4 gap-2 rounded-t-[18px] border-b border-line bg-bg px-4 py-3">
     {heads.map((h) => <div class="text-[13px] font-semibold text-fg">{h.name}</div>)}
   </div>
   {groups.map((g) => (
@@ -86,14 +86,14 @@ const heads = [
   ))}
 </div>
 
-<div class="hidden overflow-x-auto rounded-[18px] bg-bg ring-1 ring-line md:block lg:overflow-visible">
+<div class="hidden overflow-x-auto rounded-[18px] bg-bg ring-1 ring-line lg:block lg:overflow-visible">
   <table class="w-full min-w-[860px] border-separate border-spacing-0 text-left text-[14px]">
     <thead>
       <tr>
         <th scope="col" class="cmp-head w-[24%] rounded-tl-[18px] px-6 py-5 align-bottom font-normal"><span class="label">Compare</span></th>
         {heads.map((h) => (
           <th scope="col" class={`cmp-head w-[19%] px-6 py-5 align-bottom font-normal ${h.featured ? 'cmp-feat' : ''} ${h.name === 'Self-hosted' ? 'rounded-tr-[18px]' : ''}`}>
-            <div class="flex items-center gap-2 text-[15px] font-semibold tracking-[-0.01em] text-fg">{h.name}{h.featured && <span class="pill t-violet !h-5 !text-[10px]">Most teams</span>}</div>
+            <div class="flex flex-wrap items-center gap-2 text-[15px] font-semibold tracking-[-0.01em] text-fg">{h.name}{h.featured && <span class="pill t-violet !h-5 !text-[10px]">Most teams</span>}</div>
             <div class="mt-1 font-mono text-[11.5px] text-muted">{h.sub}</div>
           </th>
         ))}
@@ -127,7 +127,7 @@ const heads = [
   .cmp-head { background: var(--bg); border-bottom: 1px solid var(--line); }
   .cmp-head.cmp-feat { background: var(--surface-2); }
   @media (min-width: 1024px) {
-    .cmp-head { position: sticky; top: 60px; z-index: 2; }
+    .cmp-head { position: sticky; top: var(--header-height); z-index: 2; }
   }
   .cmp-row { transition: background-color 160ms ease; }
   .cmp-row:hover { background: color-mix(in oklab, var(--fg) 2.5%, transparent); }

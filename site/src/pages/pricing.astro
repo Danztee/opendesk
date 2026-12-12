@@ -77,18 +77,18 @@ const usageFacts = [
 ---
 <Layout cta={{ painting: 'golden-field' }} preload={{ name: 'green-valley', sizes: '100vw' }} title="Pricing" description={`opendesk is free forever for one mailbox and one user, $${PRO_PRICE} per user per month for unlimited everything with your team’s own mail accounts, $${PREMIUM_PRICE} for more AI and storage, and free and unlimited when you self-host.`} jsonLd={{ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) }}>
   <PricingHero />
-  <p class="container-page mt-5 text-[14px] text-muted">Need SSO enforcement, an SLA or invoicing? <a href="/contact/" class="text-fg underline decoration-line-strong underline-offset-4 hover:decoration-fg">Contact us</a>.</p>
+  <p class="page-width mt-2 text-center text-[14px] text-muted">Need SSO enforcement, an SLA or invoicing? <a href="/contact/" class="text-fg underline decoration-line-strong underline-offset-4 hover:decoration-fg">Contact us</a>.</p>
 
   <!-- Included on every plan -->
-  <section id="plans" class="container-page mt-24 scroll-mt-24 md:mt-32">
+  <section id="plans" class="page-section">
     <div class="grid gap-6 lg:grid-cols-[1.1fr_1fr] lg:items-end">
-      <h2 class="max-w-[14ch] text-[36px] font-semibold leading-[1.02] tracking-[-0.045em] text-fg md:text-[52px]">Every plan has the whole helpdesk.</h2>
+      <h2 class="h-section max-w-[18ch]">Every plan has the whole helpdesk.</h2>
       <div class="lg:pb-2">
         <p class="lede max-w-[520px]">Nothing support needs is held back for a higher tier. The free workspace runs the same helpdesk as a team of fifty.</p>
         <a href="/features/" class="link-arrow mt-4">See every feature<Icon name="arrowRight" size={14} /></a>
       </div>
     </div>
-    <div class="mt-10 grid gap-px overflow-hidden rounded-[22px] bg-line ring-1 ring-line sm:grid-cols-2 lg:grid-cols-4 md:mt-14">
+    <div class="mt-10 grid gap-px overflow-hidden rounded-2xl bg-line ring-1 ring-line sm:grid-cols-2 lg:grid-cols-4">
       {included.map(([icon, t, d]) => (
         <div class="bg-surface-2 p-6 md:p-7">
           <span class="flex size-9 items-center justify-center rounded-[10px] bg-bg text-fg ring-1 ring-line"><Icon name={icon} size={16} /></span>
@@ -98,7 +98,7 @@ const usageFacts = [
       ))}
     </div>
     <!-- The one addition past Free, on Pro, Premium and self-hosted. -->
-    <div id="collab" class="mt-3 grid scroll-mt-24 gap-6 rounded-[22px] bg-bg p-6 ring-1 ring-line md:p-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-12">
+    <div id="collab" class="mt-3 grid scroll-mt-24 gap-6 rounded-2xl bg-bg p-6 ring-1 ring-line md:p-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-12">
       <div class="flex items-start gap-5">
         <span class="t-teal tint-bg flex size-11 shrink-0 items-center justify-center rounded-[12px]"><Icon name="mail" size={18} /></span>
         <div class="min-w-0">
@@ -115,22 +115,22 @@ const usageFacts = [
   </section>
 
   <!-- AI usage -->
-  <section id="ai-usage" class="container-page mt-28 scroll-mt-24 md:mt-40">
+  <section id="ai-usage" class="page-section">
     <div class="grid gap-6 lg:grid-cols-[1.1fr_1fr] lg:items-end">
       <div>
         <div class="label flex items-center gap-2 text-[var(--c-violet)]">AI usage</div>
-        <h2 class="mt-5 max-w-[14ch] text-[36px] font-semibold leading-[1.02] tracking-[-0.045em] text-fg md:text-[52px]">Pay for AI by what it does.</h2>
+        <h2 class="mt-5 h-section max-w-[18ch]">Pay for AI by what it does.</h2>
       </div>
       <p class="lede max-w-[520px] lg:pb-2">Free includes {usd(AI_ALLOWANCE.free)} of AI usage a month. Pro includes {usd(AI_ALLOWANCE.perSeat)} per paid user and Premium {usd(AI_ALLOWANCE.premiumPerSeat)}, pooled so the whole team draws from one balance. Each call costs what it used on the model you choose.</p>
     </div>
-    <div class="mt-10 grid gap-3 md:mt-14 lg:grid-cols-12">
-      <div class="lg:col-span-7"><UsageStage /></div>
-      <div class="flex flex-col rounded-[22px] bg-bg ring-1 ring-line lg:col-span-5">
+    <div class="mt-10 grid gap-3 xl:grid-cols-12">
+      <div class="xl:col-span-7"><UsageStage /></div>
+      <div class="flex flex-col rounded-2xl bg-bg ring-1 ring-line xl:col-span-5">
         <div class="flex items-baseline justify-between gap-3 border-b border-line px-5 py-4 sm:px-6">
           <span class="text-[14px] font-medium text-fg">Price by model</span>
           <span class="text-[12.5px] text-subtle">usage-based</span>
         </div>
-        <table class="w-full text-left text-[13px] sm:text-[14px]">
+        <table class="models w-full text-left text-[13px] sm:text-[14px]">
           <caption class="sr-only">What each AI model costs on opendesk Cloud, per 1M tokens and for a typical draft reply</caption>
           <thead>
             <tr class="border-b border-line-soft text-[11.5px] text-subtle">
@@ -144,7 +144,7 @@ const usageFacts = [
               <tr class="border-b border-line-soft">
                 <th scope="row" class="py-2.5 pl-4 pr-2 font-normal sm:pl-6 lg:py-3">
                   <div class="text-body">{m.name}</div>
-                  <div class="mt-0.5 flex items-center gap-1.5 text-[11.5px] text-subtle">{m.vendor}{m.note && <span class={`pill ${m.note === 'Default' ? 't-violet' : 't-grey'} !h-4 !px-1.5 !text-[10px]`}>{m.note}</span>}</div>
+                  <div class="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11.5px] text-subtle">{m.vendor}{m.note && <span class={`pill ${m.note === 'Default' ? 't-violet' : 't-grey'} !h-4 !px-1.5 !text-[10px]`}>{m.note}</span>}</div>
                 </th>
                 <td class="whitespace-nowrap px-2 py-2.5 text-right font-mono text-[11.5px] tabular-nums text-muted sm:text-[12.5px] lg:py-3"><span class="text-fg">{usdPerMTok(m.pays.input)}</span> / <span class="text-fg">{usdPerMTok(m.pays.output)}</span></td>
                 <td class="whitespace-nowrap py-2.5 pl-2 pr-4 text-right font-mono text-[11.5px] tabular-nums text-fg sm:pr-6 sm:text-[12.5px] lg:py-3">{usdCall(m.typicalDraft)}</td>
@@ -176,23 +176,31 @@ const usageFacts = [
   </section>
 
   <!-- Compare -->
-  <section id="compare" class="container-page mt-28 scroll-mt-24 md:mt-40">
+  <section id="compare" class="page-section">
     <div class="grid gap-6 lg:grid-cols-[1.1fr_1fr] lg:items-end">
-      <h2 class="max-w-[16ch] text-[36px] font-semibold leading-[1.02] tracking-[-0.045em] text-fg md:text-[52px]">The plans side by side.</h2>
-      <p class="lede max-w-[520px] lg:pb-2">What changes is how many mailboxes and people you have, how AI is paid for, whose servers it runs on, and how much room there is for your team’s own mail and imports.</p>
+      <h2 class="h-section">The plans side by side.</h2>
+      <p class="lede max-w-[520px] lg:pb-2">Compare seats, mailboxes, storage and included AI usage across Cloud and self-hosted plans.</p>
     </div>
-    <div class="mt-10 md:mt-14"><CompareTable /></div>
+    <div class="mt-10"><CompareTable /></div>
   </section>
 
   <!-- FAQ -->
-  <section id="questions" class="container-page mt-28 scroll-mt-24 md:mt-40">
+  <section id="questions" class="page-section">
     <div class="grid gap-10 lg:grid-cols-[1fr_1.6fr]">
       <div>
-        <h2 class="text-[36px] font-semibold leading-[1.02] tracking-[-0.045em] text-fg md:text-[48px]">Pricing, plainly.</h2>
+        <h2 class="h-section">Pricing questions</h2>
         <p class="mt-4 max-w-[34ch] text-[15px] leading-relaxed text-muted">Something else? <a href="/contact/" class="text-fg underline decoration-line-strong underline-offset-4 hover:decoration-fg">Write to us</a>, a person answers.</p>
       </div>
-      <Faq items={faq} />
+      <Faq items={faq} compact />
     </div>
   </section>
 
 </Layout>
+
+<style>
+  @media (max-width: 420px) {
+    .models :is(th, td) { padding-inline: 5px; white-space: normal; }
+    .models :is(th, td):first-child { padding-left: 12px; }
+    .models :is(th, td):last-child { padding-right: 12px; }
+  }
+</style>

@@ -49,7 +49,7 @@ const matrix: [string, boolean[]][] = [
 ---
 <div class="sec-bento mt-12 grid gap-3 md:mt-16 md:grid-cols-2 lg:grid-cols-12">
   <!-- Two-factor -->
-  <Tile class="lg:col-span-5" icon="shield" title="Two-factor that cannot be replayed" body="A code from an authenticator app at every sign-in. A code that was already used is refused, and recovery codes are hashed and single use." skin="graph">
+  <Tile class="lg:col-span-5" icon="shield" title="Two-factor that cannot be replayed" body="A code from an authenticator app at every sign-in. A code that was already used is refused, and recovery codes are hashed and single use." photo="blue-ridges">
     <Stage w={520} h={380} tone="none" label="The two-factor step at sign-in: a six-digit code is entered and accepted.">
       <div class="float-card left-[90px] top-[34px] w-[340px] px-7 pb-7 pt-6 text-left" data-seq data-hold="3400">
         <Logo variant="mark" class="size-6 text-fg" />
@@ -111,7 +111,7 @@ const matrix: [string, boolean[]][] = [
   </Tile>
 
   <!-- Audit log -->
-  <Tile class="lg:col-span-7" icon="eye" title="An audit log of every security event" body="Sign-ins and failures, two-factor and password changes, member and role changes, API keys, webhooks and mailbox connections, with who, when and from where." skin="graph">
+  <Tile class="lg:col-span-7" icon="eye" title="An audit log of every security event" body="Sign-ins and failures, two-factor and password changes, member and role changes, API keys, webhooks and mailbox connections, with who, when and from where." photo="lake">
     <Stage w={720} h={400} tone="none" mobileW={570} mobileX={46} label="The audit log in settings: sign-ins, a failed sign-in, two-factor turned on, an API key created, a role changed and a mailbox connected, scrolling by.">
       <div class="float-card left-[50px] top-[30px] h-[400px] w-[620px] text-left">
         <div class="flex items-center gap-3 border-b border-line px-5 py-3.5">
@@ -160,7 +160,7 @@ const matrix: [string, boolean[]][] = [
   </Tile>
 
   <!-- Webhooks -->
-  <Tile class="lg:col-span-6" icon="webhook" title="Webhooks that only reach the internet" body="Webhook and other outbound URLs must be HTTPS, and are refused when they point at private, loopback or link-local addresses." skin="graph">
+  <Tile class="lg:col-span-6" icon="webhook" title="Webhooks that only reach the internet" body="Webhook and other outbound URLs must be HTTPS, and are refused when they point at private, loopback or link-local addresses." photo="golden-forest">
     <Stage w={600} h={340} tone="none" mobileW={520} mobileX={40} label="Adding a webhook: a private address and a plain http address are refused, and an https address on the public internet is accepted.">
       <div class="float-card left-[60px] top-[36px] w-[480px] p-5 text-left" data-seq data-hold="3000">
         <div class="text-[14px] font-semibold text-fg">Add a webhook</div>
@@ -185,7 +185,7 @@ const matrix: [string, boolean[]][] = [
   </Tile>
 
   <!-- Roles -->
-  <Tile class="lg:col-span-6" icon="users" title="Every workspace walled off" body="Every read and write is scoped to the caller’s workspace on the server, and any record it references is checked to belong to the same one." skin="plain">
+  <Tile class="lg:col-span-6" icon="users" title="Every workspace walled off" body="Every read and write is scoped to the caller’s workspace on the server, and any record it references is checked to belong to the same one." photo="pines">
     <Stage w={600} h={340} tone="none" mobileW={540} mobileX={30} label="Roles: owners, admins, agents and viewers, and what each can do.">
       <div class="float-card left-[50px] top-[30px] w-[500px] text-left">
         <div class="grid grid-cols-[1fr_repeat(4,64px)] items-center border-b border-line px-4 py-3 text-[11px] font-medium text-muted">

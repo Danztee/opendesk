@@ -9,19 +9,19 @@ const path = Astro.url.pathname;
 const isActive = (href: string) => href.startsWith('/') && path.startsWith(href);
 const productActive = path.startsWith('/features/');
 ---
-<header class="sticky top-0 z-50 border-b border-line" data-header>
+<header class="sticky top-0 z-50 h-(--header-height) border-b border-line/70" data-header>
   <!-- The blur sits on its own layer so the fixed mobile menu is not trapped inside the header box. -->
   <div class="absolute inset-0 -z-10 bg-bg/90 backdrop-blur-lg" aria-hidden="true"></div>
-  <div class="container-page flex h-[60px] items-center gap-6">
+  <div class="mx-auto flex h-full w-(--home-width) items-center gap-2 xl:gap-5">
     <a href="/" class="shrink-0 text-fg" aria-label="opendesk home">
-      <Logo class="h-[20px] w-auto" />
+      <Logo class="h-[18px] w-auto" />
     </a>
 
-    <nav class="relative ml-4 hidden lg:flex items-center gap-1 text-[14px]" aria-label="Main">
+    <nav class="relative mx-auto hidden lg:flex items-center xl:gap-1 text-[13px]" aria-label="Main">
       <div class="relative" data-mega>
         <button
           type="button"
-          class={`nav-link inline-flex h-8 items-center gap-1.5 rounded-[5px] px-2.5 transition-colors hover:bg-surface hover:text-fg ${productActive ? 'text-fg' : 'text-muted'}`}
+          class={`nav-link inline-flex h-8 items-center gap-1.5 rounded-[5px] px-2.5 transition-colors hover:bg-surface hover:text-fg ${productActive ? 'text-fg' : 'text-body'}`}
           aria-expanded="false"
           aria-controls="mega-product"
           data-mega-button
@@ -30,7 +30,7 @@ const productActive = path.startsWith('/features/');
           Product
           <Icon name="chevronDown" size={13} class="mega-caret text-subtle transition-transform duration-200" />
         </button>
-        <div id="mega-product" class="mega-panel absolute left-0 top-[calc(100%+12px)] w-[760px] opacity-0 pointer-events-none" data-mega-panel>
+        <div id="mega-product" class="mega-panel absolute -left-20 xl:left-0 top-[calc(100%+12px)] w-[760px] opacity-0 pointer-events-none" data-mega-panel>
           <div class="grid grid-cols-3 gap-1 rounded-[16px] bg-bg p-2 ring-1 ring-line shadow-[0_24px_60px_-24px_rgb(0_0_0/0.25)]">
             {PRODUCT_NAV.map((it, i) => (
               <a href={it.href} class="mega-item group flex items-start gap-3 rounded-[10px] p-3.5 transition-colors hover:bg-surface-2" style={`--i:${i}`}>
@@ -47,40 +47,32 @@ const productActive = path.startsWith('/features/');
       {NAV.map((n) => (
         <a
           href={n.href}
-          class={`inline-flex h-8 items-center gap-1.5 rounded-[5px] px-2.5 transition-colors hover:bg-surface hover:text-fg ${isActive(n.href) ? 'text-fg' : 'text-muted'}`}
+          class={`inline-flex h-8 items-center gap-1.5 rounded-[5px] px-2.5 transition-colors hover:bg-surface hover:text-fg ${isActive(n.href) ? 'text-fg' : 'text-body'}`}
           aria-current={isActive(n.href) ? 'page' : undefined}
         >{isActive(n.href) && <span class="dot !size-[5px]"></span>}{n.label}</a>
       ))}
     </nav>
 
-    <div class="ml-auto flex items-center gap-1.5">
+    <div class="ml-auto flex items-center gap-1.5 lg:ml-0">
       <a
         href={LINKS.github}
-        class="hidden md:inline-flex h-8 items-center gap-1.5 rounded-[5px] px-2.5 text-[13.5px] text-muted transition-colors hover:bg-surface hover:text-fg"
+        class="hidden md:inline-flex h-8 items-center gap-1.5 rounded-[5px] px-2.5 text-[13px] text-muted transition-colors hover:bg-surface hover:text-fg"
         aria-label={stars ? `opendesk on GitHub, ${stars} stars` : 'opendesk on GitHub'}
       >
-        <Icon name="github" size={15} />
+        <Icon name="github" size={15} class="text-fg" />
         {stars ? <span class="font-mono text-[12px] tabular-nums">{stars}</span> : <span>GitHub</span>}
       </a>
-      <a
-        href={LINKS.discord}
-        class="hidden md:inline-flex size-8 items-center justify-center rounded-[5px] text-muted transition-colors hover:bg-surface hover:text-fg"
-        aria-label="opendesk on Discord"
-        title="Discord"
-      >
-        <Icon name="discord" size={16} />
-      </a>
       <span class="mx-1.5 hidden md:block h-4 w-px bg-line"></span>
-      <a href={LINKS.login} class="hidden sm:inline-flex h-8 items-center rounded-[5px] px-2.5 text-[14px] text-muted transition-colors hover:bg-surface hover:text-fg">Log in</a>
-      <a href={LINKS.signup} class="btn btn-primary btn-sm ml-1">Start free</a>
-      <button type="button" class="group lg:hidden ml-1 inline-flex size-9 items-center justify-center rounded-[5px] text-fg hover:bg-surface" aria-expanded="false" aria-controls="mobile-nav" aria-label="Open menu" data-menu-button>
+      <a href={LINKS.login} class="hidden sm:inline-flex h-8 items-center rounded-[5px] px-2.5 text-[13px] text-muted transition-colors hover:bg-surface hover:text-fg">Log in</a>
+      <a href={LINKS.signup} class="btn btn-primary btn-sm ml-1 rounded-[7px] text-[13px] lg:h-[30px]">Start free</a>
+      <button type="button" class="group lg:hidden inline-flex size-11 items-center justify-center rounded-[5px] text-fg hover:bg-surface" aria-expanded="false" aria-controls="mobile-nav" aria-label="Open menu" data-menu-button>
         <Icon name="menu" size={20} class="group-aria-expanded:hidden" />
         <Icon name="x" size={20} class="hidden group-aria-expanded:block" />
       </button>
     </div>
   </div>
 
-  <div id="mobile-nav" class="mobile-menu lg:hidden fixed inset-x-0 top-[60px] bottom-0 overflow-y-auto bg-bg" data-menu>
+  <div id="mobile-nav" class="mobile-menu lg:hidden fixed inset-x-0 top-(--header-height) bottom-0 overflow-y-auto bg-bg" data-menu>
     <nav class="container-page flex flex-col pb-10 pt-6" aria-label="Mobile">
       <div class="label mb-3">Product</div>
       <div class="grid grid-cols-2 gap-2">
@@ -106,8 +98,8 @@ const productActive = path.startsWith('/features/');
 </header>
 
 <style>
-  .mega-panel { transform: translateY(-4px); transition: opacity 180ms ease, transform 260ms cubic-bezier(0.16, 1, 0.3, 1); }
-  [data-mega].is-open .mega-panel { opacity: 1; pointer-events: auto; transform: none; }
+  .mega-panel { visibility: hidden; transform: translateY(-4px); transition: opacity 180ms ease, transform 260ms cubic-bezier(0.16, 1, 0.3, 1); }
+  [data-mega].is-open .mega-panel { visibility: visible; opacity: 1; pointer-events: auto; transform: none; }
   [data-mega].is-open .mega-caret { transform: rotate(180deg); }
   /* Items settle in one after another as the menu opens. */
   .mega-item { opacity: 0; transform: translateY(4px); transition: opacity 220ms ease, transform 320ms cubic-bezier(0.16, 1, 0.3, 1), background-color 150ms ease; transition-delay: calc(var(--i) * 18ms); }
@@ -124,10 +116,12 @@ const productActive = path.startsWith('/features/');
   const mega = document.querySelector<HTMLElement>('[data-mega]');
   const megaButton = mega?.querySelector<HTMLButtonElement>('[data-mega-button]');
   const megaPanel = mega?.querySelector<HTMLElement>('[data-mega-panel]');
+  let openedOnHover = false;
   let closeTimer: number | undefined;
   const setMega = (open: boolean) => {
     if (!mega || !megaButton) return;
     window.clearTimeout(closeTimer);
+    if (!open) openedOnHover = false;
     mega.classList.toggle('is-open', open);
     megaButton.setAttribute('aria-expanded', String(open));
   };
@@ -135,13 +129,18 @@ const productActive = path.startsWith('/features/');
   if (mega && megaButton && megaPanel) {
     megaButton.addEventListener('click', (e) => {
       e.stopPropagation();
-      setMega(megaButton.getAttribute('aria-expanded') !== 'true');
+      setMega(openedOnHover || megaButton.getAttribute('aria-expanded') !== 'true');
+      openedOnHover = false;
     });
     if (hoverable) {
-      mega.addEventListener('pointerenter', () => setMega(true));
+      mega.addEventListener('pointerenter', (e) => {
+        if (e.pointerType !== 'mouse') return;
+        if (!mega.classList.contains('is-open')) openedOnHover = true;
+        setMega(true);
+      });
       mega.addEventListener('pointerleave', () => { closeTimer = window.setTimeout(() => setMega(false), 140); });
     }
-    megaPanel.addEventListener('focusout', (e) => {
+    mega.addEventListener('focusout', (e) => {
       if (!mega.contains(e.relatedTarget as Node)) setMega(false);
     });
   }

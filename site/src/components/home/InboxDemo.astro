@@ -1,0 +1,52 @@
+---
+import Icon from '../Icon.astro';
+import TicketRows from './TicketRows.astro';
+
+const filters = [
+  { title: 'All', value: 'all', icon: 'inbox' },
+  { title: 'Email', value: 'email', icon: 'mail' },
+  { title: 'Live chat', value: 'chat', icon: 'chat' },
+] as const;
+---
+<div class="inbox flex h-full flex-col items-center gap-5 pt-7">
+  <div role="group" aria-label="Filter sample tickets by channel" class="flex rounded-lg bg-raised/95 p-1 ring-1 ring-black/5 dark:ring-white/10">
+    {filters.map(({ title, value, icon }) => (
+      <button type="button" class="inline-flex items-center gap-1.5 rounded-[5px] px-3 py-1.5 text-[13px] font-medium text-muted transition hover:text-fg aria-pressed:bg-raised aria-pressed:text-fg aria-pressed:shadow-sm aria-pressed:ring-1 aria-pressed:ring-line"
+        data-filter={value} aria-pressed={value === 'all' ? 'true' : 'false'}><Icon name={icon} size={14} />{title}</button>
+    ))}
+  </div>
+  <div class="dm sample-inbox" tabindex="0" role="region" aria-label="My tickets, sample inbox">
+    <div class="sticky top-0 z-10 flex min-h-12 items-center gap-2 border-b border-line bg-raised px-4">
+      <Icon name="user" size={16} class="text-muted" />
+      <b class="text-sm font-semibold">My tickets</b>
+      <span class="dm-mono text-[11.5px] text-muted" aria-live="polite" data-total>8</span>
+    </div>
+    <TicketRows />
+  </div>
+</div>
+<style>
+  .inbox .sample-inbox {
+    position: relative; width: min(91%, 422px); height: auto; flex: 1; overflow-y: auto;
+    transform: none; background: var(--raised); border-radius: 12px 12px 0 0;
+    box-shadow: 0 0 0 1px var(--line), 0 14px 40px -10px #26558933;
+    scrollbar-width: thin;
+  }
+  .sample-inbox::after { display: none; }
+  @media (max-width: 440px) {
+    .sample-inbox :global(.ticket-team) { display: none; }
+    .sample-inbox :global(.dm-pill) { white-space: nowrap; }
+    button { padding-inline: 8px; }
+  }
+</style>
+<script>
+  const inbox = document.querySelector<HTMLElement>('.sample-inbox')!;
+  const rows = [...inbox.querySelectorAll<HTMLElement>('[data-channel]')];
+  const buttons = document.querySelectorAll<HTMLButtonElement>('.inbox [data-filter]');
+  buttons.forEach((button) => button.addEventListener('click', () => {
+    buttons.forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
+    const filter = button.dataset.filter;
+    rows.forEach((row) => row.hidden = filter !== 'all' && row.dataset.channel !== filter);
+    inbox.querySelector('[data-total]')!.textContent = String(rows.filter((r) => !r.hidden).length);
+    inbox.scrollTop = 0;
+  }));
+</script>

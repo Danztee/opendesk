@@ -42,9 +42,10 @@ export const COMPANY = {
 } as const;
 
 export const NAV = [
+  { href: '/open-source/', label: 'Open source' },
   { href: '/pricing/', label: 'Pricing' },
   { href: '/download/', label: 'Download' },
-  { href: LINKS.docs, label: 'Documentation' },
+  { href: LINKS.docs, label: 'Docs' },
   { href: '/blog/', label: 'Blog' },
 ] as const;
 

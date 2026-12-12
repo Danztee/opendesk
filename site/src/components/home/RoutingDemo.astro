@@ -1,0 +1,54 @@
+---
+import Icon from '../Icon.astro';
+
+const rules = [
+  { title: 'Refund', text: 'Can I get a refund for the second charge?', match: 'refund', team: 'Billing', priority: 'High', tone: 'amber', icon: 'creditCard' },
+  { title: 'Bug', text: 'The app crashes every time I export.', match: 'crashes', team: 'Engineering', priority: 'Urgent', tone: 'red', icon: 'bug' },
+  { title: 'Delivery', text: 'Has my order shipped yet?', match: 'shipped', team: 'Shipping', priority: 'Normal', tone: 'blue', icon: 'send' },
+] as const;
+---
+<div class="routing flex h-full flex-col justify-center gap-5 px-3 py-6" data-tabs>
+  <div role="tablist" aria-label="Try a ticket routing rule" class="flex self-center rounded-lg bg-raised/95 p-1 ring-1 ring-black/5 dark:ring-white/10">
+    {rules.map((r, i) => (
+      <button type="button" id={`rule-tab-${i}`} role="tab" aria-controls={`rule-panel-${i}`} aria-selected={i ? 'false' : 'true'} tabindex={i ? -1 : 0}
+        class="flex items-center gap-1.5 rounded-[5px] px-2 py-1.5 text-[13px] font-medium text-muted transition-colors hover:text-fg aria-selected:bg-raised aria-selected:text-fg aria-selected:shadow-sm aria-selected:ring-1 aria-selected:ring-line sm:px-3">
+        <Icon name={r.icon} size={14} />{r.title}
+      </button>
+    ))}
+  </div>
+  {rules.map((rule, i) => (
+    <div id={`rule-panel-${i}`} role="tabpanel" aria-labelledby={`rule-tab-${i}`} hidden={i !== 0} class="mx-auto w-full max-w-[390px] text-[13px]">
+      <div class="node mx-auto w-[94%] justify-center text-center"><Icon name="mail" size={16} class="shrink-0 text-muted" />{rule.text}</div>
+      <div class="wire"></div>
+      <div class="node mx-auto w-fit" style="--delay:150ms">
+        <Icon name="filter" size={15} class="text-[var(--c-violet)]" />Message contains <b class="rounded-md bg-surface px-2 py-1 font-mono text-xs font-medium">{rule.match}</b>
+      </div>
+      <div class="branch"></div>
+      <div class="grid grid-cols-2 gap-3">
+        <div class="node flex-col" style="--delay:300ms">
+          <span class="flex items-center gap-1.5 text-xs text-muted"><Icon name="users" size={14} />Assign to</span>
+          <b class="pill pill-dot t-teal">{rule.team}</b>
+        </div>
+        <div class="node flex-col" style="--delay:400ms">
+          <span class="flex items-center gap-1.5 text-xs text-muted"><Icon name="signal" size={14} />Set priority</span>
+          <b class={`pill pill-dot t-${rule.tone}`}>{rule.priority}</b>
+        </div>
+      </div>
+    </div>
+  ))}
+</div>
+<style>
+  .node {
+    display: flex; align-items: center; gap: 8px; padding: 12px; min-height: 52px;
+    background: var(--raised); border: 1px solid var(--line); border-radius: 10px;
+    box-shadow: 0 2px 3px #371f0610, 0 10px 24px -14px #48260730;
+    animation: route 380ms ease-out var(--delay, 0ms) backwards;
+  }
+  @keyframes route { from { opacity: .48; transform: translateY(-4px); } }
+  .wire, .branch { filter: drop-shadow(0 1px 2px #53321080); }
+  .wire, .branch::before { margin: auto; width: 2px; background: var(--raised); height: 28px; }
+  .branch { display: grid; justify-items: center; }
+  .branch::before { content: ''; height: 17px; }
+  .branch::after { content: ''; width: calc(50% + 6px); height: 18px; border: 2px solid var(--raised); border-bottom: 0; border-radius: 10px 10px 0 0; }
+  @media (max-width: 375px) { button { padding-inline: 6px; } .node { font-size: 12px; } }
+</style>

@@ -1,4 +1,5 @@
 ---
+import PageHero from '../components/PageHero.astro';
 import Layout from '../layouts/Layout.astro';
 import Icon from '../components/Icon.astro';
 import RepoView from '../components/open-source/RepoView.astro';
@@ -65,37 +66,24 @@ const sourceJsonLd = {
   programmingLanguage: ['Go', 'Elixir', 'TypeScript', 'Swift'],
 };
 ---
-<Layout cta={{ painting: 'autumn-hills', secondary: { href: 'https://github.com/useopendesk/opendesk', label: 'Star it on GitHub' } }} title="Open source" description="opendesk is open source under the Apache-2.0 license. The hosted service and the self-hosted build are the same code, developed in public on GitHub." jsonLd={sourceJsonLd}>
-  <!-- Hero: the repository -->
-  <section class="graph border-b border-line">
-    <div class="container-page pb-14 pt-12 md:pb-20 md:pt-16">
-      <div class="flex flex-wrap items-center gap-x-3 gap-y-2 font-mono text-[12px] text-muted">
-        <Icon name="github" size={14} class="text-fg" /><span>useopendesk</span><span class="text-subtle">/</span><span class="text-fg">opendesk</span>
-        <span class="h-px w-6 bg-line-strong"></span><span>Apache-2.0</span><span class="hidden text-subtle sm:inline">·</span><span class="hidden sm:inline">main</span>
-      </div>
-      <div class="mt-8 grid gap-8 lg:grid-cols-[1.7fr_1fr] lg:items-end">
-        <h1 class="text-[44px] font-semibold leading-[0.98] tracking-[-0.05em] text-fg sm:text-[64px] lg:text-[80px]">Built in the open.<br />Licensed Apache&#8209;2.0.</h1>
-        <div class="lg:pb-3">
-          <p class="max-w-[460px] text-[16.5px] leading-relaxed text-muted md:text-[18px]">opendesk is developed in public. The code that runs opendesk Cloud is the code in the repository, and you can run, change and ship it under a permissive license.</p>
-          <div class="mt-6 flex flex-wrap gap-3">
-            <a href={LINKS.github} class="btn btn-lg btn-primary"><Icon name="github" size={16} />useopendesk/opendesk{stars && <span class="ml-1 inline-flex items-center gap-1 rounded-full bg-white/15 px-2 py-0.5 font-mono text-[12px] dark:bg-black/10"><Icon name="star" size={11} />{stars}</span>}</a>
-            <a href={`${LINKS.docs}/contributing/`} class="btn btn-lg btn-ghost"><Icon name="gitPullRequest" size={15} />How to contribute</a>
-          </div>
-        </div>
-      </div>
-      <div class="mt-12 md:mt-16"><RepoView /></div>
+<Layout preload={{ name: 'blue-ridges', sizes: '100vw' }} cta={{ painting: 'autumn-hills', secondary: { href: 'https://github.com/useopendesk/opendesk', label: 'Star it on GitHub' } }} title="Open source" description="opendesk is open source under the Apache-2.0 license. The hosted service and the self-hosted build are the same code, developed in public on GitHub." jsonLd={sourceJsonLd}>
+  <PageHero label="Open source" title="Built in the open." painting="blue-ridges"
+    body="Run the same code as opendesk Cloud. The Apache 2.0 license lets you inspect, change and ship it, even in a commercial product.">
+    <div class="flex flex-wrap justify-center gap-3">
+      <a href={LINKS.github} class="btn btn-lg btn-primary max-[360px]:px-3 max-[360px]:text-sm"><Icon name="github" size={16} />useopendesk/opendesk{stars && <span class="ml-1 inline-flex items-center gap-1 rounded-full bg-white/15 px-2 py-0.5 font-mono text-[12px] dark:bg-black/10"><Icon name="star" size={11} />{stars}</span>}</a>
+      <a href={`${LINKS.docs}/contributing/`} class="btn btn-lg btn-ghost"><Icon name="gitPullRequest" size={15} />How to contribute</a>
     </div>
-  </section>
+    <div slot="preview" class="page-width rounded-2xl bg-bg p-1.5 shadow-window ring-1 ring-line sm:p-3"><RepoView /></div>
+  </PageHero>
 
   <!-- 01 Why -->
-  <section id="why" class="container-page mt-24 scroll-mt-24 md:mt-32">
+  <section id="why" class="page-section">
     <OsHead n="01" title="Why open source" lede="Support software sits between you and every customer. It should be something you can check, move and fix yourself." />
-    <ul class="mt-10 grid overflow-hidden rounded-[14px] bg-bg ring-1 ring-line md:mt-12 md:grid-cols-2">
+    <ul class="mt-10 grid overflow-hidden rounded-[14px] bg-bg ring-1 ring-line md:grid-cols-2">
       {reasons.map(([icon, t, d], i) => (
         <li class={`flex gap-5 p-6 md:p-8 ${i > 0 ? 'border-t border-line' : ''} ${i === 1 ? 'md:border-t-0 md:border-l' : ''} ${i === 3 ? 'md:border-l' : ''}`}>
-          <span class="mt-0.5 font-mono text-[13px] text-[var(--c-green)]">[x]</span>
           <div>
-            <h3 class="flex items-center gap-2.5 text-[18px] font-semibold tracking-[-0.02em] text-fg"><Icon name={icon} size={16} class="hidden shrink-0 text-subtle sm:block" />{t}</h3>
+            <h3 class="flex items-center gap-2.5 text-[18px] font-semibold tracking-[-0.02em] text-fg"><Icon name={icon} size={16} class="shrink-0 text-muted" />{t}</h3>
             <p class="mt-2 max-w-[52ch] text-[15px] leading-relaxed text-muted">{d}</p>
           </div>
         </li>
@@ -104,19 +92,19 @@ const sourceJsonLd = {
   </section>
 
   <!-- 02 Same code -->
-  <section id="same-code" class="container-page mt-24 scroll-mt-24 md:mt-32">
-    <OsHead n="02" title="The cloud is the self&#8209;host, plus configuration" lede="opendesk Cloud and your server run the same build. What differs is a handful of settings: billing turns on with a Stripe key, AI with a provider key. Without them, every workspace is self-hosted with no limits.">
+  <section id="same-code" class="page-section">
+    <OsHead n="02" title="One codebase, two ways to run it" lede="opendesk Cloud and your server run the same build. What differs is a handful of settings: billing turns on with a Stripe key, AI with a provider key. Without them, every workspace is self-hosted with no limits.">
       <a href={`${LINKS.docs}/cloud/architecture/`} class="link-arrow shrink-0">How the cloud is laid out<Icon name="arrowUpRight" size={14} /></a>
     </OsHead>
-    <div class="mt-10 md:mt-12"><SameCode /></div>
+    <div class="mt-10"><SameCode /></div>
   </section>
 
   <!-- 03 The repository -->
-  <section id="repository" class="container-page mt-24 scroll-mt-24 md:mt-32">
-    <OsHead n="03" title="What is in the repository" lede="One repository holds the server, the realtime gateway, every client, the docs and the deploy files. The contracts between them are written down before they are built.">
+  <section id="repository" class="page-section">
+    <OsHead n="03" title="Inside the repository" lede="One repository holds the server, the realtime gateway, every client, the docs and the deploy files. The contracts between them are written down before they are built.">
       <a href={LINKS.github} class="link-arrow shrink-0">Browse it on GitHub<Icon name="arrowUpRight" size={14} /></a>
     </OsHead>
-    <div class="mt-10 overflow-hidden rounded-[14px] bg-bg ring-1 ring-line md:mt-12">
+    <div class="mt-10 overflow-hidden rounded-[14px] bg-bg ring-1 ring-line">
       <div class="hidden grid-cols-[230px_1fr_200px] gap-6 border-b border-line bg-surface-2 px-6 py-3 font-mono text-[10.5px] uppercase tracking-[0.1em] text-subtle md:grid">
         <span>Path</span><span>What it is</span><span class="text-right">Built with</span>
       </div>
@@ -145,11 +133,11 @@ const sourceJsonLd = {
   </section>
 
   <!-- 04 License -->
-  <section id="license" class="container-page mt-24 scroll-mt-24 md:mt-32">
-    <OsHead n="04" title="Apache&#8209;2.0, without asterisks" lede="Use opendesk commercially, modify it, run it for your clients, and keep your changes private if you want to. The license includes an explicit patent grant. Keep the notices, and say what you changed.">
+  <section id="license" class="page-section">
+    <OsHead n="04" title="The Apache 2.0 license" lede="Use opendesk commercially, modify it, run it for your clients, and keep your changes private if you want to. The license includes an explicit patent grant. Keep the notices, and say what you changed.">
       <a href={LINKS.license} class="link-arrow shrink-0">Read the license<Icon name="arrowUpRight" size={14} /></a>
     </OsHead>
-    <div class="mt-10 overflow-hidden rounded-[14px] bg-bg ring-1 ring-line md:mt-12">
+    <div class="mt-10 overflow-hidden rounded-[14px] bg-bg ring-1 ring-line">
       <div class="flex flex-wrap items-center gap-3 border-b border-line bg-surface-2 px-5 py-3 md:px-6">
         <Icon name="scale" size={15} class="text-fg" />
         <span class="font-mono text-[13px] text-fg">LICENSE</span>
@@ -175,11 +163,11 @@ const sourceJsonLd = {
   </section>
 
   <!-- 05 Contributing -->
-  <section id="contributing" class="container-page mt-24 scroll-mt-24 md:mt-32">
+  <section id="contributing" class="page-section">
     <OsHead n="05" title="Contributing" lede="Issues, discussions and pull requests are welcome. Read AGENTS.md and the files in contracts/ before changing an interface between parts.">
       <a href={`${LINKS.docs}/contributing/`} class="link-arrow shrink-0">Read the contributing guide<Icon name="arrowUpRight" size={14} /></a>
     </OsHead>
-    <div class="mt-10 grid gap-3 md:mt-12 lg:grid-cols-12">
+    <div class="mt-10 grid gap-3 lg:grid-cols-12">
       <div class="flex flex-col overflow-hidden rounded-[14px] bg-[#0a0a0a] ring-1 ring-white/10 lg:col-span-7">
         <div class="flex h-10 items-center gap-1.5 border-b border-white/10 px-4"><i class="size-2.5 rounded-full bg-[#ff5f57]"></i><i class="size-2.5 rounded-full bg-[#febc2e]"></i><i class="size-2.5 rounded-full bg-[#28c840]"></i><span class="ml-2 font-mono text-[11px] text-white/45">Run it locally</span></div>
         <div class="overflow-x-auto px-5 py-5 font-mono text-[12.5px] leading-[2] md:px-6">

@@ -33,7 +33,7 @@ const Tag = href ? 'a' : 'div';
     {href && <span class="ml-auto mt-0.5 hidden size-7 shrink-0 items-center justify-center rounded-full text-subtle ring-1 ring-line transition-all group-hover:bg-fg group-hover:text-bg group-hover:ring-fg sm:inline-flex"><Icon name="arrowRight" size={13} /></span>}
   </div>
   <div class={`tile-frame relative flex flex-1 flex-col justify-center overflow-hidden rounded-[12px] ${frame}`}>
-    {photo && <Backdrop name={photo} sizes="(min-width: 1024px) 50vw, 100vw" class="absolute inset-0 h-full w-full transition-transform duration-[1400ms] ease-out group-hover:scale-[1.035]" />}
+    {photo && <Backdrop name={photo} sizes="(min-width: 1024px) 50vw, 100vw" class="absolute inset-0 h-full w-full dark:brightness-65 transition-transform duration-[1400ms] ease-out group-hover:scale-[1.035]" />}
     <div class="relative"><slot /></div>
   </div>
 </Tag>

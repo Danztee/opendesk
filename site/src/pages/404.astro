@@ -12,32 +12,27 @@ const links = [
 ] as const;
 ---
 <Layout cta={false} preload={{ name: 'sky-fields', sizes: '100vw' }} title="Page not found" description="This page does not exist." noIndex>
-  <section class="px-2 pt-2 md:px-3 md:pt-3">
-    <div class="relative isolate flex min-h-[calc(100dvh-88px)] items-center overflow-hidden rounded-[22px] md:min-h-[calc(100dvh-96px)] md:rounded-[28px]">
-      <Backdrop name="sky-fields" priority sizes="100vw" class="absolute inset-0 -z-10 h-full w-full" style="object-position:50% 35%" />
-      <div aria-hidden="true" class="absolute inset-0 -z-10 bg-[radial-gradient(60%_55%_at_50%_45%,rgb(16_46_116/0.6),transparent_80%),linear-gradient(180deg,rgb(16_46_116/0.4),rgb(16_46_116/0.15))]"></div>
-
-      <div class="container-page flex flex-col items-center py-20 text-center text-white">
-        <!-- The Module mark with its circle gone missing. -->
-        <span class="flex size-[120px] items-center justify-center rounded-[32px] bg-white/12 ring-1 ring-white/25 backdrop-blur-md">
-          <svg viewBox="0 0 64 64" class="size-16" aria-hidden="true">
+  <section class="relative isolate overflow-hidden pb-[clamp(140px,18vw,290px)] pt-14 text-center md:pt-20">
+    <div class="absolute inset-0 -z-10 [mask-image:linear-gradient(transparent_5%,#0002_45%,black_85%)]">
+      <Backdrop name="sky-fields" priority sizes="100vw" class="h-full w-full object-bottom dark:brightness-50" />
+    </div>
+    <div class="page-width flex flex-col items-center">
+      <div class="flex items-center gap-4 font-mono text-lg text-muted">
+          <svg viewBox="0 0 64 64" class="size-10" aria-hidden="true">
             <path fill="currentColor" d="M11 4h12a7 7 0 0 1 7 7v12a7 7 0 0 1-7 7h-12a7 7 0 0 1-7-7v-12a7 7 0 0 1 7-7Z M11 34h12a7 7 0 0 1 7 7v12a7 7 0 0 1-7 7h-12a7 7 0 0 1-7-7v-12a7 7 0 0 1 7-7Z M41 34h12a7 7 0 0 1 7 7v12a7 7 0 0 1-7 7h-12a7 7 0 0 1-7-7v-12a7 7 0 0 1 7-7Z" />
             <circle class="nf-missing" cx="47" cy="17" r="12.25" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 3" />
           </svg>
-        </span>
-        <div class="mt-9 inline-flex h-8 items-center gap-2 rounded-full bg-white/12 px-3.5 font-mono text-[11.5px] font-medium uppercase tracking-[0.06em] text-white/90 ring-1 ring-white/25 backdrop-blur-md"><span class="size-[6px] rounded-full bg-white"></span>404</div>
-        <h1 class="mt-6 max-w-[16ch] text-balance text-[40px] font-semibold leading-[1.02] tracking-[-0.045em] [text-shadow:0_2px_30px_rgb(10_30_80/0.35)] sm:text-[56px] lg:text-[72px]">This page is missing a piece.</h1>
-        <p class="mt-6 max-w-[520px] text-[17px] leading-[1.55] [text-shadow:0_1px_2px_rgb(10_30_80/0.35),0_2px_24px_rgb(10_30_80/0.5)] md:text-[19px]">The page you asked for does not exist, or it moved.</p>
-        <div class="mt-9 flex flex-col items-center gap-3 sm:flex-row">
-          <a href="/" class="btn btn-lg bg-white text-[#0a0a0a] shadow-[0_10px_30px_-10px_rgb(10_30_80/0.5)] hover:bg-white/90">Go home<Icon name="arrowRight" size={15} /></a>
-          <a href={LINKS.docs} class="btn btn-lg bg-white/10 text-white ring-1 ring-white/30 backdrop-blur-md hover:bg-white/20"><Icon name="search" size={15} />Search the documentation</a>
-        </div>
-        <nav class="mt-12 flex max-w-[560px] flex-wrap justify-center gap-2" aria-label="Popular pages">
-          {links.map(([t, h]) => (
-            <a href={h} class="inline-flex h-8 items-center rounded-full bg-white/10 px-3.5 text-[13px] text-white/90 ring-1 ring-white/20 backdrop-blur-md transition-colors hover:bg-white/20 hover:text-white">{t}</a>
-          ))}
-        </nav>
+        <span class="border-l border-line pl-4">404</span>
       </div>
+      <h1 class="page-title mt-6">Page not found.</h1>
+      <p class="mt-4 text-balance text-lg text-body">The page you’re looking for has moved or no longer exists.</p>
+      <div class="mt-7 flex flex-wrap justify-center gap-3">
+        <a href="/" class="btn btn-primary">Go home<Icon name="arrowRight" size={15} /></a>
+        <a href={LINKS.docs} class="btn btn-ghost"><Icon name="search" size={15} />Search the docs</a>
+      </div>
+      <nav class="mt-7 flex flex-wrap justify-center gap-x-5 gap-y-2 rounded-xl bg-bg/90 px-4 py-2.5 text-sm" aria-label="Popular pages">
+        {links.map(([t, h]) => <a href={h} class="hover:underline">{t}</a>)}
+      </nav>
     </div>
   </section>
 </Layout>

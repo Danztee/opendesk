@@ -14,14 +14,12 @@ const cols = [
       { href: '/features/#knowledge-base', label: 'Knowledge base' },
       { href: '/features/#automations', label: 'Automations and SLAs' },
       { href: '/features/#reports', label: 'Reports' },
-      { href: '/features/#api', label: 'API and webhooks' },
-      { href: '/pricing/', label: 'Pricing' },
-      { href: '/download/', label: 'Download' },
     ],
   },
   {
     title: 'Open source',
     links: [
+      { href: '/download/', label: 'Download' },
       { href: LINKS.selfHosting, label: 'Self-hosting' },
       { href: '/open-source/', label: 'Why open source' },
       { href: LINKS.github, label: 'GitHub' },
@@ -33,6 +31,7 @@ const cols = [
     title: 'Developers',
     links: [
       { href: LINKS.docs, label: 'Documentation' },
+      { href: '/features/#api', label: 'API and webhooks' },
       { href: `${LINKS.docs}/api/`, label: 'API overview' },
       { href: LINKS.apiReference, label: 'API reference' },
       { href: `${LINKS.docs}/api/webhooks/`, label: 'Webhooks' },
@@ -42,6 +41,7 @@ const cols = [
   {
     title: 'Company',
     links: [
+      { href: '/pricing/', label: 'Pricing' },
       { href: '/blog/', label: 'Blog' },
       { href: '/security/', label: 'Security' },
       { href: '/contact/', label: 'Contact' },
@@ -53,12 +53,12 @@ const cols = [
 const year = new Date().getFullYear();
 ---
 <footer class="mt-auto">
-  <div class="container-page pb-10 pt-20 md:pt-24">
-    <div class="grid gap-12 lg:grid-cols-[1.5fr_repeat(4,1fr)] lg:gap-8">
+  <div class="mx-auto w-(--home-width) pb-8 pt-14">
+    <div class="grid gap-9 lg:grid-cols-[1.6fr_1.2fr_1fr_1.2fr_0.8fr] lg:gap-6">
       <div class="flex flex-col">
-        <a href="/" aria-label="opendesk home" class="inline-block w-fit text-fg"><Logo class="h-[20px] w-auto" /></a>
-        <p class="mt-5 max-w-[280px] text-[14px] leading-relaxed text-muted">The open-source helpdesk. Run it on our cloud or on your own servers. Same code either way.</p>
-        <div class="mt-8 flex w-fit items-center gap-0.5 rounded-full bg-surface-2 p-1 ring-1 ring-line lg:mt-auto" role="radiogroup" aria-label="Theme" data-theme-switch>
+        <a href="/" aria-label="opendesk home" class="inline-block w-fit text-fg"><Logo class="h-[18px] w-auto" /></a>
+        <p class="mt-4 max-w-[26ch] text-[14px] leading-relaxed text-muted">The open-source AI helpdesk.</p>
+        <div class="mt-5 flex w-fit items-center gap-0.5 rounded-full bg-surface-2 p-1 ring-1 ring-line" role="radiogroup" aria-label="Theme" data-theme-switch>
           {[
             { v: 'light', icon: 'sun', label: 'Light theme' },
             { v: 'dark', icon: 'moon', label: 'Dark theme' },
@@ -71,23 +71,23 @@ const year = new Date().getFullYear();
           ))}
         </div>
       </div>
-      <div class="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-4 lg:contents">
+      <div class="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-4 lg:contents">
         {cols.map((c) => (
           <div>
             <div class="text-[13px] font-medium text-fg">{c.title}</div>
-            <ul class="mt-4 space-y-2.5">
+            <ul class="mt-3 space-y-1.5 text-[13px]">
               {c.links.map((l) => (
-                <li><a href={l.href} class="text-[14px] text-muted transition-colors hover:text-fg">{l.label}</a></li>
+                <li><a href={l.href} class="text-muted transition-colors hover:text-fg">{l.label}</a></li>
               ))}
             </ul>
           </div>
         ))}
       </div>
     </div>
-    <div class="mt-16 flex flex-col gap-3 border-t border-line pt-6 text-[13px] text-subtle sm:flex-row sm:items-end sm:justify-between">
+    <div class="mt-10 flex flex-col gap-3 border-t border-line pt-6 text-[13px] text-subtle sm:flex-row sm:items-end sm:justify-between">
       <div>
         <div>© {year} opendesk · Apache-2.0</div>
-        <div class="mt-1 text-[12px]">{COMPANY.legalName} · registered in {COMPANY.registeredIn}, company no. {COMPANY.number} · {COMPANY.shortAddress}</div>
+        <div class="mt-1 text-[12px] leading-relaxed">{COMPANY.legalName} · registered in {COMPANY.registeredIn}, company no. {COMPANY.number} · {COMPANY.shortAddress}</div>
       </div>
       <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
         <a href={`mailto:${EMAIL}`} class="hover:text-fg">{EMAIL}</a>

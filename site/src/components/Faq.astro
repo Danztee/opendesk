@@ -7,15 +7,16 @@
 interface Props {
   items: { q: string; a: string }[];
   class?: string;
+  compact?: boolean;
 }
-const { items, class: className = '' } = Astro.props;
+const { items, compact = false, class: className = '' } = Astro.props;
 ---
-<div class={`hfaq rounded-[18px] bg-bg ring-1 ring-line ${className}`} data-hfaq>
+<div class:list={['hfaq', compact ? 'hfaq-compact' : 'rounded-[18px] bg-bg ring-1 ring-line', className]} data-hfaq>
   {items.map((f, i) => (
     <div class={`hfaq-item ${i === 0 ? 'is-open' : ''}`}>
       <h3>
         <button type="button" id={`hfaq-q-${i}`} aria-controls={`hfaq-a-${i}`} aria-expanded={i === 0 ? 'true' : 'false'} class="hfaq-q group flex w-full items-center gap-5 px-5 py-5 text-left md:px-7">
-          <span class="hfaq-n font-mono text-[11.5px] tabular-nums text-subtle">{String(i + 1).padStart(2, '0')}</span>
+          {!compact && <span class="hfaq-n font-mono text-[11.5px] tabular-nums text-subtle">{String(i + 1).padStart(2, '0')}</span>}
           <span class="flex-1 text-[16px] font-medium tracking-[-0.01em] text-fg">{f.q}</span>
           <span class="hfaq-icon relative flex size-8 shrink-0 items-center justify-center rounded-full text-muted ring-1 ring-line" aria-hidden="true">
             <i class="absolute h-[1.5px] w-3 rounded-full bg-current"></i>
@@ -46,6 +47,12 @@ const { items, class: className = '' } = Astro.props;
   .hfaq-item.is-open .hfaq-n { color: var(--fg); }
   .hfaq-item.is-open .hfaq-icon { color: var(--bg); background: var(--fg); box-shadow: none; transform: rotate(180deg); }
   .hfaq-item.is-open .hfaq-v { transform: scaleY(0); }
+
+  .hfaq-compact .hfaq-q { padding: 17px 0; border-radius: 0; }
+  .hfaq-compact .hfaq-q:hover { background: transparent; }
+  .hfaq-compact .hfaq-text { padding: 0 24px 20px 0; }
+  .hfaq-compact .hfaq-item .hfaq-icon { width: 24px; height: 24px; color: var(--fg); background: transparent; box-shadow: none; }
+  .hfaq-compact .hfaq-q:hover .hfaq-icon { color: var(--muted); box-shadow: none; }
 
   /* Closed answers fold away once the script is running. */
   .js .hfaq-a { grid-template-rows: 0fr; transition: grid-template-rows 420ms cubic-bezier(0.22, 1, 0.36, 1); }

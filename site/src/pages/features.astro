@@ -1,4 +1,5 @@
 ---
+import PageHero from '../components/PageHero.astro';
 import Layout from '../layouts/Layout.astro';
 import Showcase from '../components/features/Showcase.astro';
 import LiveWidget from '../components/home/LiveWidget.astro';
@@ -34,16 +35,15 @@ const collab: [IconName, string, string][] = [
 ];
 ---
 <Layout cta={{ painting: 'sunflowers' }} title="Features" description="Shared inboxes, live chat, your team's own mail accounts with Collab, AI drafts and translation, a knowledge base, automations, SLA policies, reports, a public REST API, webhooks and realtime presence. Every feature in opendesk, on the cloud and self-hosted.">
-  <section class="container-page pt-16 text-center md:pt-24">
-    <div class="label inline-flex items-center gap-2"><span class="dot"></span>Features</div>
-    <h1 class="mx-auto mt-6 max-w-[14ch] text-balance text-[44px] font-semibold leading-[0.98] tracking-[-0.05em] text-fg sm:text-[64px] lg:text-[80px]">Everything a support team does.</h1>
-    <p class="lede mx-auto mt-6 max-w-[560px]">The whole helpdesk on every plan, on the cloud or on your own servers. Collab adds your team’s own mail.</p>
-    <nav class="mx-auto mt-10 flex max-w-[760px] flex-wrap justify-center gap-2" aria-label="Features">
+  <PageHero label="Features" title="Explore the helpdesk."
+    body="Follow a ticket from the shared inbox to a reply, see how Ollie helps, and find the reports your team can use to improve." />
+  <nav class="sticky top-(--header-height) z-20 mt-9 border-y border-line bg-bg/95 backdrop-blur-md" aria-label="Features" data-feature-nav>
+    <div class="page-width flex gap-6 overflow-x-auto lg:justify-between [scrollbar-width:none]">
       {stops.map(([id, label]) => (
-        <a href={`#${id}`} class="inline-flex h-9 items-center rounded-full bg-surface-2 px-4 text-[14px] text-body ring-1 ring-line transition-colors hover:bg-bg hover:text-fg">{label}</a>
+        <a href={`#${id}`} class="shrink-0 border-b-2 border-transparent py-3.5 text-sm text-muted transition-colors hover:text-fg aria-[current]:border-fg aria-[current]:text-fg">{label}</a>
       ))}
-    </nav>
-  </section>
+    </div>
+  </nav>
 
   <Showcase id="inbox" label="Shared inbox" title="One queue for every mailbox." body="Email from every address you answer becomes a ticket with an owner and a status." painting="plains" focus="50% 40%" w={1280} h={804} alt="The opendesk inbox: tickets from every mailbox in one list, new ones arriving." href={guide('/guides/inbox-and-tickets/')}>
     <InboxScreen />
@@ -56,17 +56,17 @@ const collab: [IconName, string, string][] = [
   <Showcase id="collab" label="Collab" title="Your own mail, with your team." body="Each person’s Google, Microsoft or IMAP account, private or shared, synced both ways. Share one email, assign it, talk it through." painting="tropical" focus="50% 55%" w={1280} h={804} alt="Collab in opendesk: a shared mail account's inbox with folder and category tabs, and an open conversation assigned to Maya and shared with Jonas, with the team's comments under it.">
     <MailScreen />
   </Showcase>
-  <section class="container-page mt-3">
-    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+  <section class="page-width mt-6">
+    <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
       {collab.map(([icon, t, d]) => (
-        <div class="rounded-[18px] bg-surface-2 p-6 ring-1 ring-line">
+        <div class="border-t border-line pt-5 sm:pr-4">
           <Icon name={icon} size={17} class="text-fg" />
           <h3 class="mt-4 text-[15.5px] font-semibold tracking-[-0.015em] text-fg">{t}</h3>
           <p class="mt-1.5 text-[14px] leading-relaxed text-muted">{d}</p>
         </div>
       ))}
     </div>
-    <p class="mt-6 px-1 text-[14px] text-muted">Included on <a href="/pricing/#collab" class="text-fg underline decoration-line-strong underline-offset-4 hover:decoration-fg">Pro and Premium</a> on opendesk Cloud, and in every self-hosted workspace. Collab mail never becomes tickets and is never sent to AI providers.</p>
+    <p class="mt-6 text-[14px] text-muted">Included on <a href="/pricing/#collab" class="text-fg underline decoration-line-strong underline-offset-4 hover:decoration-fg">Pro and Premium</a> on opendesk Cloud, and in every self-hosted workspace. Collab mail never becomes tickets and is never sent to AI providers.</p>
   </section>
 
   <Showcase id="ai" label="Ollie" title="AI that writes like your team." body="Drafts, summaries and translations, from your own replies and articles." painting="pink-valley" focus="50% 50%" w={1280} h={804} alt="A ticket with Ollie's drafted reply, ready to send." href={guide('/guides/ai/')}>
@@ -77,15 +77,15 @@ const collab: [IconName, string, string][] = [
     <KbScreen />
   </Showcase>
 
-  <Showcase id="automations" label="Automations and SLAs" title="Rules that run before anyone looks." body="Route, tag and prioritise on arrival, with targets that warn before they break." painting="golden-field" focus="50% 55%" w={1280} h={804} alt="An automation rule: when a ticket arrives that mentions a refund, tag it, assign billing and raise the priority." href={guide('/guides/automations/')}>
+  <Showcase id="automations" label="Automations and SLAs" title="Route tickets as they arrive." body="Assign a team, set priority and add tags automatically. Get a warning before a reply is overdue." painting="golden-field" focus="50% 55%" w={1280} h={804} alt="An automation rule: when a ticket arrives that mentions a refund, tag it, assign billing and raise the priority." href={guide('/guides/automations/')}>
     <AutomationsScreen />
   </Showcase>
 
-  <Showcase id="reports" label="Reports" title="The numbers support runs on." body="Volume, reply times, SLAs and satisfaction, by channel and by agent." painting="savanna" focus="50% 60%" w={1280} h={804} alt="The reports overview: tickets, first reply time, SLA and satisfaction over the last 30 days." href={guide('/guides/reports/')}>
+  <Showcase id="reports" label="Reports" title="See how your team is doing." body="Volume, reply times, SLAs and satisfaction, by channel and by agent." painting="savanna" focus="50% 60%" w={1280} h={804} alt="The reports overview: tickets, first reply time, SLA and satisfaction over the last 30 days." href={guide('/guides/reports/')}>
     <ReportsScreen />
   </Showcase>
 
-  <Showcase id="api" label="API and webhooks" title="The API is the product." body="Everything the app does, over REST, with signed webhooks for every event." painting="blue-ridges" focus="50% 60%" w={1280} h={804} alt="API keys and webhook deliveries in opendesk settings." href={`${LINKS.docs}/api/`}>
+  <Showcase id="api" label="API and webhooks" title="Build on the same API as our apps." body="Everything the app does, over REST, with signed webhooks for every event." painting="blue-ridges" focus="50% 60%" w={1280} h={804} alt="API keys and webhook deliveries in opendesk settings." href={`${LINKS.docs}/api/`}>
     <ApiScreen />
   </Showcase>
 </Layout>
@@ -93,4 +93,21 @@ const collab: [IconName, string, string][] = [
 <script>
   import { initLive } from '../lib/live';
   initLive();
+
+  const links = [...document.querySelectorAll<HTMLAnchorElement>('[data-feature-nav] a')];
+  const sections = links.map(link => document.getElementById(link.hash.slice(1))!);
+  const rail = links[0].parentElement!;
+  let active = -1;
+  function highlight() {
+    const next = Math.max(0, sections.findLastIndex(section => section.getBoundingClientRect().top <= 150));
+    if (active === next) return;
+    links[active]?.removeAttribute('aria-current');
+    const link = links[next];
+    link.setAttribute('aria-current', 'location');
+    rail.scrollLeft = link.offsetLeft - rail.offsetLeft - (rail.clientWidth - link.offsetWidth) / 2;
+    active = next;
+  }
+  highlight();
+  addEventListener('scroll', highlight, { passive: true });
+  addEventListener('resize', highlight);
 </script>

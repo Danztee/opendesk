@@ -1,0 +1,42 @@
+---
+import { ic, prioIcon, statusIcon } from '../app/icons';
+
+const tickets = [
+  { who: 'Dana Whitfield', subject: 'SSO login loops back to sign-in page', preview: 'Hi Maya, You were right, our identity team rotated the certificate last night.', time: '6m', priority: 'urgent', viewers: ['PR'], note: 'Jonas: Confirmed. Every assertion since 07:38 is signed with the new key.' },
+  { who: 'Lucía Fernández', subject: 'No puedo exportar mi cuaderno a PDF', preview: 'Hola, Desde ayer no puedo exportar mi cuaderno «Proyecto Marbella» a PDF.', time: '22m', priority: 'normal' },
+  { who: 'Freya Nilsen', subject: 'Cancel order #4821', preview: 'Orders usually ship within 2 business days.', time: '35m', priority: 'normal', chat: 'Wants a person', active: true },
+  { who: 'Tomás García', subject: 'Refund for duplicate annual charge', preview: 'Hi, just checking in. I haven’t seen the refund yet.', time: '35m', priority: 'high', viewers: ['LM', 'TB'], billing: true, note: 'Maya: Checked with billing, the refund went through.' },
+  { who: 'Tomás García', subject: 'Can guests comment without an account?', preview: 'Any update on this?', time: '6h', priority: 'low', chat: 'Live chat', severity: 'S4', tag: 'Feature request', note: 'Maya: Looks related to the sync issue from last week.' },
+  { who: 'Isaac Levy', subject: "Search doesn't find text inside images", preview: 'We scan a lot of documents into our notebooks.', time: '9h', priority: 'normal', overdue: '1h over' },
+  { who: 'Paula Martins', subject: 'Copying tables into Excel', preview: 'Hi Paula, that’s not possible today, but we are working on it.', time: '12h', priority: 'high', severity: 'S3', note: 'Maya: Customer is on the Business plan.' },
+  { who: 'Paula Martins', subject: 'Refund requested for unused seats', preview: 'We reduced our team size last week.', time: '1d', priority: 'normal', billing: true },
+] as const;
+---
+{tickets.map((ticket) => (
+  <div data-channel={'chat' in ticket ? 'chat' : 'email'} class:list={['flex gap-2.5 border-b border-line-soft py-2.5 pl-3.5 pr-3', 'active' in ticket && 'bg-[var(--dm-active)]']}>
+    <span class="flex w-4 flex-col items-center gap-[9px] pt-0.5">
+      <Fragment set:html={statusIcon('open')} /><Fragment set:html={prioIcon(ticket.priority)} />
+    </span>
+    <div class="min-w-0 flex-1 text-[12.5px]">
+      <div class="flex items-center gap-1.5">
+        <span class="truncate font-medium">{ticket.who}</span>
+        {'chat' in ticket && <span class="dm-pill dm-t-blue flex bg-[color-mix(in_oklab,var(--dm-blue)_10%,transparent)] text-[var(--dm-blue)]"><Fragment set:html={ic('active' in ticket ? 'hand' : 'messageCircle', 12)} />{ticket.chat}</span>}
+        <span class="ticket-team dm-fg2 flex items-center gap-1 text-[10.5px]"><i class:list={['size-1.5 rounded-full', 'billing' in ticket ? 'bg-[var(--dm-amber)]' : 'bg-[var(--dm-blue)]']}></i>{'billing' in ticket ? 'Billing' : 'Support'}</span>
+        {!('chat' in ticket) && <span class="dm-fg3 flex items-center gap-1 text-[10.5px]"><i class="size-1.5 rounded-[2px] bg-[var(--dm-indigo)]"></i>Margin</span>}
+        <span class="dm-mono dm-fg4 ml-auto text-[10.5px]">{ticket.time}</span>
+      </div>
+      <div class="mt-0.5 flex items-center gap-1.5 font-medium">
+        {'severity' in ticket && <span class:list={['dm-sev dm-mono dm-chip', ticket.severity === 'S3' ? 'dm-t-amber' : 'dm-t-gray']}>{ticket.severity}</span>}
+        <span class="truncate">{ticket.subject}</span>
+        {'tag' in ticket && <span class="dm-label dm-chip dm-t-violet"><i></i>{ticket.tag}</span>}
+      </div>
+      <div class="dm-fg3 mt-1 flex items-center gap-1 text-xs">
+        <span class="truncate">{'active' in ticket && <span class="dm-violet">Ollie: </span>}{ticket.preview}</span>
+        {'overdue' in ticket && <span class="dm-sla dm-chip dm-t-red dm-mono"><i></i>{ticket.overdue}</span>}
+        {'tag' in ticket && <><span class="dm-newcount dm-t-blue shrink-0 rounded-full px-1.5 text-[10px] font-semibold">1 new</span><span class="dm-pill dm-chip dm-t-amber">Assigned to you 6h 05m</span></>}
+        {'active' in ticket && <span class="dm-pill dm-chip dm-t-amber">You’re on it <span class="dm-mono" data-clock="2076">34m 36s</span></span>}
+      </div>
+      {'note' in ticket && <div class="dm-fg2 mt-1 flex items-center gap-1.5 rounded-sm bg-[color-mix(in_oklab,var(--dm-amber)_10%,var(--dm-surface))] px-1.5 py-px text-xs"><Fragment set:html={ic('lock', 12)} /><span class="truncate">{ticket.note}</span></div>}
+    </div>
+  </div>
+))}
