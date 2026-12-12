@@ -510,7 +510,8 @@ export const q = {
   tags: () => list(qk.tags, () => api.tags.list()),
   tagGroups: () => list(qk.tagGroups, () => api.tagGroups.list()),
   customFields: () => list(qk.customFields, () => api.customFields.list()),
-  savedReplies: () => list(qk.savedReplies, () => api.savedReplies.list({ limit: 100 })),
+  /** Every saved reply, page after page: the composer's menu and Settings search the whole list in the browser. */
+  savedReplies: () => queryOptions({ queryKey: qk.savedReplies, queryFn: () => allPages(api.savedReplies.list) }),
   templateVariables: () => queryOptions({ queryKey: qk.templateVariables, queryFn: api.templates.variables, staleTime: 5 * 60_000 }),
   emailTemplates: (brandId: string) => queryOptions({ queryKey: qk.emailTemplates(brandId), queryFn: () => api.emailTemplates.get(brandId) }),
   ticketVariables: (id: string, mailboxId: string | null) =>
