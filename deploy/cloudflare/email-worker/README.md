@@ -1,8 +1,14 @@
 # Inbound email worker
 
-Forwarding addresses look like `<token>@in.opendesk.sh`. Cloudflare Email Routing
-receives every message for `in.opendesk.sh` through a catch-all rule and hands it to
-this worker, which POSTs the raw message to the API:
+Receives mail for forwarding addresses (`<token>@in.example.com`) through Cloudflare
+Email Routing: a catch-all rule hands every message to this worker, which POSTs the raw
+message to the API.
+
+**Email Routing refuses mail that fails both SPF and DKIM, or the sender's DMARC policy,
+before this worker runs** (`550 5.7.1`), and has no setting for it. Forwarded mail often
+fails them, so opendesk.sh receives through SES instead (`deploy/aws/inbound-email`,
+`deploy/README.md` "Inbound mail").
+
 
 ```
 POST https://api.opendesk.sh/v1/inbound/email?to=<recipient>

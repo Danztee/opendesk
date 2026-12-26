@@ -17,7 +17,7 @@ service (opendesk.sh) and as a self-host, and **the two are the same code**.
 | `ios/` | native SwiftUI iPhone app (`sh.opendesk.app`); `contracts/native.md` | App Store / TestFlight |
 | `site/` | Astro marketing site | `opendesk.sh` (Cloudflare Pages) |
 | `docs/` | Starlight docs | `docs.opendesk.sh` (Cloudflare Pages) |
-| `deploy/` | Dockerfiles, self-host compose + Caddy, Terraform (AWS, Cloudflare), Cloudflare Email Worker | |
+| `deploy/` | Dockerfiles, self-host compose + Caddy, Terraform (AWS, Cloudflare), inbound email relays (SES Lambda, Cloudflare Email Worker) | |
 | `contracts/` | **the contracts between parts**: API, events, realtime, tokens. Read before changing an interface | |
 | `migrations/` | SQL migrations, embedded in the binary, applied at boot | |
 | `brand/` | logo, icons, tokens | |

@@ -85,6 +85,16 @@ output "ses_configuration_set" {
   value = module.ses.configuration_set_name
 }
 
+output "inbound_ses_mx" {
+  description = "SES's receiving host, which scripts/inbound-mx.sh points the inbound hostname's MX at."
+  value       = module.ses_inbound.mx
+}
+
+output "inbound_dead_letter_queue_url" {
+  description = "Inbound mail the API did not take after every retry (deploy/README.md, \"Inbound mail\")."
+  value       = module.ses_inbound.dead_letter_queue_url
+}
+
 output "secret_arns" {
   description = "Secret key => ARN. Values are never output."
   value       = module.secrets.arns

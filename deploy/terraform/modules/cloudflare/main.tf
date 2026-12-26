@@ -13,6 +13,12 @@
 # whatever mail setup it has. The worker script is deployed by
 # wrangler (deploy.yml); create it before the first apply, or apply again
 # after the first worker deploy.
+#
+# Email Routing refuses mail that fails SPF and DKIM, or DMARC, before the
+# worker sees it, which forwarded mail often does; the MX records move to SES
+# (modules/ses-inbound) with scripts/inbound-mx.sh. Do not remove
+# cloudflare_email_routing_dns to do that: the provider's delete turns Email
+# Routing off for the whole zone, whatever the name.
 
 locals {
   zone_settings = {

@@ -17,6 +17,8 @@ modules/
   nats/          one NATS server or a cluster of three on ECS, or an external NATS
   s3/            private attachments bucket
   ses/           domain identity, DKIM, MAIL FROM, DMARC, configuration set
+  ses-inbound/   mail for forwarding addresses: receipt rule, S3, SNS, SQS and the Lambda
+                 in deploy/aws/inbound-email (deploy/README.md, "Inbound mail")
   secrets/       Secrets Manager entries, generated and operator-supplied
   planetscale/   app and migrate roles, the PrivateLink endpoint, connection strings
   cloudflare/    DNS, Pages projects and domains, Email Routing, zone settings
@@ -245,6 +247,9 @@ go through Deploy.
 - **NATS as a service:** `nats_mode = "external"` and `external_nats_url` remove
   the NATS services; put the provider's token in
   `opendesk/production/NATS_TOKEN`.
+- **Inbound mail:** `scripts/inbound-mx.sh` moves the MX of `in.<domain>` between Cloudflare
+  Email Routing and SES; Terraform sets up both and never changes those records
+  (`deploy/README.md`, "Inbound mail").
 - **R2 instead of S3:** see the header of `modules/s3/main.tf`.
 - **Audit and connection logs** (`logging.tf`): the ALB writes connection logs
   (client, TLS version and cipher, outcome; no URLs) to

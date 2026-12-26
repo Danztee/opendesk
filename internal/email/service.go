@@ -3,6 +3,7 @@ package email
 import (
 	"context"
 	"log/slog"
+	"net"
 	"net/http"
 
 	"github.com/useopendesk/opendesk/internal/deps"
@@ -32,6 +33,8 @@ type service struct {
 	detector  *mailhost.Detector
 	gmailBase string // https://gmail.googleapis.com
 	graphBase string // https://graph.microsoft.com/v1.0
+	// lookupTXT reads the keys ARC chains are verified with (arc.go).
+	lookupTXT lookupTXT
 
 	// mailboxIMAP: mailboxes may receive over IMAP (MAILBOX_IMAP). Off, Google and
 	// Microsoft never sync over IMAP, and generic IMAP is dialled only for workspaces
@@ -52,6 +55,7 @@ func newService(d *deps.Deps) *service {
 		http:      &http.Client{Timeout: httpTimeout},
 		gmailBase: "https://gmail.googleapis.com",
 		graphBase: "https://graph.microsoft.com/v1.0",
+		lookupTXT: net.DefaultResolver.LookupTXT,
 
 		mailboxIMAP: d.Cfg.MailboxIMAP,
 		systemSend:  d.Cfg.MailboxSystemSend,

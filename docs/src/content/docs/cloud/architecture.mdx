@@ -16,7 +16,7 @@ The hosted service at opendesk.sh runs the same code as a self-hosted install, s
 | `app.opendesk.sh` | The web app, `widget/v1.js`, `config.json` for the native apps and the iPhone app's `apple-app-site-association` | Cloudflare Pages |
 | `api.opendesk.sh` | The REST API, `/docs` and `/v1/openapi.json` | AWS ECS behind an ALB |
 | `gateway.opendesk.sh` | The realtime gateway (`/socket`) | AWS ECS behind the same ALB |
-| `in.opendesk.sh` | Forwarding addresses (`<token>@in.opendesk.sh`) | Cloudflare Email Routing and an Email Worker |
+| `in.opendesk.sh` | Forwarding addresses (`<token>@in.opendesk.sh`) | Amazon SES and an AWS Lambda function |
 | `<slug>.opendeskhelp.com` | Help centers, and customers' own help center domains | A Cloudflare Worker in front of the API |
 
 ## Request path
@@ -29,7 +29,8 @@ The hosted service at opendesk.sh runs the same code as a self-hosted install, s
 - **NATS** runs as a three-node JetStream cluster on ECS. Every API, worker and gateway task connects to it.
 - An **Application Load Balancer** terminates TLS for the API and gateway, with certificates from ACM.
 - **S3** stores attachments and raw email, in a private bucket. Downloads use short-lived signed URLs.
-- **SES** sends platform email (verification, password reset, invitations) with DKIM, a custom MAIL FROM domain and DMARC.
+- **SES** sends platform email (verification, password reset, invitations) with DKIM, a custom MAIL FROM domain and DMARC. It also receives all mail for `in.opendesk.sh`, whatever its SPF, DKIM and DMARC results, because mail your provider forwards often fails them.
+- A **Lambda** function posts each received message to `POST /v1/inbound/email`, signed, with those results on top. opendesk then decides: when a trusted forwarder such as Gmail or Microsoft 365 sealed the message (ARC) and saw it pass, the sender counts as verified. A message waits in an encrypted bucket and a queue until the API has it, so an outage delays mail and does not lose it; it is deleted once delivered.
 - **Secrets Manager** and **KMS** hold every secret; tasks receive them at start.
 - Deployments use short-lived credentials through GitHub OIDC. Images are immutable and tagged by commit.
 
@@ -38,7 +39,6 @@ The hosted service at opendesk.sh runs the same code as a self-hosted install, s
 - **DNS** and zone security settings for every domain.
 - **Pages** hosts the site, docs and web app as static builds.
 - **The help worker** answers every request to the `opendeskhelp.com` zone: `<slug>.opendeskhelp.com`, and every customer domain that points at `custom.opendeskhelp.com`, which the API adds to the zone as a Cloudflare for SaaS custom hostname with its own certificate. The worker caches pages for a minute and forwards the rest to the API, which renders the help center of that host. The zone apex redirects to opendesk.sh.
-- **Email Routing** receives all mail for `in.opendesk.sh` with a catch-all rule and hands each message to the **Email Worker**, which posts it to `POST /v1/inbound/email` with a shared secret. If the API is unavailable, the worker reports a temporary failure so the sending server retries later.
 
 ## PlanetScale
 

@@ -1,5 +1,5 @@
 // Package email is the email area: mailboxes (forwarding, IMAP, Google and Microsoft),
-// inbound mail (HTTP from the Cloudflare Email Worker, the built-in SMTP receiver and
+// inbound mail (HTTP from the mail relays in deploy/, the built-in SMTP receiver and
 // IMAP sync) and outbound replies through the customer's own mailbox.
 package email
 

@@ -129,9 +129,11 @@ jobs:
               - 'scripts/check-tfplan.sh'
               - 'scripts/tfvars.sh'
               - 'scripts/put-secret.sh'
+              - 'scripts/inbound-mx.sh'
             cloudflare:
               - *shared
               - 'deploy/cloudflare/**'
+              - 'deploy/aws/**'
             e2e:
               - *shared
               - 'go.mod'
@@ -608,7 +610,7 @@ jobs:
         run: |
           ./scripts/check-tfplan.sh
           command -v shellcheck >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq shellcheck; }
-          shellcheck scripts/tfplan.sh scripts/check-tfplan.sh scripts/tfvars.sh scripts/put-secret.sh
+          shellcheck scripts/tfplan.sh scripts/check-tfplan.sh scripts/tfvars.sh scripts/put-secret.sh scripts/inbound-mx.sh
       - name: terraform validate
         run: |
           for d in deploy/terraform/environments/* deploy/terraform/modules/*; do
@@ -629,7 +631,7 @@ jobs:
           exit-code: "0"
 
   cloudflare:
-    name: Cloudflare worker and Pages config
+    name: Cloudflare worker, inbound email Lambda and Pages config
     needs: changes
     if: needs.changes.outputs.cloudflare == 'true'
     runs-on: ubuntu-latest
@@ -653,6 +655,9 @@ jobs:
       - run: pnpm test
       - name: Bundles
         run: pnpm exec wrangler deploy --dry-run --outdir dist
+      - name: Inbound email Lambda
+        working-directory: .
+        run: node --test deploy/aws/inbound-email/index.test.mjs
       - name: Pages runtime config and assets worker
         working-directory: .
         run: node --test deploy/cloudflare/pages/app/write-config.test.mjs deploy/cloudflare/pages/app/_worker.test.mjs

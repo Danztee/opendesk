@@ -39,7 +39,13 @@ Then pick one way to receive that mail.
 
 ### Option A: Cloudflare Email Worker
 
-If the domain is on Cloudflare, Email Routing can receive mail and hand it to a worker that posts it to opendesk. This is how the hosted service works, and it needs no open port 25.
+If the domain is on Cloudflare, Email Routing can receive mail and hand it to a worker that posts it to opendesk. It needs no open port 25.
+
+<Callout type="caution" title="Email Routing refuses some forwarded mail">
+
+Email Routing refuses mail that fails both SPF and DKIM, or the sender's DMARC policy, before the worker sees it, with `550 5.7.1`. Forwarding often breaks those checks, so mail from some customers bounces at the last step. There is no setting for it. If your support address forwards mail from the public, use option B or C.
+
+</Callout>
 
 <Steps>
 <Step title="Set a shared secret">
@@ -118,7 +124,7 @@ Redelivery is safe: each raw message is stored once per mailbox, keyed by its `M
 
 A customer is identified by the `From` address. A message whose `From` failed DMARC, as reported by a server in `INBOUND_AUTHSERV_ID` (or by Gmail or Microsoft 365 for those mailboxes), opens a ticket marked spam; on an existing conversation it is kept, flagged for agents, and changes nothing: the ticket is not reopened, and no automation, auto-reply or Ollie answer runs for it. Results count only from servers the message passed through: for mail that came by a forwarding address, Gmail's and Microsoft's own results are not believed, since they never received it.
 
-Mail forwarded on its way (a Google group or alias, a forwarding rule, a Gmail forward to the forwarding address) often fails DMARC at the last server, because forwarding breaks SPF alignment and sometimes DKIM. It still counts as verified when that server records that the original passed: Microsoft 365's composite verdict (`compauth=pass`), or a valid ARC chain (`arc=pass`) whose every forwarder is a trusted sealer (Gmail, Microsoft 365, Cloudflare, or a server in `INBOUND_AUTHSERV_ID` sealing as its own domain) and whose first forwarder saw DMARC pass for the same `From` domain. A chain through any other forwarder does not count, since that forwarder could have changed the message.
+Mail forwarded on its way (a Google group or alias, a forwarding rule, a Gmail forward to the forwarding address) often fails DMARC at the last server, because forwarding breaks SPF alignment and sometimes DKIM. It still counts as verified when that server records that the original passed: Microsoft 365's composite verdict (`compauth=pass`), or a valid ARC chain (`arc=pass`) whose every forwarder is a trusted sealer (Gmail, Microsoft 365, Cloudflare, or a server in `INBOUND_AUTHSERV_ID` sealing as its own domain) and whose first forwarder saw DMARC pass for the same `From` domain. A chain through any other forwarder does not count, since that forwarder could have changed the message. When the server reports DMARC but says nothing about ARC, as Amazon SES does, opendesk verifies the chain's signatures itself, under the same rules.
 
 A domain whose DMARC policy is `p=none` asks receivers to take no action on its failures, and Gmail and Microsoft 365 deliver such mail to the inbox. When the receiving server records that it took no action (`dis=NONE` in Gmail's `dmarc` result, `action=none` in Microsoft's), the message is unverified, not spam: it opens a normal ticket, and a reply reopens its ticket and runs the automations that start when **The customer replies**. It stays flagged for agents, its `Reply-To` and copies are not used, and no auto-reply, automation reply or Ollie answer runs for it. Mail whose `From` is one of your addresses, or another address at your own domain, is handled as above on any DMARC failure, whatever your domain's policy.
 

@@ -1660,7 +1660,7 @@ without asking again, and the texts are a few kilobytes at most.
 | DELETE | `/v1/email-templates/{brand_id}/{kind}` | admin → 204, back to the default |
 | POST | `/v1/templates/preview` | agent+. `{kind, body_html?, subject?, options?, brand_id?, team_id?, mailbox_id?, alias?, ticket_id?}` (`alias`: one of `mailbox_id`'s aliases, previewed as mail written to it: its name, signature and, without `brand_id`, its brand) → `{subject, html, text, problems}` |
 | POST | `/v1/templates/test` | agent+, users only. Same body; sends the preview to the caller's login address, `[Test]` subject. 10 an hour (`429`) |
-| POST | `/v1/inbound/email` | header `OD-Inbound-Signature: t=<unix seconds>,v1=<hex>`, an HMAC-SHA256 keyed with `INBOUND_SECRET` over `<t>.<recipient>.<envelope sender>.` followed by the raw message, refused when more than five minutes old, query `to=<rcpt>`, header `OD-Envelope-From`, body raw RFC 822 → 202 (Cloudflare Email Worker / SES) |
+| POST | `/v1/inbound/email` | header `OD-Inbound-Signature: t=<unix seconds>,v1=<hex>`, an HMAC-SHA256 keyed with `INBOUND_SECRET` over `<t>.<recipient>.<envelope sender>.` followed by the raw message, refused when more than five minutes old, query `to=<rcpt>`, header `OD-Envelope-From`, body raw RFC 822 → 202 (what the relays in `deploy/aws/inbound-email` and `deploy/cloudflare/email-worker` send) |
 
 Reading the inbox directly (`oauth_grant: "api"`): the per-mailbox sync job (`email.sync_mailbox`, queued
 every minute by `email.sync_due` for each due mailbox) reads it over HTTPS, whatever `MAILBOX_IMAP` says,
@@ -1841,12 +1841,17 @@ at (`mailbox_id`).
     `microsoft.com` (`mx.microsoft.com`), `email.cloudflare.net` and `cloudflare-email.net`
     (`mx.cloudflare.net`), plus an authserv-id trusted for the route sealed by its own host name
     or the domain above it (`mx.example.org` by `example.org`).
-    opendesk does not verify ARC signatures itself: the trusted receiver's `arc=pass` says every seal
-    verified and that the newest message signature covers the message as it arrived. A seal covers
+    The trusted receiver's `arc=pass` says every seal verified and that the newest message signature
+    covers the message as it arrived. A seal covers
     only the ARC headers, so a sealer vouches only for what it received and passed on. Hence every
     sealer must be trusted, not only the first: a sealer of anyone's choosing, anywhere in the chain,
     could have changed the message or replayed a trusted sealer's results onto another one, and its
     own results name any authserv-id it likes.
+  - Neither `arc` nor `compauth` in that header, from a receiver that does not check ARC (Amazon SES):
+    opendesk verifies the chain itself (`internal/email/arc.go`, RFC 8617 section 5.2, `rsa-sha256`
+    with keys of 1024 bits or more, read from DNS), and it counts under the same rules as `arc=pass`.
+    A receiver that did check is believed, whatever its answer. A chain whose keys cannot be read is
+    not verified.
 
   A DMARC `fail` that stands stores the message with `auth_failed`: the sender is unverified, its
   `Reply-To` and copies are never used for replies, the merge automation never takes its ticket,

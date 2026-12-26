@@ -1,7 +1,7 @@
 # opendesk production: api.opendesk.sh and gateway.opendesk.sh on ECS Fargate
 # behind one ALB proxied by Cloudflare; PlanetScale Postgres over AWS
 # PrivateLink; NATS on ECS; S3 attachments; SES platform mail; Cloudflare Pages for the site,
-# docs, app and admin panel; Cloudflare Email Routing for forwarding addresses; the help center zone
+# docs, app and admin panel; SES receiving and Cloudflare Email Routing for forwarding addresses; the help center zone
 # (<slug>.opendeskhelp.com and custom domains through Cloudflare for SaaS).
 #
 # See deploy/README.md for the architecture and the first-time runbook.
@@ -50,6 +50,11 @@ locals {
   }
 
   namespace = "${var.name}.internal"
+
+  # The SES receipt rule for forwarding addresses (modules/ses-inbound), named here so the
+  # key policy can name it.
+  inbound_rule_set = "${local.cluster}-inbound"
+  inbound_rule     = "forwarding-addresses"
 }
 
 # ── Encryption key for logs, secrets, ECR and S3 ──────────────────────────
@@ -108,6 +113,27 @@ data "aws_iam_policy_document" "kms" {
     principals {
       type        = "Service"
       identifiers = ["cloudtrail.amazonaws.com"]
+    }
+  }
+
+  # SES encrypts the mail it receives with this key (modules/ses-inbound).
+  statement {
+    sid       = "SESReceiving"
+    actions   = ["kms:Decrypt", "kms:GenerateDataKey*"]
+    resources = ["*"]
+    principals {
+      type        = "Service"
+      identifiers = ["ses.amazonaws.com"]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "aws:SourceAccount"
+      values   = [local.account]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "aws:SourceArn"
+      values   = ["arn:aws:ses:${var.aws_region}:${local.account}:receipt-rule-set/${local.inbound_rule_set}:receipt-rule/${local.inbound_rule}"]
     }
   }
 }
@@ -286,6 +312,22 @@ module "ses" {
   dmarc_rua           = var.dmarc_rua
 }
 
+module "ses_inbound" {
+  source = "../../modules/ses-inbound"
+
+  name               = local.cluster
+  domain             = local.host.inbound
+  rule_set_name      = local.inbound_rule_set
+  rule_name          = local.inbound_rule
+  inbound_url        = "https://${local.host.api}/v1/inbound/email"
+  inbound_secret_arn = module.secrets.arns["INBOUND_SECRET"]
+  kms_key_arn        = aws_kms_key.this.arn
+  log_retention_days = var.log_retention_days
+
+  # Receiving needs the parent domain's identity.
+  depends_on = [module.ses]
+}
+
 # ── Edge ──────────────────────────────────────────────────────────────────
 
 module "alb" {
@@ -413,7 +455,7 @@ locals {
     MAIL_FROM           = "opendesk <noreply@${var.domain}>"
     SES_REGION          = var.aws_region
     INBOUND_DOMAIN      = local.host.inbound
-    INBOUND_AUTHSERV_ID = "mx.cloudflare.net" # Email Routing's sender checks (deploy/cloudflare/email-worker)
+    INBOUND_AUTHSERV_ID = "${local.host.inbound},mx.cloudflare.net" # sender checks: SES's (deploy/aws/inbound-email), Email Routing's
     GOOGLE_CLIENT_ID    = var.google_client_id
     MICROSOFT_CLIENT_ID = var.microsoft_client_id
     # The Gmail mailbox client, when it is its own Google project; empty uses the sign-in client.

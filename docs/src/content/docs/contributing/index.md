@@ -14,7 +14,7 @@ opendesk is open source under the Apache-2.0 license at [github.com/useopendesk/
 | `web/` | The React web app, help center and chat widget (`web/widget/`) |
 | `site/` | The marketing site (Astro) |
 | `docs/` | This documentation (Astro Starlight) |
-| `deploy/` | Dockerfiles, the self-host bundle, Terraform, the Cloudflare Email Worker |
+| `deploy/` | Dockerfiles, the self-host bundle, Terraform, the inbound email relays |
 | `contracts/` | The contracts between the parts: API, events, realtime and tokens |
 | `migrations/` | SQL migrations, embedded in the binary |
 | `brand/` | Logo, icons and design tokens |

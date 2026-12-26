@@ -221,7 +221,7 @@ A send-only connection cannot read the mailbox: forward its mail to `forwarding_
 
 ## Inbound email
 
-`POST /v1/inbound/email?to=<recipient>` accepts a raw RFC 822 message as the body and returns `202`. Each request is signed with the server's `INBOUND_SECRET`: `OD-Inbound-Signature: t=<unix seconds>,v1=<hex>`, where the hex is the HMAC-SHA256 of `<t>.<recipient>.<envelope sender>.` followed by the raw message. A signature older than five minutes is refused. This is what the Cloudflare Email Worker sends; self-hosters can call it from their own mail pipeline. See [Email setup](/self-hosting/email/).
+`POST /v1/inbound/email?to=<recipient>` accepts a raw RFC 822 message as the body and returns `202`. Each request is signed with the server's `INBOUND_SECRET`: `OD-Inbound-Signature: t=<unix seconds>,v1=<hex>`, where the hex is the HMAC-SHA256 of `<t>.<recipient>.<envelope sender>.` followed by the raw message. A signature older than five minutes is refused. This is what opendesk's own mail relays send; self-hosters can call it from their own mail pipeline. See [Email setup](/self-hosting/email/).
 
 ```sh
 TO="acme-x7k2@in.example.com"; FROM="sender@example.com"; T=$(date +%s)

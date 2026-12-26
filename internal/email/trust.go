@@ -161,7 +161,8 @@ func (s *service) relayed(addr net.Addr) bool {
 // A fail in that header still passes when the same header shows the original message
 // passed before it was forwarded: Microsoft's composite verdict (compauth=pass), or a
 // valid ARC chain (arc=pass) whose every sealer is trusted and whose first instance
-// passed DMARC for the same From domain (see forwardedPass).
+// passed DMARC for the same From domain (see forwardedPass). A server that does not check
+// ARC says nothing about it: forwardedVerified then verifies the chain.
 func dmarcVerdict(raw []byte, trusted []string) authVerdict {
 	fields := headerFields(raw)
 	v, ok := trustedResults(fields, trusted)

@@ -175,6 +175,9 @@ func (s *service) processInbound(ctx context.Context, wid, inboundID uuid.UUID) 
 	// workspace's own addresses or domains.
 	trusted := s.trustedAuthserv(m, via)
 	verdict := dmarcVerdict(raw, trusted)
+	if verdict == authFail && s.forwardedVerified(ctx, raw, trusted) {
+		verdict = authPass
+	}
 	unverified := verdict == authFail
 	held := unverified && (internal || claimsOwnDomain(own, sender) || !dmarcNoAction(raw, trusted))
 	// A website contact form the mailbox trusts, whose mail passed sender authentication,

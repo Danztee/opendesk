@@ -120,6 +120,7 @@ const AREAS: Area[] = [
     ],
   },
   { name: "terraform", match: /^deploy\/terraform\//, checks: () => [{ name: "fmt and validate", dir: ".", cmd: ["make", "tf-check"] }] },
+  { name: "inbound-email", match: /^deploy\/aws\/inbound-email\//, checks: () => [{ name: "unit tests", dir: ".", cmd: ["node", "--test", "deploy/aws/inbound-email/index.test.mjs"] }] },
   { name: "installer", match: /^(deploy\/(install|self-host|caddy)\/|docker-compose\.yml$)/, checks: () => [{ name: "installer checks", dir: ".", cmd: ["make", "installer-check"] }] },
 ];
 
